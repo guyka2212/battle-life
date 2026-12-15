@@ -10,7 +10,9 @@ exec(open(D + "_bl_tex.py", encoding="utf-8").read())
 exec(open(D + "_bl_env.py", encoding="utf-8").read())
 import random as _rnd
 
-coll = begin("BL_Env_Walls")
+_LIB = globals().get("_WALLS_LIB", False)
+if not _LIB:
+    coll = begin("BL_Env_Walls")
 H, T = 3.5, 0.4
 N = 1024
 
@@ -88,10 +90,10 @@ def gen_sandbag():
     return c, h, np.zeros((N, N)), 0.1 + 0.05 * weave, 2.5
 
 
-M_PANEL = tex_set("Env_SciFiPanel", gen_panel, force=True)
-M_TRIM = tex_set("Env_TrimMetal", gen_trim, force=True)
-M_CONC = tex_set("Env_ConcreteWall", gen_concrete, force=True)
-M_BAGM = tex_set("Env_Sandbag", gen_sandbag, force=True)
+M_PANEL = tex_set("Env_SciFiPanel", gen_panel, force=not _LIB)
+M_TRIM = tex_set("Env_TrimMetal", gen_trim, force=not _LIB)
+M_CONC = tex_set("Env_ConcreteWall", gen_concrete, force=not _LIB)
+M_BAGM = tex_set("Env_Sandbag", gen_sandbag, force=not _LIB)
 M_LIGHT = mat("M_Env_Light", (0.02, 0.25, 1.0), 0.0, 0.2, emit=(0.03, 0.4, 1.0), strength=6.0)
 M_ACC = mat("M_Env_Accent", (0.85, 0.3, 0.03), 0.1, 0.45)
 MATS = [M_PANEL, M_TRIM, M_CONC, M_LIGHT, M_ACC, M_BAGM]
@@ -411,50 +413,51 @@ piece("SM_Env_Sandbags_Curve90", 1.0, lambda mb, lod: bag_line(mb, lod, True, 9)
 piece("SM_Env_RuinedWallLow_2m", 0.5, lambda mb, lod: ruin_low(mb, 2, 3, lod), None)
 piece("SM_Env_RuinedWallLow_4m", 0.5, lambda mb, lod: ruin_low(mb, 4, 4, lod), None)
 
-OUTD = {"Wall": ENV + "/Walls", "Cover": ENV + "/Cover"}
-report, lod0s = {}, {}
-for name, (uv, builder, colls) in PIECES.items():
-    lods = []
-    extra = None
-    for lod in range(3):
-        mb = MB()
-        r = builder(mb, lod)
-        if lod == 0:
-            extra = r
-        o = finish(name + "_tmp%d" % lod, mb, MATS, coll, smooth_angle=40, weighted=(lod < 2), uv_scale=uv, merge=0.0005)
-        lods.append(o)
-    if colls is None:
-        xs, hs = extra
-        if "Damaged" in name:
-            L = 2 if "_2m" in name else 4
-            colls = [((0, 0, 0.125), (L, T, 0.25))] + [((c[0], 0, c[2] + 0.125), (s[0], T - 0.06, s[2] - 0.25))
-                                                        for c, s in slices(L, xs, hs, 2 * L, T - 0.06, 0.25)]
-        else:
-            L = 2 if "_2m" in name else 4
-            colls = slices(L, xs, hs, 2 * L, 0.3)
-    if colls == "curve":
-        cl = []
-        for i in range(6):
-            a = (i + 0.5) / 6 * math.pi / 2
-            cl.append(((2.0 * math.cos(a) - 2.0, 2.0 * math.sin(a), 0.21), (0.56, 0.56, 0.42), a))
-        colls = cl
-    sub = "Cover" if any(k in name for k in ("Jersey", "Sandbag", "RuinedWall")) else "Wall"
-    fbx = export_lods(name, lods, OUTD[sub])
-    # colliders (rotation only for the curve)
-    data_boxes = [(c[0], c[1]) for c in colls]
-    colliders_save(name, data_boxes)
-    if len(colls[0]) == 3:
-        import json as _j
-        with open(COLL_JSON, encoding="utf-8") as f:
-            dj = _j.load(f)
-        for e_, c in zip(dj["models"][name], colls):
-            e_["rotY"] = round(-math.degrees(c[2]), 2)
-        with open(COLL_JSON, "w", encoding="utf-8") as f:
-            _j.dump(dj, f, indent=1)
-    report[name] = {"tris": [tris(o) for o in lods], "fbx": rel(fbx), "colliders": len(colls)}
-    lod0s[name] = lods[0]
-    for o in lods[1:]:
-        o.hide_render = True
+if not _LIB:
+    OUTD = {"Wall": ENV + "/Walls", "Cover": ENV + "/Cover"}
+    report, lod0s = {}, {}
+    for name, (uv, builder, colls) in PIECES.items():
+        lods = []
+        extra = None
+        for lod in range(3):
+            mb = MB()
+            r = builder(mb, lod)
+            if lod == 0:
+                extra = r
+            o = finish(name + "_tmp%d" % lod, mb, MATS, coll, smooth_angle=40, weighted=(lod < 2), uv_scale=uv, merge=0.0005)
+            lods.append(o)
+        if colls is None:
+            xs, hs = extra
+            if "Damaged" in name:
+                L = 2 if "_2m" in name else 4
+                colls = [((0, 0, 0.125), (L, T, 0.25))] + [((c[0], 0, c[2] + 0.125), (s[0], T - 0.06, s[2] - 0.25))
+                                                            for c, s in slices(L, xs, hs, 2 * L, T - 0.06, 0.25)]
+            else:
+                L = 2 if "_2m" in name else 4
+                colls = slices(L, xs, hs, 2 * L, 0.3)
+        if colls == "curve":
+            cl = []
+            for i in range(6):
+                a = (i + 0.5) / 6 * math.pi / 2
+                cl.append(((2.0 * math.cos(a) - 2.0, 2.0 * math.sin(a), 0.21), (0.56, 0.56, 0.42), a))
+            colls = cl
+        sub = "Cover" if any(k in name for k in ("Jersey", "Sandbag", "RuinedWall")) else "Wall"
+        fbx = export_lods(name, lods, OUTD[sub])
+        # colliders (rotation only for the curve)
+        data_boxes = [(c[0], c[1]) for c in colls]
+        colliders_save(name, data_boxes)
+        if len(colls[0]) == 3:
+            import json as _j
+            with open(COLL_JSON, encoding="utf-8") as f:
+                dj = _j.load(f)
+            for e_, c in zip(dj["models"][name], colls):
+                e_["rotY"] = round(-math.degrees(c[2]), 2)
+            with open(COLL_JSON, "w", encoding="utf-8") as f:
+                _j.dump(dj, f, indent=1)
+        report[name] = {"tris": [tris(o) for o in lods], "fbx": rel(fbx), "colliders": len(colls)}
+        lod0s[name] = lods[0]
+        for o in lods[1:]:
+            o.hide_render = True
 
-sheet = lineup(lod0s, LOG_BLENDER + "/env_walls.png", cols=4, res=(480, 400), yaw=-35, pitch=16, zoom=0.8, coll=coll)
-result = {"pieces": report, "lineup": rel(sheet), "colliders_json": rel(COLL_JSON)}
+    sheet = lineup(lod0s, LOG_BLENDER + "/env_walls.png", cols=4, res=(480, 400), yaw=-35, pitch=16, zoom=0.8, coll=coll)
+    result = {"pieces": report, "lineup": rel(sheet), "colliders_json": rel(COLL_JSON)}
