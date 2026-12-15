@@ -42,7 +42,7 @@ namespace BattleLife.Core
             GUI.depth = -1000;
             UiStyle.Dim();
             var r = UiStyle.CenterRect(520, 240);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
+            UiStyle.Frame(r);
             GUI.Label(new Rect(r.x, r.y + 24, r.width, 50), "UPDATE", UiStyle.Title);
             GUI.Label(new Rect(r.x + 30, r.y + 90, r.width - 60, 40), $"we have a new update version {LatestVersion}", UiStyle.BodyCenter);
             if (GUI.Button(new Rect(r.x + 60, r.y + 160, 180, 50), "UPDATE", UiStyle.Button))

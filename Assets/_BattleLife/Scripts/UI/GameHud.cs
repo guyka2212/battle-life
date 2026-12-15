@@ -89,94 +89,215 @@ namespace BattleLife.UI
             }
         }
 
+        float _shownHealth = -1, _hurtFlash;
+
         void DrawHud()
         {
             float w = Screen.width, h = Screen.height;
-            // Crosshair
-            if (_rig.Mode != ViewMode.SecondPerson)
+            var A = UiStyle.Accent;
+            float hp01 = _health.max > 0 ? _health.Current / _health.max : 0;
+
+            // ---- damage feedback: red flash on hit, pulsing vignette when low ----
+            if (Event.current.type == EventType.Repaint)
+            {
+                if (_shownHealth >= 0 && _health.Current < _shownHealth - 0.5f) _hurtFlash = 1f;
+                _shownHealth = _health.Current;
+                _hurtFlash = Mathf.Max(0, _hurtFlash - Time.unscaledDeltaTime * 2.5f);
+            }
+            float low = hp01 < 0.35f && !_health.IsDead ? (0.35f - hp01) / 0.35f * (0.55f + 0.45f * UiStyle.Pulse(5f)) : 0;
+            if (_hurtFlash > 0 || low > 0) UiStyle.Vignette(new Color(1f, 0.08f, 0.1f, Mathf.Max(_hurtFlash * 0.7f, low * 0.75f)));
+
+            // ---- crosshair ----
+            if (_rig.Mode != ViewMode.SecondPerson && !_health.IsDead)
             {
                 var c = new Vector2(w / 2f, h / 2f);
-                GUI.DrawTexture(new Rect(c.x - 9, c.y - 1, 6, 2), UiStyle.AccentTex);
-                GUI.DrawTexture(new Rect(c.x + 3, c.y - 1, 6, 2), UiStyle.AccentTex);
-                GUI.DrawTexture(new Rect(c.x - 1, c.y - 9, 2, 6), UiStyle.AccentTex);
-                GUI.DrawTexture(new Rect(c.x - 1, c.y + 3, 2, 6), UiStyle.AccentTex);
+                float gap = 5 + (_weapons.IsReloading ? 6 : 0);
+                var cc = new Color(0.85f, 0.97f, 1f, 0.95f);
+                UiStyle.Glow(new Rect(c.x - 22, c.y - 22, 44, 44), new Color(A.r, A.g, A.b, 0.12f));
+                UiStyle.Fill(new Rect(c.x - gap - 8, c.y - 1, 8, 2), cc);
+                UiStyle.Fill(new Rect(c.x + gap, c.y - 1, 8, 2), cc);
+                UiStyle.Fill(new Rect(c.x - 1, c.y + gap, 2, 8), cc);
+                UiStyle.Fill(new Rect(c.x - 1, c.y - gap - 8, 2, 8), new Color(cc.r, cc.g, cc.b, 0.5f));
+                UiStyle.Fill(new Rect(c.x - 1, c.y - 1, 2, 2), A);
             }
-            // Health
-            GUI.Label(new Rect(30, h - 92, 200, 24), "HEALTH", UiStyle.Small);
-            UiStyle.Bar(new Rect(30, h - 70, 320, 16), _health.Current / _health.max, new Color(0.3f, 0.9f, 1f));
-            // Teleport cooldown
+
+            DrawCompass(w);
+
+            // ---- vitals (bottom-left) ----
+            var v = new Rect(28, h - 132, 380, 108);
+            UiStyle.HudCard(v);
+            Color hpCol = hp01 > 0.5f ? A : hp01 > 0.25f ? UiStyle.Accent2 : UiStyle.Danger;
+            GUI.Label(new Rect(v.x + 18, v.y + 8, 200, 16), "VITALS", UiStyle.Tiny);
+            UiStyle.GlowText(new Rect(v.x + 18, v.y + 20, 120, 40), Mathf.CeilToInt(_health.Current).ToString(), UiStyle.Big, hpCol);
+            UiStyle.Text(new Rect(v.x + 80, v.y + 32, 80, 24), "/ " + Mathf.CeilToInt(_health.max), UiStyle.Small, UiStyle.Muted);
+            UiStyle.SegBar(new Rect(v.x + 30, v.y + 62, v.width - 52, 12), hp01, hpCol, 20);
             float cd = _tp.CooldownRemaining;
-            UiStyle.Bar(new Rect(30, h - 46, 320, 6), 1f - cd / _tp.settings.cooldown, cd > 0 ? new Color(0.2f, 0.4f, 0.8f) : new Color(0.2f, 0.6f, 1f));
-            GUI.Label(new Rect(30, h - 38, 320, 20), cd > 0 ? $"TELEPORT {cd:0.0}s" : "TELEPORT READY  (Shift x2)", UiStyle.Small);
-            // Ammo
+            float tp01 = 1f - cd / _tp.settings.cooldown;
+            UiStyle.SegBar(new Rect(v.x + 28, v.y + 86, 150, 5), tp01, cd > 0 ? new Color(0.25f, 0.45f, 0.9f) : new Color(0.35f, 0.75f, 1f), 6, 0.6f);
+            UiStyle.Text(new Rect(v.x + 190, v.y + 78, 180, 20), cd > 0 ? $"BLINK  {cd:0.0}s" : "BLINK READY", UiStyle.Tiny, cd > 0 ? UiStyle.Muted : A);
+            if (cd <= 0) UiStyle.KeyCap(new Rect(v.xMax - 92, v.y + 76, 74, 22), "SHIFT x2");
+
+            // ---- weapon (bottom-right) ----
             var wpn = _weapons.Active;
             if (wpn != null)
             {
-                GUI.Label(new Rect(w - 330, h - 100, 300, 24), $"{wpn.Stats.name.ToUpper()}  {(wpn.Level > 0 ? "MK" + (wpn.Level + 1) : "")}", UiStyle.Small);
-                GUI.Label(new Rect(w - 330, h - 78, 300, 40), _weapons.IsReloading ? "RELOADING" : $"{wpn.Ammo} / {wpn.MagazineSize}", UiStyle.Big);
-                if (_weapons.IsReloading) UiStyle.Bar(new Rect(w - 330, h - 34, 200, 4), _weapons.ReloadProgress, UiStyle.Accent);
+                var wr = new Rect(w - 368, h - 132, 340, 108);
+                UiStyle.HudCard(wr);
+                int tier = wpn.Stats.tier;
+                UiStyle.Fill(new Rect(wr.x + 18, wr.y + 12, 3, 14), UiStyle.TierColor(tier));
+                GUI.Label(new Rect(wr.x + 28, wr.y + 8, 220, 22), wpn.Stats.name.ToUpper(), UiStyle.Small);
+                GUI.Label(new Rect(wr.x + 28, wr.y + 28, 220, 16), UiStyle.TierName(tier) + (wpn.Level > 0 ? "   MK" + (wpn.Level + 1) : ""), UiStyle.Tiny);
+                if (_weapons.IsReloading)
+                {
+                    UiStyle.Text(new Rect(wr.x, wr.y + 40, wr.width - 20, 50), "RELOADING", UiStyle.BigRight, UiStyle.Accent2);
+                    UiStyle.SegBar(new Rect(wr.x + 30, wr.yMax - 18, wr.width - 52, 5), _weapons.ReloadProgress, UiStyle.Accent2, 12);
+                }
+                else
+                {
+                    float ammo01 = wpn.MagazineSize > 0 ? wpn.Ammo / (float)wpn.MagazineSize : 0;
+                    var ammoCol = ammo01 > 0.25f ? Color.white : UiStyle.Danger;
+                    UiStyle.Text(new Rect(wr.x, wr.y + 10, wr.width - 92, 82), wpn.Ammo.ToString(), UiStyle.Huge, ammoCol);
+                    UiStyle.Text(new Rect(wr.xMax - 88, wr.y + 54, 70, 30), "/ " + wpn.MagazineSize, UiStyle.Small, UiStyle.Muted);
+                    // ammo pips
+                    int pips = Mathf.Min(wpn.MagazineSize, 40);
+                    float pw = (wr.width - 52) / pips;
+                    for (int i = 0; i < pips; i++)
+                    {
+                        bool full = i < Mathf.CeilToInt(ammo01 * pips);
+                        UiStyle.Fill(new Rect(wr.x + 30 + i * pw, wr.yMax - 16, Mathf.Max(1, pw - 2), 4), full ? new Color(1, 1, 1, 0.85f) : new Color(1, 1, 1, 0.12f));
+                    }
+                }
             }
-            // Mode info
+
+            // ---- mode banners ----
             var zm = ZombiesMode.Instance;
             if (zm)
             {
-                GUI.Label(new Rect(w / 2f - 150, 16, 300, 40), $"STAGE {zm.Stage}", UiStyle.Title);
-                GUI.Label(new Rect(w / 2f - 150, 58, 300, 24),
-                    zm.NextStageIn > 0 ? $"next stage in {zm.NextStageIn:0}s" : $"zombies left {zm.ZombiesLeft}", UiStyle.BodyCenter);
-                GUI.Label(new Rect(w - 260, 20, 240, 40), $"$ {zm.Money}", UiStyle.Big);
-                GUI.Label(new Rect(w - 260, 56, 240, 24), $"kills {zm.Kills}   [G] upgrades", UiStyle.Small);
+                var b = new Rect(w / 2f - 150, 52, 300, 70);
+                UiStyle.HudCard(b);
+                UiStyle.GlowText(new Rect(b.x, b.y + 4, b.width, 40), $"STAGE {zm.Stage}", UiStyle.Title, A, 2f);
+                bool between = zm.NextStageIn > 0;
+                UiStyle.Text(new Rect(b.x, b.y + 42, b.width, 22), between ? $"NEXT WAVE IN  {zm.NextStageIn:0}" : $"HOSTILES  {zm.ZombiesLeft}", UiStyle.TinyCenter, between ? UiStyle.Accent2 : UiStyle.Ink);
+                Stat(new Rect(w - 248, 24, 220, 70), "CREDITS", $"$ {zm.Money}", UiStyle.Good, $"KILLS {zm.Kills}");
             }
             var bm = BattleMode.Instance;
             if (bm && _me)
             {
-                GUI.Label(new Rect(w / 2f - 200, 14, 400, 40), $"ALIVE {bm.AliveCount}   TEAMS {bm.TeamsAlive}", UiStyle.Title);
-                string zone = bm.InGracePeriod ? $"GRACE PERIOD  {bm.GraceRemaining:0}s  - loot up!" : bm.Phase >= BattleRules.Phases.Length ? "FINAL ZONE"
-                    : bm.Shrinking ? $"ZONE CLOSING  {bm.PhaseTimer:0}s" : $"ZONE SHRINKS IN  {bm.PhaseTimer:0}s";
-                GUI.Label(new Rect(w / 2f - 200, 56, 400, 24), zone, UiStyle.BodyCenter);
+                float bx = w / 2f - 190;
+                Chip(new Rect(bx, 52, 120, 52), "ALIVE", bm.AliveCount.ToString(), Color.white);
+                Chip(new Rect(bx + 130, 52, 120, 52), "TEAMS", bm.TeamsAlive.ToString(), Color.white);
+                Chip(new Rect(bx + 260, 52, 120, 52), "KILLS", _me.kills.ToString(), UiStyle.Accent2);
+                string zone; Color zc;
+                if (bm.InGracePeriod) { zone = $"GRACE PERIOD  {bm.GraceRemaining:0}s  -  LOOT UP"; zc = UiStyle.Good; }
+                else if (bm.Phase >= BattleRules.Phases.Length) { zone = "FINAL ZONE"; zc = UiStyle.Danger; }
+                else if (bm.Shrinking) { zone = $"ZONE CLOSING  {bm.PhaseTimer:0}s"; zc = UiStyle.Accent2; }
+                else { zone = $"ZONE SHRINKS IN  {bm.PhaseTimer:0}s"; zc = A; }
+                UiStyle.Fill(new Rect(bx, 112, 380, 24), new Color(0, 0, 0, 0.4f));
+                UiStyle.Fill(new Rect(bx, 112, 3, 24), zc);
+                UiStyle.Text(new Rect(bx, 112, 380, 24), zone, UiStyle.TinyCenter, zc);
                 if (!bm.InsideZone(player.transform.position))
-                    GUI.Label(new Rect(w / 2f - 200, 84, 400, 24), "OUTSIDE THE ZONE - GET IN!", UiStyle.BodyCenter);
-                GUI.Label(new Rect(w - 280, 20, 260, 40), $"{bm.TeamPoints(_me.team)} PTS", UiStyle.Big);
-                GUI.Label(new Rect(w - 280, 56, 260, 24), $"kills {_me.kills}   [G] upgrade gun", UiStyle.Small);
-                float y = 90;
+                {
+                    var wr = new Rect(w / 2f - 190, 144, 380, 30);
+                    UiStyle.Fill(wr, new Color(UiStyle.Danger.r, UiStyle.Danger.g, UiStyle.Danger.b, 0.25f + 0.25f * UiStyle.Pulse(6)));
+                    UiStyle.Text(wr, "!  OUTSIDE THE ZONE  -  GET IN  !", new GUIStyle(UiStyle.TinyCenter) { fontSize = 14 }, Color.white);
+                }
+                Stat(new Rect(w - 248, 24, 220, 70), "TEAM POINTS", $"{bm.TeamPoints(_me.team)}", UiStyle.Accent2, "[G] UPGRADE");
+                float y = 108;
                 foreach (var f in _feed.Where(f => f.until > Time.time))
                 {
-                    GUI.Label(new Rect(w - 360, y, 340, 22), f.text, UiStyle.Small);
-                    y += 22;
+                    float age = Mathf.Clamp01((f.until - Time.time) / 1f);
+                    var fr = new Rect(w - 388, y, 360, 24);
+                    UiStyle.Fill(fr, new Color(0.02f, 0.05f, 0.08f, 0.6f * age));
+                    UiStyle.Fill(new Rect(fr.xMax - 3, fr.y, 3, fr.height), new Color(UiStyle.Danger.r, UiStyle.Danger.g, UiStyle.Danger.b, age));
+                    UiStyle.Text(new Rect(fr.x, fr.y, fr.width - 12, fr.height), f.text, UiStyle.SmallRight, new Color(1, 1, 1, age));
+                    y += 28;
                 }
             }
+
             if (_health.IsDead && zm && !zm.RunOver)
-                GUI.Label(new Rect(w / 2f - 250, h / 2f - 60, 500, 40), "YOU'RE DOWN - back next stage", UiStyle.Title);
-            if (_interactor && _interactor.Current != null && _panel == Panel.None)
-                GUI.Label(new Rect(w / 2f - 200, h / 2f + 40, 400, 28), _interactor.Current.Prompt, UiStyle.BodyCenter);
+            {
+                UiStyle.Fill(new Rect(0, h / 2f - 60, w, 110), new Color(0.1f, 0f, 0.02f, 0.6f));
+                UiStyle.GlowText(new Rect(0, h / 2f - 52, w, 56), "YOU'RE DOWN", UiStyle.Title, UiStyle.Danger, 2.5f);
+                GUI.Label(new Rect(0, h / 2f + 4, w, 30), "SQUAD REVIVES YOU AT THE NEXT STAGE", UiStyle.TinyCenter);
+            }
+            if (_interactor && _interactor.Current != null && _panel == Panel.None && !string.IsNullOrEmpty(_interactor.Current.Prompt))
+            {
+                string p = _interactor.Current.Prompt.Replace("[E] ", "");
+                var pr = new Rect(w / 2f - 170, h / 2f + 46, 340, 38);
+                UiStyle.HudCard(pr);
+                UiStyle.KeyCap(new Rect(pr.x + 10, pr.y + 7, 26, 24), "E");
+                GUI.Label(new Rect(pr.x + 46, pr.y, pr.width - 52, pr.height), p, new GUIStyle(UiStyle.Small) { alignment = TextAnchor.MiddleLeft });
+            }
+        }
+
+        void DrawCompass(float w)
+        {
+            float cw = 460, cx = w / 2f, top = 14;
+            float yaw = player.transform.eulerAngles.y;
+            UiStyle.Fill(new Rect(cx - cw / 2f, top + 26, cw, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.35f));
+            string[] names = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+            for (int deg = 0; deg < 360; deg += 15)
+            {
+                float d = Mathf.DeltaAngle(yaw, deg);
+                if (Mathf.Abs(d) > 75) continue;
+                float x = cx + d / 75f * cw / 2f;
+                float a = 1f - Mathf.Abs(d) / 75f;
+                bool major = deg % 45 == 0;
+                UiStyle.Fill(new Rect(x - 0.5f, top + (major ? 16 : 20), 1, major ? 10 : 6), new Color(1, 1, 1, a * 0.8f));
+                if (major)
+                {
+                    var col = deg == 0 ? UiStyle.Accent2 : new Color(1, 1, 1, a);
+                    col.a = a;
+                    UiStyle.Text(new Rect(x - 20, top - 4, 40, 20), names[deg / 45], UiStyle.TinyCenter, col);
+                }
+            }
+            UiStyle.Fill(new Rect(cx - 1, top + 26, 2, 8), UiStyle.Accent);
+            UiStyle.Text(new Rect(cx - 30, top + 32, 60, 14), Mathf.RoundToInt((yaw + 360) % 360).ToString("000"), UiStyle.TinyCenter, UiStyle.Muted);
+        }
+
+        static void Stat(Rect r, string label, string value, Color col, string sub)
+        {
+            UiStyle.HudCard(r);
+            UiStyle.Fill(new Rect(r.xMax - 4, r.y + 10, 2, r.height - 20), col);
+            GUI.Label(new Rect(r.x, r.y + 6, r.width - 16, 16), label, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight });
+            UiStyle.GlowText(new Rect(r.x, r.y + 18, r.width - 16, 36), value, UiStyle.BigRight, col);
+            UiStyle.Text(new Rect(r.x, r.y + 50, r.width - 16, 16), sub, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight }, UiStyle.Muted);
+        }
+
+        static void Chip(Rect r, string label, string value, Color col)
+        {
+            UiStyle.HudCard(r);
+            GUI.Label(new Rect(r.x, r.y + 4, r.width, 14), label, UiStyle.TinyCenter);
+            UiStyle.Text(new Rect(r.x, r.y + 16, r.width, 32), value, new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleCenter, fontSize = 26 }, col);
         }
 
         void DrawPause()
         {
             UiStyle.Dim();
-            var r = UiStyle.CenterRect(420, ZombiesMode.Instance ? 360 : 290);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), "PAUSED", UiStyle.Title);
-            float y = r.y + 90;
-            if (GUI.Button(new Rect(r.x + 60, y, 300, 48), "RESUME", UiStyle.Button)) Toggle(Panel.None);
-            y += 62;
             var zm = ZombiesMode.Instance;
-            if (zm)
+            var r = UiStyle.CenterRect(440, zm ? 400 : 330);
+            var c = UiStyle.Frame(r, "PAUSED", "SYSTEM MENU");
+            float y = c.y + 6;
+            if (MenuButton(ref y, c, "RESUME")) Toggle(Panel.None);
+            if (zm && MenuButton(ref y, c, $"STOP  -  CASH OUT  ~${ZombiesRules.PayoutPreview(zm.Stage, zm.Kills)}"))
             {
-                if (GUI.Button(new Rect(r.x + 60, y, 300, 48), $"STOP  (cash out ~${ZombiesRules.PayoutPreview(zm.Stage, zm.Kills)})", UiStyle.Button))
-                {
-                    Time.timeScale = 1f;
-                    ShowRunSummary();
-                }
-                y += 62;
+                Time.timeScale = 1f;
+                ShowRunSummary();
             }
-            if (GUI.Button(new Rect(r.x + 60, y, 300, 48), "SETTINGS (soon)", UiStyle.Button)) { }
-            y += 62;
-            if (GUI.Button(new Rect(r.x + 60, y, 300, 48), "LEAVE", UiStyle.Button))
+            if (MenuButton(ref y, c, "SETTINGS  (SOON)")) { }
+            if (MenuButton(ref y, c, "LEAVE MATCH"))
             {
                 Time.timeScale = 1f;
                 GameInput.UiOpen = false;
                 BattleLife.Network.NetBootstrap.Leave();
             }
+        }
+
+        static bool MenuButton(ref float y, Rect c, string label)
+        {
+            bool b = GUI.Button(new Rect(c.x, y, c.width, 50), label, UiStyle.ButtonLeft);
+            y += 60;
+            return b;
         }
 
         async void ShowRunSummary()
@@ -221,17 +342,21 @@ namespace BattleLife.UI
         void DrawSummary()
         {
             UiStyle.Dim();
-            var r = UiStyle.CenterRect(480, 380);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : (_health.IsDead && !BattleLife.Network.NetBootstrap.IsRunning) ? "YOU DIED" : "RUN COMPLETE", UiStyle.Title);
-            GUI.Label(new Rect(r.x + 40, r.y + 80, r.width - 80, 180), _summary, UiStyle.BodyCenter);
+            var r = UiStyle.CenterRect(520, 420);
+            string title = !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : (_health.IsDead && !BattleLife.Network.NetBootstrap.IsRunning) ? "YOU DIED" : "RUN COMPLETE";
+            bool win = title == "VICTORY";
+            var c = UiStyle.Frame(r, null);
+            UiStyle.Fill(new Rect(r.x, r.y + 26, r.width, 70), new Color(0, 0, 0, 0.35f));
+            UiStyle.GlowText(new Rect(r.x, r.y + 30, r.width, 60), title, new GUIStyle(UiStyle.Title) { fontSize = 46 }, win ? UiStyle.Accent2 : UiStyle.Accent, 2.5f);
+            GUI.Label(new Rect(r.x, r.y + 92, r.width, 16), "MISSION DEBRIEF", UiStyle.TinyCenter);
+            GUI.Label(new Rect(c.x + 20, r.y + 118, c.width - 40, 190), _summary, UiStyle.BodyCenter);
             bool online = BattleLife.Network.NetBootstrap.IsRunning;
-            if (!online && GUI.Button(new Rect(r.x + 20, r.yMax - 70, 210, 48), "PLAY AGAIN", UiStyle.Button))
+            if (!online && GUI.Button(new Rect(r.x + 24, r.yMax - 74, 226, 50), "PLAY AGAIN", UiStyle.Button))
             {
                 GameInput.UiOpen = false;
                 UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
             }
-            if (GUI.Button(online ? new Rect(r.x + 90, r.yMax - 70, 300, 48) : new Rect(r.x + 250, r.yMax - 70, 210, 48), "MAIN MENU", UiStyle.Button))
+            if (GUI.Button(online ? new Rect(r.x + 110, r.yMax - 74, 300, 50) : new Rect(r.x + 270, r.yMax - 74, 226, 50), "MAIN MENU", UiStyle.Button))
             {
                 GameInput.UiOpen = false;
                 BattleLife.Network.NetBootstrap.Leave();
@@ -241,71 +366,108 @@ namespace BattleLife.UI
         void DrawInventory()
         {
             UiStyle.Dim();
-            var r = UiStyle.CenterRect(620, 380);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), "INVENTORY", UiStyle.Title);
-            float y = r.y + 90;
+            var r = UiStyle.CenterRect(680, 460);
+            var c = UiStyle.Frame(r, "INVENTORY", "LOADOUT");
+            float y = c.y;
             for (int i = 0; i < WeaponHolder.MaxSlots; i++)
             {
-                var w = i < _weapons.Slots.Count ? _weapons.Slots[i] : null;
-                string text = w == null ? $"[{i + 1}]  empty" :
-                    $"[{i + 1}]  {w.Stats.name}  MK{w.Level + 1}   dmg {w.Damage:0}   mag {w.MagazineSize}   {(i == _weapons.ActiveIndex ? "<- in hand" : "")}";
-                GUI.Label(new Rect(r.x + 40, y, r.width - 80, 30), text, UiStyle.Body);
-                y += 40;
+                var wpn = i < _weapons.Slots.Count ? _weapons.Slots[i] : null;
+                var s = new Rect(c.x, y, c.width, 66);
+                bool active = wpn != null && i == _weapons.ActiveIndex;
+                UiStyle.HudCard(s);
+                if (active) UiStyle.Brackets(s, UiStyle.Accent, 12, 2, 3);
+                UiStyle.Text(new Rect(s.x + 16, s.y, 40, s.height), (i + 1).ToString(), new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleLeft }, active ? UiStyle.Accent : UiStyle.Muted);
+                if (wpn == null)
+                {
+                    UiStyle.Text(new Rect(s.x + 60, s.y, 300, s.height), "EMPTY SLOT", new GUIStyle(UiStyle.Small) { alignment = TextAnchor.MiddleLeft }, UiStyle.Muted);
+                }
+                else
+                {
+                    var tc = UiStyle.TierColor(wpn.Stats.tier);
+                    UiStyle.Fill(new Rect(s.x + 52, s.y + 12, 3, s.height - 24), tc);
+                    GUI.Label(new Rect(s.x + 66, s.y + 8, 300, 26), wpn.Stats.name.ToUpper() + $"   MK{wpn.Level + 1}", new GUIStyle(UiStyle.Body) { fontStyle = FontStyle.Bold, fontSize = 18 });
+                    UiStyle.Text(new Rect(s.x + 66, s.y + 36, 200, 18), UiStyle.TierName(wpn.Stats.tier), UiStyle.Tiny, tc);
+                    StatBar(new Rect(s.x + 330, s.y + 12, 150, 18), "DMG", wpn.Damage, 120);
+                    StatBar(new Rect(s.x + 330, s.y + 36, 150, 18), "MAG", wpn.MagazineSize, 100);
+                    if (active) UiStyle.Text(new Rect(s.xMax - 110, s.y, 96, s.height), "EQUIPPED", new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight }, UiStyle.Accent);
+                }
+                y += 76;
             }
-            GUI.Label(new Rect(r.x + 40, r.yMax - 60, r.width - 80, 30), "Skins and items from the Shop and Fight Pass show here once online.", UiStyle.Small);
+            UiStyle.Text(new Rect(c.x, r.yMax - 46, c.width, 20), "SKINS AND FIGHT PASS ITEMS APPEAR HERE ONCE ONLINE", UiStyle.TinyCenter, UiStyle.Muted);
+        }
+
+        static void StatBar(Rect r, string label, float value, float max)
+        {
+            GUI.Label(new Rect(r.x, r.y, 40, r.height), label, UiStyle.Tiny);
+            UiStyle.SegBar(new Rect(r.x + 42, r.y + 5, r.width - 42, 7), value / max, UiStyle.Ink, 10, 0.5f);
+            UiStyle.Text(new Rect(r.xMax + 6, r.y, 50, r.height), value.ToString("0"), UiStyle.Tiny, UiStyle.Ink);
         }
 
         void DrawUpgrade()
         {
             UiStyle.Dim();
             var zm = ZombiesMode.Instance;
-            var r = UiStyle.CenterRect(640, 520);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), "UPGRADES", UiStyle.Title);
+            var r = UiStyle.CenterRect(700, 560);
             var bmode = BattleMode.Instance;
             if (bmode && _me)
             {
                 int pts = bmode.TeamPoints(_me.team);
-                GUI.Label(new Rect(r.x, r.y + 64, r.width, 24), $"team points {pts}   -   pick one of {_offers.Count} guns", UiStyle.BodyCenter);
+                var c = UiStyle.Frame(r, "ARMORY", $"TEAM POINTS  {pts}");
+                GUI.Label(new Rect(c.x, c.y, c.width, 20), $"CHOOSE 1 OF {_offers.Count} UPGRADED WEAPONS", UiStyle.Tiny);
                 if (_offers.Count == 0)
-                    GUI.Label(new Rect(r.x + 40, r.y + 140, r.width - 80, 60), "No better gun you can afford yet.\nGet kills, deal damage, open crates and survive zones to earn points.", UiStyle.BodyCenter);
-                float oy = r.y + 110;
+                    GUI.Label(new Rect(c.x, c.y + 80, c.width, 80), "No better gun you can afford yet.\nGet kills, deal damage, open crates and survive zones to earn points.", UiStyle.BodyCenter);
+                float oy = c.y + 28;
                 foreach (var o in _offers.ToList())
                 {
-                    GUI.enabled = pts >= o.matchPrice;
-                    if (GUI.Button(new Rect(r.x + 40, oy, r.width - 80, 90),
-                        $"{o.name}   (tier {o.tier})\n{o.damage:0} dmg   {o.roundsPerMinute:0} rpm   {o.magazine} mag\n{o.matchPrice} points", UiStyle.Button)
-                        && bmode.TryBuyOffer(_me, o))
-                    { _offers.Clear(); Toggle(Panel.Upgrade); }
+                    var s = new Rect(c.x, oy, c.width, 118);
+                    bool can = pts >= o.matchPrice;
+                    GUI.enabled = can;
+                    var tc = UiStyle.TierColor(o.tier);
+                    if (UiStyle.Hover(s) && can) UiStyle.Glow(new Rect(s.x - 20, s.y - 20, s.width + 40, s.height + 40), new Color(tc.r, tc.g, tc.b, 0.2f));
+                    bool click = GUI.Button(s, GUIContent.none, UiStyle.Button);
+                    UiStyle.Fill(new Rect(s.x + 14, s.y + 14, 4, s.height - 28), tc);
+                    GUI.Label(new Rect(s.x + 32, s.y + 12, 400, 30), o.name.ToUpper(), new GUIStyle(UiStyle.Big) { fontSize = 24 });
+                    UiStyle.Text(new Rect(s.x + 32, s.y + 42, 300, 16), UiStyle.TierName(o.tier) + $"   TIER {o.tier}", UiStyle.Tiny, tc);
+                    StatBar(new Rect(s.x + 32, s.y + 66, 190, 18), "DMG", o.damage, 120);
+                    StatBar(new Rect(s.x + 32, s.y + 88, 190, 18), "RPM", o.roundsPerMinute, 1000);
+                    StatBar(new Rect(s.x + 290, s.y + 66, 160, 18), "MAG", o.magazine, 100);
+                    UiStyle.Text(new Rect(s.xMax - 200, s.y + 30, 180, 40), o.matchPrice.ToString(), UiStyle.BigRight, can ? UiStyle.Accent2 : UiStyle.Danger);
+                    UiStyle.Text(new Rect(s.xMax - 200, s.y + 68, 180, 16), can ? "POINTS  -  CLICK TO EQUIP" : "NOT ENOUGH POINTS", new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight }, UiStyle.Muted);
+                    if (click && bmode.TryBuyOffer(_me, o)) { _offers.Clear(); GUI.enabled = true; Toggle(Panel.Upgrade); return; }
                     GUI.enabled = true;
-                    oy += 104;
+                    oy += 130;
                 }
                 return;
             }
             if (!zm) return;
-            GUI.Label(new Rect(r.x, r.y + 64, r.width, 24), $"money ${zm.Money}", UiStyle.BodyCenter);
-
-            float y = r.y + 100;
+            var cz = UiStyle.Frame(r, "ARMORY", $"CREDITS  ${zm.Money}");
+            float y = cz.y;
             var w = _weapons.Active;
             if (w != null)
             {
-                string label = w.Level >= 5 ? $"{w.Stats.name} is maxed" : $"Upgrade {w.Stats.name} to MK{w.Level + 2}   ${WeaponCatalog.UpgradeCost(w.Level)}";
+                string label = w.Level >= 5 ? $"{w.Stats.name.ToUpper()}  -  MAXED" : $"UPGRADE {w.Stats.name.ToUpper()} TO MK{w.Level + 2}";
                 GUI.enabled = w.Level < 5 && zm.Money >= WeaponCatalog.UpgradeCost(w.Level);
-                if (GUI.Button(new Rect(r.x + 40, y, r.width - 80, 44), label, UiStyle.Button)) zm.TryUpgrade(w);
+                if (GUI.Button(new Rect(cz.x, y, cz.width, 54), label, UiStyle.ButtonLeft)) zm.TryUpgrade(w);
+                if (w.Level < 5) UiStyle.Text(new Rect(cz.x, y, cz.width - 20, 54), "$" + WeaponCatalog.UpgradeCost(w.Level), new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleRight, fontSize = 22 }, GUI.enabled ? UiStyle.Good : UiStyle.Danger);
                 GUI.enabled = true;
-                y += 56;
+                y += 70;
             }
-            _scroll = GUI.BeginScrollView(new Rect(r.x + 40, y, r.width - 70, r.yMax - y - 20), _scroll, new Rect(0, 0, r.width - 100, WeaponCatalog.All.Count * 52));
+            GUI.Label(new Rect(cz.x, y, cz.width, 18), "WEAPON SUPPLY", UiStyle.Tiny); y += 22;
+            var list = WeaponCatalog.All.Where(s => s.matchPrice > 0).ToList();
+            _scroll = GUI.BeginScrollView(new Rect(cz.x, y, cz.width + 14, r.yMax - y - 24), _scroll, new Rect(0, 0, cz.width - 4, list.Count * 58));
             float yy = 0;
-            foreach (var stats in WeaponCatalog.All)
+            foreach (var stats in list)
             {
-                if (stats.matchPrice == 0) continue;
-                GUI.enabled = zm.Money >= stats.matchPrice;
-                if (GUI.Button(new Rect(0, yy, r.width - 100, 44), $"Buy {stats.name}  (tier {stats.tier})   ${stats.matchPrice}", UiStyle.Button)
-                    && zm.TrySpend(stats.matchPrice)) _weapons.Give(stats);
+                bool can = zm.Money >= stats.matchPrice;
+                GUI.enabled = can;
+                var s = new Rect(0, yy, cz.width - 4, 50);
+                if (GUI.Button(s, "", UiStyle.Button) && zm.TrySpend(stats.matchPrice)) _weapons.Give(stats);
+                UiStyle.Fill(new Rect(s.x + 12, s.y + 12, 3, s.height - 24), UiStyle.TierColor(stats.tier));
+                GUI.Label(new Rect(s.x + 26, s.y, 300, s.height), stats.name.ToUpper(), new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold });
+                UiStyle.Text(new Rect(s.x + 250, s.y, 120, s.height), UiStyle.TierName(stats.tier), new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleLeft }, UiStyle.TierColor(stats.tier));
+                UiStyle.Text(new Rect(s.x, s.y, s.width - 18, s.height), "$" + stats.matchPrice, new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, can ? UiStyle.Good : UiStyle.Danger);
                 GUI.enabled = true;
-                yy += 52;
+                yy += 58;
             }
             GUI.EndScrollView();
         }
@@ -314,10 +476,17 @@ namespace BattleLife.UI
         {
             UiStyle.Dim();
             var bounds = BlinkTeleport.MapBounds ?? new Bounds(Vector3.zero, new Vector3(100, 50, 100));
-            float size = Mathf.Min(Screen.width, Screen.height) * 0.75f;
-            var r = UiStyle.CenterRect(size, size);
-            GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y - 44, r.width, 40), "MAP", UiStyle.Title);
+            float size = Mathf.Min(Screen.width, Screen.height) * 0.72f;
+            var frame = UiStyle.CenterRect(size + 48, size + 96);
+            UiStyle.Frame(frame, "TACTICAL MAP", "[M] CLOSE");
+            var r = new Rect(frame.x + 24, frame.y + 72, size, size);
+            UiStyle.Fill(r, new Color(0.02f, 0.06f, 0.09f, 0.9f));
+            for (int i = 1; i < 10; i++)
+            {
+                var gc = new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.07f);
+                UiStyle.Fill(new Rect(r.x + r.width * i / 10f, r.y, 1, r.height), gc);
+                UiStyle.Fill(new Rect(r.x, r.y + r.height * i / 10f, r.width, 1), gc);
+            }
             Vector2 ToMap(Vector3 p) => new(
                 r.x + (p.x - bounds.min.x) / bounds.size.x * r.width,
                 r.yMax - (p.z - bounds.min.z) / bounds.size.z * r.height);
@@ -325,44 +494,43 @@ namespace BattleLife.UI
             foreach (var b in GrayboxBuilder.Buildings)
             {
                 var a = ToMap(b.min); var c = ToMap(b.max);
-                GUI.color = new Color(0.4f, 0.5f, 0.6f, 0.8f);
-                GUI.DrawTexture(Rect.MinMaxRect(a.x, c.y, c.x, a.y), Texture2D.whiteTexture);
+                var br = Rect.MinMaxRect(a.x, c.y, c.x, a.y);
+                UiStyle.Fill(br, new Color(0.25f, 0.4f, 0.5f, 0.55f));
+                UiStyle.Fill(new Rect(br.x, br.y, br.width, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.5f));
             }
-            GUI.color = new Color(0.5f, 0.9f, 0.3f);
             var zombies = FindObjectsByType<ZombieAI>().Select(z => z.transform)
                 .Concat(FindObjectsByType<BattleLife.Network.NetZombie>().Select(z => z.transform)).Distinct();
             foreach (var zt in zombies)
             {
                 var p = ToMap(zt.position);
-                GUI.DrawTexture(new Rect(p.x - 3, p.y - 3, 6, 6), Texture2D.whiteTexture);
+                UiStyle.Fill(new Rect(p.x - 3, p.y - 3, 6, 6), UiStyle.Danger);
             }
             var bm = BattleMode.Instance;
             if (bm)
             {
-                void Circle(Vector2 c, float rad, Color col)
+                void Circle(Vector2 c, float rad, Color col, float dot)
                 {
-                    GUI.color = col;
-                    for (int i = 0; i < 120; i++)
+                    for (int i = 0; i < 160; i++)
                     {
-                        float a = i / 120f * Mathf.PI * 2f;
+                        float a = i / 160f * Mathf.PI * 2f;
                         var q = ToMap(new Vector3(c.x + Mathf.Cos(a) * rad, 0, c.y + Mathf.Sin(a) * rad));
-                        GUI.DrawTexture(new Rect(q.x - 1.5f, q.y - 1.5f, 3, 3), Texture2D.whiteTexture);
+                        UiStyle.Fill(new Rect(q.x - dot / 2, q.y - dot / 2, dot, dot), col);
                     }
                 }
-                Circle(bm.ZoneCenter, bm.ZoneRadius, new Color(0.3f, 0.7f, 1f));
-                if (bm.NextZoneRadius > 0.5f) Circle(bm.NextZoneCenter, bm.NextZoneRadius, Color.white);
+                Circle(bm.ZoneCenter, bm.ZoneRadius, UiStyle.Accent, 3);
+                if (bm.NextZoneRadius > 0.5f) Circle(bm.NextZoneCenter, bm.NextZoneRadius, new Color(1, 1, 1, 0.8f), 2);
                 foreach (var c in bm.Combatants)
                 {
                     if (!c || c.Health.IsDead || c == _me || c.team != _me.team) continue;
-                    GUI.color = new Color(0.4f, 1f, 0.6f);
                     var m = ToMap(c.transform.position);
-                    GUI.DrawTexture(new Rect(m.x - 4, m.y - 4, 8, 8), Texture2D.whiteTexture);
+                    UiStyle.Fill(new Rect(m.x - 4, m.y - 4, 8, 8), UiStyle.Good);
                 }
             }
-            GUI.color = UiStyle.Accent;
             var pp = ToMap(player.transform.position);
-            GUI.DrawTexture(new Rect(pp.x - 6, pp.y - 6, 12, 12), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            float pulse = 10 + 14 * (UiStyle.T * 1.5f % 1f);
+            UiStyle.Glow(new Rect(pp.x - pulse, pp.y - pulse, pulse * 2, pulse * 2), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.6f));
+            UiStyle.Fill(new Rect(pp.x - 5, pp.y - 5, 10, 10), UiStyle.Accent2);
+            UiStyle.Brackets(r, new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.4f), 12, 1, 2);
         }
     }
 }
