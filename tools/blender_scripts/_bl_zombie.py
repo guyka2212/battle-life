@@ -209,7 +209,7 @@ def build_zombie(cfg):
     ELL = [(HEADP((0, 0.012 + cb * 0.5, 0.095)), Rr((0.074, 0.09 + cb * 0.6, 0.084))),
            (HEADP((0, 0.05 + cb, 0.085)), Rr((0.06, 0.05, 0.06))),
            (HEADP((0, -0.036, 0.046)), Rr((0.056, 0.05, 0.058))),
-           (HEADP((0, -0.028, -0.018 - jd * 0.6)), Rr((0.05, 0.052, 0.034))),
+           (HEADP((0, -0.028, -0.018 - jd * 0.6)), Rr((0.045, 0.05, 0.032))),
            (HEADP((0, -0.062, -0.04 - jd)), Rr((0.026, 0.02, 0.021))),
            (HEADP((0, -0.063, 0.098)), Rr((0.064 * br ** 0.3, 0.02, 0.014 * br))),
            (HEADP((0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))), (HEADP((-0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))),
@@ -268,8 +268,8 @@ def build_zombie(cfg):
         ("hollowL", (0.045, -0.05, 0.014), 0.026, -0.015, None), ("hollowR", (-0.045, -0.05, 0.014), 0.026, -0.015, None),
         ("hingeL", (0.056, -0.004, -0.008), 0.02, 0.007, None), ("hingeR", (-0.056, -0.004, -0.008), 0.02, 0.007, None),
         ("nose", (0.0, -0.082, 0.045), 0.017, -0.022, "dk"), ("bridge", (0.0, -0.08, 0.072), 0.012, 0.005, None),
-        ("mouth", (0.0, -0.08, 0.0 - jd * 0.5), 0.032 + jd * 0.5, -0.03, "dk"),
-        ("lipU", (0.0, -0.08, 0.02), 0.022, -0.009, "gum"), ("lipD", (0.0, -0.076, -0.022 - jd * 0.7), 0.02, -0.008, "gum"),
+        ("mouth", (0.0, -0.08, 0.008 - jd * 0.5), 0.03 + jd * 0.4, -0.03, "dk"),
+        ("lipU", (0.0, -0.08, 0.026), 0.02, -0.009, "gum"), ("lipD", (0.0, -0.076, -0.012 - jd * 0.7), 0.02, -0.008, "gum"),
         ("earholeL", (0.07, 0.004, 0.055), 0.014, -0.008, "dk"), ("earholeR", (-0.07, 0.004, 0.055), 0.014, -0.008, "dk"),
     ]
     for key, p, r, a, m in FACE:
@@ -411,10 +411,10 @@ def build_zombie(cfg):
     # teeth: two irregular rows along an arc, lips pulled back
     mc, mn = snap(face_c["mouth"])
     # dark mouth interior behind the teeth so the open mouth reads as a cavity
-    up_ = Vector((0, 0, 1)); s1 = (up_ - mn * up_.dot(mn)).normalized(); s2 = mn.cross(s1)
-    sphere(mc - mn * 0.012 * hk, 1.0, KIND_SKIN, squash=(0.03 * HW * hk, 0.03 * hk + jd * hk * 0.6, 0.014 * hk), sub=2,
-           frame=Matrix((s2, s1, mn)).transposed(), dk=1.0)
-    for row, zoff, dirz in ((0, 0.013 + jd * 0.1, -1), (1, -0.011 - jd * 0.8, 1)):
+    fw_ = Vector((0, -1, 0)); s1 = Vector((0, 0, 1)); s2 = fw_.cross(s1)
+    sphere(Vector((0, mc.y, mc.z)) - fw_ * 0.02 * hk, 1.0, KIND_SKIN, squash=(0.021 * HW * hk, 0.01 * hk + jd * hk * 0.4, 0.012 * hk), sub=2,
+           frame=Matrix((s2, s1, fw_)).transposed(), dk=1.0)
+    for row, zoff, dirz in ((0, 0.011 + jd * 0.1, -1), (1, -0.008 - jd * 0.8, 1)):
         for i in range(9):
             if rnd.random() < cfg.get("missing_teeth", 0.2):
                 continue
@@ -898,7 +898,9 @@ def build_zombie(cfg):
     D = bone_dist_matrix(Pl)
     # everything inside the skull region (face, jaw, teeth, eyes, ears) is rigid to the Head bone
     hc = np.array(Hc)
-    inskull = (np.linalg.norm(Pl - hc, axis=1) < 0.13 * hk) & (Pl[:, 2] > hc[2] - 0.085 * hk)
+    dist_h = np.linalg.norm(Pl - hc, axis=1)
+    inskull = (dist_h < 0.15 * hk) & ((Pl[:, 2] > hc[2] - 0.085 * hk) |
+                                      ((Pl[:, 2] > hc[2] - 0.15 * hk) & (Pl[:, 1] < hc[1] + 0.005 * hk)))
     D[inskull, BN.index("Head")] = 0.0
     order = np.argsort(D, axis=1)[:, :3]
     for vi in range(len(Pl)):
