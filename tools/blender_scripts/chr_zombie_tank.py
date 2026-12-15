@@ -1,4 +1,4 @@
-# md: SK_Zombie_Tank v3 - original late-stage infected brute (see log/blender/zombie_refs.md).
+# md: SK_Zombie_Tank v4 - original late-stage infected brute (see log/blender/zombie_refs.md).
 # About 2.2 m tall, huge upper body with a small wide skull sunk between the traps and a heavy brow, massive right arm,
 # back armoured with fungal chitin scales, scavenged bent scrap-metal plates (layered, riveted, dented, rust on edges)
 # strapped on with leather belts, chains slung across the chest, bent ribbed rebar driven through the back,
@@ -10,7 +10,7 @@ exec(open(D + "_bl_zombie.py", encoding="utf-8").read())
 M, C_ = KIND_METAL, KIND_CHITIN
 cfg = {
     "name": "SK_Zombie_Tank", "seed": 37, "K": 1.22, "W": 1.5, "A": 1.18, "HS": 0.92, "neck_drop": 0.03, "subd": 3,
-    "budget": 24000, "tex": 2048, "emit_strength": 6.0,
+    "budget": 24000, "head_budget": 5000, "gape": 9, "mouth_w": 0.03, "lip_tear": 0.2, "lid_droop": 0.3, "tendon": 1.4, "profile_pitch": 24, "tex": 2048, "emit_strength": 6.0,
     "head_w": 1.25, "cranium_back": -0.01, "jaw_drop": 0.004, "brow": 1.7, "ears": (1.0, 0.8), "missing_teeth": 0.15,
     "hand_s": (1.25, 1.45), "finger_len": 0.95, "finger_r": 1.45, "claw_len": 0.018, "curl": 1.35, "foot_s": 1.2, "toes": False, "boots": True,
     "torso_r": 1.75, "upc_r": 1.6, "belly_r": (0.2, 0.18), "arm_r": (2.1, 2.6), "forearm": 1.3, "leg_r": 2.2, "calf": 1.05,
@@ -54,7 +54,7 @@ cfg = {
                "cloth": (0.11, 0.09, 0.06), "cloth2": (0.1, 0.1, 0.1), "bone": (0.5, 0.44, 0.32),
                "metal": (0.32, 0.33, 0.35), "rust": (0.28, 0.1, 0.035), "leather": (0.075, 0.05, 0.035),
                "vein": (0.1, 0.04, 0.06), "bruise2": (0.22, 0.15, 0.06), "dirt": (0.05, 0.04, 0.03)},
-    "hunch": {"Spine": (8, 0, 0), "Chest": (14, 0, 0), "Neck": (16, 0, 0), "Head": (-30, 0, 0),
+    "hunch": {"Spine": (8, 0, 0), "Chest": (14, 0, 0), "Neck": (-4, 0, 0), "Head": (-10, 0, 0),
               "LeftShoulder": (0, 0, -12), "RightShoulder": (0, 0, 12), "LeftUpperArm": (-10, 10, 0), "RightUpperArm": (-12, -6, 0),
               "LeftLowerArm": (-20, 0, 0), "RightLowerArm": (-15, 0, 0), "LeftUpperLeg": (-8, 0, -6), "RightUpperLeg": (-8, 0, 6),
               "LeftLowerLeg": (14, 0, 0), "RightLowerLeg": (14, 0, 0), "LeftFoot": (-6, 0, 0), "RightFoot": (-6, 0, 0)},

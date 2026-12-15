@@ -13,8 +13,8 @@ from mathutils.bvhtree import BVHTree
 import numpy as np
 
 (KIND_SKIN, KIND_CLOTH, KIND_CLOTH2, KIND_BONE, KIND_GLOW, KIND_METAL, KIND_CHITIN,
- KIND_LEATHER, KIND_RUBBER, KIND_TOOTH, KIND_NAIL) = range(11)
-LAYERS_F = ("gm", "dk", "gum", "edge")
+ KIND_LEATHER, KIND_RUBBER, KIND_TOOTH, KIND_NAIL, KIND_EYE) = range(12)
+LAYERS_F = ("gm", "dk", "gum", "edge", "hd")
 
 
 def sstep(a, b, x):
@@ -35,7 +35,7 @@ def _layers(bm):
 
 def build_zombie(cfg):
     NAME = cfg["name"]
-    SUF = cfg.get("suffix", "_v3")
+    SUF = cfg.get("suffix", "_v4")
     coll = begin("BL_" + NAME)
     rnd = random.Random(cfg.get("seed", 1))
     K, W, A, HS = cfg.get("K", 1.0), cfg.get("W", 1.0), cfg.get("A", 1.0), cfg.get("HS", 1.0)
@@ -105,9 +105,9 @@ def build_zombie(cfg):
     edges += [(pel, bel), (bel, che), (che, upc), (upc, nek)]
     # skull: hinge level, cranium, elongated back, crown, brow, cheekbones, jaw angles, chin
     hs_ = HS
-    cb, jd, br = cfg.get("cranium_back", 0.0), cfg.get("jaw_drop", 0.0), cfg.get("brow", 1.0)
+    cb, jd, br = cfg.get("cranium_back", 0.0), 0.0, cfg.get("brow", 1.0)
     # the skull itself is a separate dense mesh (see SKULL below); the skin skeleton only carries the neck into it
-    hb = P(HEADP((0, 0.01, 0.0)), 0.042 * hs_)
+    hb = P(HEADP((0, 0.026, -0.004)), 0.045 * hs_)
     edges += [(nek, hb)]
 
     fingertips = []   # (tip position, direction, scale)
@@ -206,15 +206,34 @@ def build_zombie(cfg):
     #      brow ridge, cheekbones, jaw angles, occipital); per-type proportions come from cfg
     def Rr(r):
         return Vector((r[0] * HW * hk, r[1] * hk, r[2] * hk))
+    GAPE = math.radians(cfg.get("gape", 12.0))
+    HINGE = Vector((0.0, -0.004, 0.0))
+    def jrot(q):      # open the lower jaw about the hinge axis (head-local)
+        q = Vector(q); r_ = q - HINGE
+        return HINGE + Vector((r_.x, r_.y * math.cos(GAPE) - r_.z * math.sin(GAPE), r_.y * math.sin(GAPE) + r_.z * math.cos(GAPE)))
     ELL = [(HEADP((0, 0.012 + cb * 0.5, 0.095)), Rr((0.074, 0.09 + cb * 0.6, 0.084))),
            (HEADP((0, 0.05 + cb, 0.085)), Rr((0.06, 0.05, 0.06))),
-           (HEADP((0, -0.036, 0.046)), Rr((0.056, 0.05, 0.058))),
-           (HEADP((0, -0.028, -0.018 - jd * 0.6)), Rr((0.045, 0.05, 0.032))),
-           (HEADP((0, -0.062, -0.04 - jd)), Rr((0.026, 0.02, 0.021))),
+           (HEADP((0, -0.034, 0.05)), Rr((0.054, 0.048, 0.05))),             # maxilla / mid-face
+           (HEADP((0, -0.058, 0.014)), Rr((0.03, 0.024, 0.016))),            # upper alveolar (muzzle)
            (HEADP((0, -0.063, 0.098)), Rr((0.064 * br ** 0.3, 0.02, 0.014 * br))),
            (HEADP((0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))), (HEADP((-0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))),
-           (HEADP((0.047, -0.004, -0.024 - jd * 0.4)), Rr((0.014, 0.022, 0.026))),
-           (HEADP((-0.047, -0.004, -0.024 - jd * 0.4)), Rr((0.014, 0.022, 0.026)))]
+           (HEADP((0, 0.014, -0.03)), Rr((0.031, 0.032, 0.05)))]             # throat column, tucked under the jaw
+    # mandible: a bony U - rami at the hinge in front of the ear, angles, a chain along each jaw body, chin, lower alveolar
+    MJ = []
+    for s_ in (1, -1):
+        MJ += [((s_ * 0.047, -0.01, -0.01), (0.011, 0.015, 0.024)), ((s_ * 0.045, -0.01, -0.034), (0.012, 0.016, 0.012))]
+        for t_ in (0.0, 0.25, 0.5, 0.75, 1.0):
+            a_ = Vector((s_ * 0.044, -0.014, -0.038)); b_ = Vector((s_ * 0.016, -0.066, -0.044))
+            q_ = a_.lerp(b_, t_)
+            MJ.append((tuple(q_), (0.0095, 0.012, 0.012)))
+    MJ += [((0, -0.07, -0.046), (0.021, 0.014, 0.017)), ((0, -0.058, -0.022), (0.027, 0.02, 0.013))]
+    for q_, r_ in MJ:
+        ELL.append((HEADP(jrot(q_)), Rr(r_)))
+    # masseter and cheek fill: ties the opened mandible back to the cheekbone so the jaw never looks detached
+    for s_ in (1, -1):
+        for q_, r_ in (((s_ * 0.044, -0.018, 0.012), (0.014, 0.022, 0.032)), ((s_ * 0.033, -0.048, 0.0), (0.012, 0.018, 0.02))):
+            qq = Vector(q_).lerp(jrot(q_), 0.5)
+            ELL.append((HEADP(qq), Rr(r_)))
     Hc = HEADP((0, -0.005, 0.05))
     kk = 1.0 / (0.005 * hk)
     def skull_t(d):
@@ -229,12 +248,15 @@ def build_zombie(cfg):
             t = (-b + math.sqrt(disc)) / (2 * a)
             if t > 0:
                 acc.append(t)
+        if not acc:
+            return 0.04 * hk
         m = max(acc)
         return m + math.log(sum(math.exp(kk * (t - m)) for t in acc)) / kk
     res = bmesh.ops.create_icosphere(bm, subdivisions=cfg.get("skull_sub", 5), radius=1.0)
     for v in res["verts"]:
         d = v.co.normalized()
         v.co = Hc + d * skull_t(d)
+        v[L["hd"]] = 1.0
     bm.verts.ensure_lookup_table()
     bm.normal_update()
     base_verts = list(bm.verts)
@@ -268,14 +290,19 @@ def build_zombie(cfg):
         ("hollowL", (0.045, -0.05, 0.014), 0.026, -0.015, None), ("hollowR", (-0.045, -0.05, 0.014), 0.026, -0.015, None),
         ("hingeL", (0.056, -0.004, -0.008), 0.02, 0.007, None), ("hingeR", (-0.056, -0.004, -0.008), 0.02, 0.007, None),
         ("nose", (0.0, -0.082, 0.045), 0.017, -0.022, "dk"), ("bridge", (0.0, -0.08, 0.072), 0.012, 0.005, None),
-        ("mouth", (0.0, -0.08, 0.008 - jd * 0.5), 0.03 + jd * 0.4, -0.03, "dk"),
-        ("lipU", (0.0, -0.08, 0.026), 0.02, -0.009, "gum"), ("lipD", (0.0, -0.076, -0.012 - jd * 0.7), 0.02, -0.008, "gum"),
+        ("philtrum", (0.0, -0.079, 0.027), 0.012, -0.004, None),
         ("earholeL", (0.07, 0.004, 0.055), 0.014, -0.008, "dk"), ("earholeR", (-0.07, 0.004, 0.055), 0.014, -0.008, "dk"),
     ]
     for key, p, r, a, m in FACE:
         face_c[key] = push(HEADP(p), r * hk, a * hk, m, 1.0)
-    for key in ("mouth", "lipU", "lipD"):
-        push(face_c[key], 0.03 * hk, 0.0, "gum", 0.7)
+    # neck: sternocleidomastoid ridges from behind the jaw hinge to the sternal notch, hollow throat under the jaw
+    for s_ in (1, -1):
+        a_ = HEADP((s_ * 0.046, 0.022, -0.012)); b_ = T((s_ * 0.022, -0.062, 1.455))
+        for i_ in range(8):
+            push(a_.lerp(b_, i_ / 7), 0.014 * K, 0.0055 * K * cfg.get("tendon", 1.0))
+    push(HEADP((0, -0.03, -0.075)), 0.028 * hk, -0.009 * hk)
+    if cfg.get("adams_apple", False):
+        push(T((0, -0.045, 1.5)), 0.012 * K, 0.006 * K)
     # anatomy: pecs, delts, biceps, forearms, glutes, knees, calves, collarbones, spine, scapulae
     MS = cfg.get("muscle", 1.0)
     anat = []
@@ -305,6 +332,55 @@ def build_zombie(cfg):
             cc = push(c + off, r * K * rnd.uniform(0.3, 0.5), a * K * rnd.uniform(0.3, 0.6), "gm", 1.0)
             if rnd.random() < 0.7:
                 nodule_pts.append(cc)
+    bm.normal_update()
+
+    # ---- MOUTH: cut a real opening into the skull mesh, roll the rim inward into thick torn lips, then a dark pocket
+    HO = T(HEAD0) + Vector((0, 0, -NECK_DROP))
+    def to_loc(co):
+        q = (co - HO) / hk
+        return Vector((q.x / HW, q.y, q.z))
+    zu = 0.009
+    lowlip = jrot((0, -0.074, -0.014))
+    zl = lowlip.z
+    zc, mh = (zu + zl) / 2, (zu - zl) / 2 + 0.003
+    mw = cfg.get("mouth_w", 0.027)
+    tear = cfg.get("lip_tear", 0.3)
+    hole = []
+    for f in bm.faces:
+        if f.verts[0][L["hd"]] < 0.5:
+            continue
+        c = to_loc(f.calc_center_median())
+        if c.y > -0.025 or abs(c.x) > mw * 1.6:
+            continue
+        rr = math.sqrt((c.x / mw) ** 2 + ((c.z - zc) / mh) ** 2)
+        if rr < 1.0 + tear * noise.noise(Vector((c.x * 150, 3.3, c.z * 150)) + seedv):
+            hole.append(f)
+    bmesh.ops.delete(bm, geom=hole, context='FACES')
+    bedge = [e for e in bm.edges if e.is_boundary and e.verts[0][L["hd"]] > 0.5]
+    rim0 = {v for e in bedge for v in e.verts}
+    for v in rim0:
+        v[L["gum"]] = 0.55
+    ret = bmesh.ops.extrude_edge_only(bm, edges=bedge)
+    nv1 = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]
+    for v in nv1:
+        q = to_loc(v.co)
+        q = Vector((q.x * 0.9, q.y + 0.009, zc + (q.z - zc) * 0.75))
+        v.co = HEADP(q)
+        v[L["gum"]] = 1.0; v[L["dk"]] = 0.25
+    e1 = [e for e in bm.edges if e.is_boundary and all(x in set(nv1) for x in e.verts)]
+    ret2 = bmesh.ops.extrude_edge_only(bm, edges=e1)
+    nv2 = [g for g in ret2["geom"] if isinstance(g, bmesh.types.BMVert)]
+    for v in nv2:
+        q = to_loc(v.co)
+        q = Vector((q.x * 0.78, -0.024 - 0.006 * (q.x / mw) ** 2, zc - 0.006 + (q.z - zc) * 0.85))
+        v.co = HEADP(q)
+        v[L["gum"]] = 0.0; v[L["dk"]] = 1.0
+    sv2 = set(nv2)
+    e2 = [e for e in bm.edges if e.is_boundary and all(x in sv2 for x in e.verts)]
+    fill = bmesh.ops.holes_fill(bm, edges=e2, sides=0)
+    for f in fill["faces"]:
+        for v in f.verts:
+            v[L["dk"]] = 1.0
     bm.normal_update()
 
     # vertex labels (nearest bone) for cloth regions
@@ -404,26 +480,73 @@ def build_zombie(cfg):
         R = Matrix.Rotation(math.radians(spin), 3, n)
         return R @ t1, R @ t2
 
-    # eyes: small glowing pinpoints deep in the sockets
+    # eyes: milky bloodshot eyeball with a glowing pupil, drooping upper lid and a lower lid inside each socket
+    fwd = Vector((0, -1, 0))
     for key in ("sockL", "sockR"):
         c, n = snap(face_c[key])
-        sphere(c - n * 0.005 * hk, 0.0065 * hk, KIND_GLOW, sub=2)
-    # teeth: two irregular rows along an arc, lips pulled back
-    mc, mn = snap(face_c["mouth"])
-    # dark mouth interior behind the teeth so the open mouth reads as a cavity
-    fw_ = Vector((0, -1, 0)); s1 = Vector((0, 0, 1)); s2 = fw_.cross(s1)
-    sphere(Vector((0, mc.y, mc.z)) - fw_ * 0.02 * hk, 1.0, KIND_SKIN, squash=(0.021 * HW * hk, 0.01 * hk + jd * hk * 0.4, 0.012 * hk), sub=2,
-           frame=Matrix((s2, s1, fw_)).transposed(), dk=1.0)
-    for row, zoff, dirz in ((0, 0.011 + jd * 0.1, -1), (1, -0.008 - jd * 0.8, 1)):
-        for i in range(9):
-            if rnd.random() < cfg.get("missing_teeth", 0.2):
-                continue
-            ang = -0.95 + i * (1.9 / 8)
-            x = math.sin(ang) * 0.027 * hk * HW
-            y = (1 - math.cos(ang)) * 0.022 * hk
-            base = mc + mn * 0.006 * hk + Vector((x, y, zoff * hk))
-            ln = rnd.uniform(0.009, 0.018) * hk * (1.25 if abs(i - 4) == 3 else 1.0)
-            cone(base, (rnd.uniform(-0.1, 0.1), -0.12, dirz), ln, rnd.uniform(0.0035, 0.005) * hk, KIND_TOOTH, seg=5, r1=0.35)
+        er = 0.0118 * hk
+        ec = c - n * 0.0075 * hk
+        sphere(ec, er, KIND_EYE, sub=2)
+        sphere(ec + (n * 0.6 + fwd * 0.4).normalized() * er * 0.93, 0.0036 * hk, KIND_GLOW, squash=(1, 1, 0.6), sub=1,
+               frame=Matrix((*frame_from((n * 0.6 + fwd * 0.4).normalized()), (n * 0.6 + fwd * 0.4).normalized())).transposed())
+        lid = sphere(ec, er * 1.14, KIND_SKIN, sub=2, dk=0.3)
+        droop = cfg.get("lid_droop", 0.1)
+        kill = [v for v in lid if -0.55 * er < (v.co - ec).z < (0.05 + droop) * er * 1.14 or (v.co - ec).dot(n) < -0.2 * er]
+        bmesh.ops.delete(ex, geom=kill, context='VERTS')
+
+    # gums and teeth, built in head-local space; the lower set follows the opened jaw
+    def map_new(verts, lower):
+        for v in verts:
+            q = Vector(v.co)
+            v.co = HEADP(jrot(q) if lower else q)
+    def sweep(pts, r, sq, kind, n=6, **m):
+        rings = []
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            u = t.cross(Vector((0, 0, 1))).normalized(); w = t.cross(u).normalized()
+            rings.append([ex.verts.new(p + (u * math.cos(a) + w * math.sin(a) * sq) * r) for a in
+                          [math.tau * j / n for j in range(n)]])
+        for i in range(len(rings) - 1):
+            for j in range(n):
+                ex.faces.new((rings[i][j], rings[i][(j + 1) % n], rings[i + 1][(j + 1) % n], rings[i + 1][j]))
+        ex.faces.new(rings[0][::-1]); ex.faces.new(rings[-1])
+        vs = [v for r_ in rings for v in r_]
+        tagv(vs, kind, **m)
+        return vs
+    def tooth(base, axis, tang, ln, w, th, tip, seg):
+        res = bmesh.ops.create_cone(ex, cap_ends=True, segments=seg, radius1=1.0, radius2=tip, depth=1.0)
+        rad_ = axis.cross(tang).normalized()
+        Mt = Matrix((tang * w, rad_ * th, axis * ln)).transposed()
+        for v in res["verts"]:
+            v.co = base + Mt @ (v.co + Vector((0, 0, 0.5)))
+        tagv(res["verts"], KIND_TOOTH)
+        return res["verts"]
+    TYPES = [("inc", 0.0115, 0.0034, 0.0016, 0.55, 4), ("inc", 0.011, 0.0028, 0.0015, 0.55, 4), ("can", 0.0135, 0.0027, 0.0025, 0.15, 6),
+             ("pm", 0.0095, 0.0031, 0.0029, 0.7, 6), ("pm", 0.009, 0.0033, 0.0031, 0.75, 6), ("mol", 0.0085, 0.0043, 0.0041, 0.85, 6)]
+    ANG = [0.12, 0.36, 0.6, 0.84, 1.06, 1.27]
+    for lower in (False, True):
+        Rw, Rd, y0 = (0.0235, 0.03, -0.066) if not lower else (0.0215, 0.028, -0.063)
+        zg = 0.006 if not lower else -0.012
+        pts = []
+        for i in range(-9, 10):
+            a = 1.35 * i / 9
+            pts.append(Vector((Rw * math.sin(a), y0 + Rd * (1 - math.cos(a)), zg)))
+        gv = sweep(pts, 0.0048, 1.25, KIND_SKIN, n=6, gum=1.0)
+        map_new(gv, lower)
+        for s_ in (1, -1):
+            for (tn_, ln, w, th, tip, seg), a in zip(TYPES, ANG):
+                if rnd.random() < cfg.get("missing_teeth", 0.2):
+                    continue
+                aa = s_ * a
+                base = Vector((Rw * math.sin(aa), y0 + Rd * (1 - math.cos(aa)), zg))
+                tang = Vector((math.cos(aa), math.sin(aa) * Rd / Rw, 0)).normalized()
+                axis = Vector((rnd.uniform(-0.12, 0.12), rnd.uniform(-0.15, 0.05), 1.0 if lower else -1.0)).normalized()
+                ln_ = ln * (rnd.uniform(0.45, 0.7) if rnd.random() < 0.2 else rnd.uniform(0.9, 1.12))
+                tv = tooth(base - axis * 0.002, axis, tang, ln_, w, th, tip, seg)
+                map_new(tv, lower)
+    # tongue lying in the floor of the mouth
+    tg = sphere(Vector((0, -0.045, -0.017)), 1.0, KIND_SKIN, squash=(0.016, 0.024, 0.0065), sub=2, gum=1.0, dk=0.35)
+    map_new(tg, True)
     # ears (torn / missing per cfg)
     for key, s in (("earholeL", 1), ("earholeR", -1)):
         torn = cfg.get("ears", (0.3, 0.3))[0 if s > 0 else 1]
@@ -616,6 +739,9 @@ def build_zombie(cfg):
 
     # ------------------------------------------------------------ colour / material per vertex
     C = cfg["colors"]
+    SW = None
+    if cfg.get("scalp_wound"):
+        SW = (HEADP(cfg["scalp_wound"][0]), cfg["scalp_wound"][1] * hk)
     def colorize(bmx, Lx, detail):
         cl_ = bmx.verts.layers.float_color
         LC = cl_.get("BL_Col") or cl_.new("BL_Col")
@@ -626,7 +752,8 @@ def build_zombie(cfg):
             k = v[Lx["kind"]]
             metal, smooth, emi = 0.0, 0.3, Vector((0, 0, 0))
             if k == KIND_SKIN:
-                col = lerp(C["skin_a"], C["skin_b"], sstep(-0.35, 0.55, noise.noise(p * 5 + seedv)))
+                SB = cfg.get("skin_bright", 1.3)
+                col = lerp(Vector(C["skin_a"]) * SB, Vector(C["skin_b"]) * SB, sstep(-0.35, 0.55, noise.noise(p * 5 + seedv)))
                 col = lerp(col, C["bruise"], 0.75 * sstep(0.2, 0.7, noise.noise(p * 2.3 + seedv * 2)))
                 col = lerp(col, C.get("bruise2", (0.2, 0.17, 0.06)), 0.4 * sstep(0.3, 0.8, noise.noise(p * 3.1 + seedv * 7)))
                 vein = 1 - sstep(0.0, 0.025, abs(noise.noise(p * 9 + seedv * 3)))
@@ -637,11 +764,21 @@ def build_zombie(cfg):
                 wt = cfg.get("wound_t", 0.35)
                 wm = sstep(wt, wt + 0.12, n) * (0 if p.z < 0.12 else 1)
                 rim = sstep(wt - 0.1, wt, n) - wm
+                head_ = v[Lx["hd"]] > 0.5
+                bone_ = 0.0
+                if head_:
+                    wm, rim = 0.0, 0.0
+                    if SW is not None:
+                        dsw = (v.co - SW[0]).length + 0.25 * SW[1] * noise.noise(v.co * 160 / K + seedv)
+                        wm = sstep(SW[1], SW[1] * 0.65, dsw)
+                        rim = sstep(SW[1] * 1.35, SW[1], dsw) - wm
+                        bone_ = sstep(SW[1] * 0.55, SW[1] * 0.25, dsw)
                 col = lerp(col, (0.07, 0.025, 0.02), 0.75 * rim)
                 raw = lerp((0.08, 0.012, 0.012), C["flesh"], sstep(-0.5, 0.3, noise.noise(p * 14 + seedv)))
                 raw = lerp(raw, (0.45, 0.36, 0.25), 0.55 * sstep(0.45, 0.65, noise.noise(p * 26)))   # tendon / bone streaks
                 col = lerp(col, raw, wm)
-                smooth = 0.3 + 0.5 * wm
+                col = lerp(col, lerp((0.55, 0.5, 0.38), (0.3, 0.24, 0.16), sstep(-0.2, 0.6, noise.noise(p * 80))), bone_)
+                smooth = 0.3 + (0.15 if head_ else 0.5) * wm
                 gm = v[Lx["gm"]]
                 if gm > 0.05:
                     fung = lerp(C["flesh"], C["fungus"], sstep(-0.3, 0.5, noise.noise(p * 14 + seedv)))
@@ -661,6 +798,9 @@ def build_zombie(cfg):
                 col = lerp(col, (0.12, 0.02, 0.02), 0.65 * sstep(0.45, 0.7, noise.noise(p * 3.5 + seedv * 5)))
                 col = lerp(col, C.get("dirt", (0.06, 0.05, 0.035)), 0.45 * sstep(0.6, 0.05, p.z))
                 smooth = 0.1 if k != KIND_LEATHER else 0.35
+            elif k == KIND_EYE:
+                col = lerp((0.5, 0.47, 0.36), (0.42, 0.08, 0.06), 0.7 * (1 - sstep(0.0, 0.05, abs(noise.noise(p * 300 + seedv)))))
+                smooth = 0.8
             elif k in (KIND_BONE, KIND_TOOTH, KIND_NAIL):
                 b0 = {KIND_BONE: C.get("bone", (0.5, 0.44, 0.3)), KIND_TOOTH: (0.5, 0.42, 0.24), KIND_NAIL: (0.3, 0.26, 0.17)}[k]
                 col = lerp(b0, (0.12, 0.08, 0.04), sstep(-0.2, 0.7, noise.noise(p * 60)))
@@ -686,7 +826,7 @@ def build_zombie(cfg):
             else:
                 col = Vector((0.5, 0.0, 0.5))
             # blood drips running down from wounds (skin + cloth)
-            if detail and k in (KIND_SKIN, KIND_CLOTH, KIND_CLOTH2):
+            if detail and k in (KIND_SKIN, KIND_CLOTH, KIND_CLOTH2) and v[Lx["hd"]] < 0.5:
                 drip = 0.0
                 for j in range(1, 5):
                     q = p + Vector((0, 0, 0.03 * j))
@@ -719,6 +859,17 @@ def build_zombie(cfg):
             pores = noise.noise(p * 260)
             vein = 1 - sstep(0.0, 0.025, abs(noise.noise(p * 9 + seedv * 3)))
             wv = wound_val(p) * (0 if p.z < 0.12 else 1)
+            if v[Lh["hd"]] > 0.5:
+                wv = 0.0
+                fm = 0.0
+                for fk, fr in (("sockL", 0.04), ("sockR", 0.04), ("nose", 0.03), ("philtrum", 0.045), ("browL", 0.03), ("browR", 0.03)):
+                    fm = max(fm, sstep(fr * hk, 0.0, (v.co - face_c[fk]).length))
+                crack = 1 - sstep(0.0, 0.035, abs(noise.noise(p * 55 + seedv * 2)))
+                fold = (1 - abs(noise.noise(Vector((p.x * 140, p.y * 140, p.z * 40)) + seedv))) ** 6
+                d0 = fm * (0.0016 * fold - 0.0012 * crack)
+                if SW is not None:
+                    d0 -= 0.004 * sstep(SW[1], SW[1] * 0.6, (v.co - SW[0]).length)
+                v.co += v.normal * d0 * K
             d = 0.0011 * wr_ + 0.00035 * pores + 0.0009 * vein - 0.0035 * wv \
                 + 0.0012 * wv * max(0.0, math.sin(p.z * 420)) + 0.0025 * v[Lh["gm"]] * noise.noise(p * 70)
             v.co += v.normal * d * K
@@ -737,20 +888,25 @@ def build_zombie(cfg):
     for p in hi_me.polygons:
         p.use_smooth = True
     # LOW: quadric decimation of the organic mid to budget, then add the extras
-    lo_tmp = bpy.data.objects.new(NAME + "_lotmp", mid_me)
-    coll.objects.link(lo_tmp)
     ext_tris = sum(len(f.verts) - 2 for f in ex.faces)
-    org_tris = sum(len(f.verts) - 2 for f in bm.faces)
-    target = cfg.get("budget", 17000) - ext_tris
-    dec = lo_tmp.modifiers.new("Dec", 'DECIMATE')
-    dec.ratio = max(0.02, min(1.0, target / org_tris))
-    dec.use_collapse_triangulate = True
-    dg = bpy.context.evaluated_depsgraph_get()
-    lo_me = bpy.data.meshes.new_from_object(lo_tmp.evaluated_get(dg))
-    bpy.data.objects.remove(lo_tmp, do_unlink=True)
+    head_budget = cfg.get("head_budget", 5500)
     lb = bmesh.new()
-    lb.from_mesh(lo_me)
-    bpy.data.meshes.remove(lo_me)
+    for part, tgt in (("head", head_budget), ("body", cfg.get("budget", 17000) - ext_tris - head_budget)):
+        pb = bm.copy(); Lp = _layers(pb)
+        bmesh.ops.delete(pb, geom=[v for v in pb.verts if (v[Lp["hd"]] > 0.5) != (part == "head")], context='VERTS')
+        tri_ = sum(len(f.verts) - 2 for f in pb.faces)
+        pme = mesh_from(pb, NAME + "_" + part); pb.free()
+        lo_tmp = bpy.data.objects.new(NAME + "_lotmp", pme)
+        coll.objects.link(lo_tmp)
+        dec = lo_tmp.modifiers.new("Dec", 'DECIMATE')
+        dec.ratio = max(0.02, min(1.0, tgt / max(tri_, 1)))
+        dec.use_collapse_triangulate = True
+        dg = bpy.context.evaluated_depsgraph_get()
+        lo_me = bpy.data.meshes.new_from_object(lo_tmp.evaluated_get(dg))
+        bpy.data.objects.remove(lo_tmp, do_unlink=True)
+        bpy.data.meshes.remove(pme)
+        lb.from_mesh(lo_me)
+        bpy.data.meshes.remove(lo_me)
     lb.from_mesh(ex_me)
     bm.free(); ex.free()
     body = finish(NAME, lb, [mat("M_" + NAME, (0.5, 0.5, 0.5), 0.0, 0.6)], coll, smooth_angle=75, weighted=False)
@@ -760,6 +916,12 @@ def build_zombie(cfg):
         if n_ in ("BL_Col", "BL_Mat", "BL_Emit"):
             body.data.attributes.remove(body.data.attributes[n_])
     hi_tris = sum(len(p.vertices) - 2 for p in hi_me.polygons)
+    # remember a nose-tip and a back-of-skull vertex to aim the face cameras after the hunch is baked
+    _vs = body.data.vertices
+    _co = np.array([tuple(v.co) for v in _vs])
+    face_i = int(np.argmin(np.linalg.norm(_co - np.array(HEADP((0, -0.085, 0.04))), axis=1)))
+    back_i = int(np.argmin(np.linalg.norm(_co - np.array(HEADP((0, 0.07, 0.08))), axis=1)))
+    head_tris_low = None
 
     # ------------------------------------------------------------ UV + bakes (HIGH -> LOW)
     vl = bpy.context.view_layer
@@ -831,7 +993,7 @@ def build_zombie(cfg):
         return a.reshape(RES * RES, 4)
     col, mt, ao = px(imgs["Col"]), px(imgs["Mat"]), px(imgs["AO"])
     aov = ao[:, 0:1]
-    col[:, :3] *= (0.55 + 0.45 * aov)              # dirt / occlusion in the crevices
+    col[:, :3] *= (0.7 + 0.3 * aov)              # dirt / occlusion in the crevices
     imgs["Col"].pixels.foreach_set(col.ravel())
     mask = np.zeros_like(mt)
     mask[:, 0] = mt[:, 0]; mask[:, 1] = ao[:, 0]; mask[:, 2] = 0.0; mask[:, 3] = mt[:, 1]
@@ -951,10 +1113,16 @@ def build_zombie(cfg):
     out_r = {}
     st = Stage(NAME, coll, [body])
     out_r["beauty"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + ".png", yaw_deg=-28, pitch_deg=6, zoom=0.92)
-    out_r["turntable"] = st.turntable(LOG_BLENDER + "/" + NAME + SUF + "_turntable.png", views=(-28, 62, 152, 242), pitch=6, zoom=0.95)
-    hb0 = rig.data.bones["Head"].head_local
-    out_r["face"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_face.png", yaw_deg=-24, pitch_deg=3, res=(960, 720), zoom=0.95,
-                             dist=0.5 * hk, target=hb0 + Vector((0, -0.04 * hk, 0.03 * hk)))
+    fv_ = body.data.vertices[face_i].co.copy(); bv_ = body.data.vertices[back_i].co.copy()
+    fdir = (fv_ - bv_).normalized()
+    ftgt = fv_.lerp(bv_, 0.35) + Vector((0, 0, -0.012 * hk))
+    yaw0 = math.degrees(math.atan2(fdir.x, -fdir.y))
+    pit0 = max(-10.0, min(25.0, math.degrees(math.asin(max(-1, min(1, fdir.z)))) + 4))
+    for tag, dy, dp in (("front", 0, 0), ("34", -38, 0), ("profile", -90, cfg.get("profile_pitch", 0))):
+        out_r["face_" + tag] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_face_" + tag + ".png", yaw_deg=yaw0 + dy,
+                                        pitch_deg=pit0 + dp, res=(960, 720), dist=0.52 * hk * (1.25 if dp else 1.0), target=ftgt)
+    if not cfg.get("v4_only_face", True):
+        out_r["turntable"] = st.turntable(LOG_BLENDER + "/" + NAME + SUF + "_turntable.png", views=(-28, 62, 152, 242), pitch=6, zoom=0.95)
     hand = rig.data.bones["RightHand"]
     foot = rig.data.bones["LeftFoot"]
     hsc = max(cfg.get("hand_s", (1.0, 1.0)))
@@ -964,12 +1132,13 @@ def build_zombie(cfg):
     fmid = (foot.head_local.lerp(foot.tail_local, 0.6) + foot2.head_local.lerp(foot2.tail_local, 0.6)) / 2
     t_foot = st.shoot(LOG_BLENDER + "/" + NAME + "_foot_tmp.png", yaw_deg=-25, pitch_deg=20, res=(960, 720),
                       dist=0.85 * K * cfg.get("foot_s", 1.0), target=fmid + Vector((0, 0, -0.02 * K)))
-    out_r["hands_feet"] = stitch([t_hand, t_foot], LOG_BLENDER + "/" + NAME + SUF + "_handsfeet.png", cols=2)
+    if not cfg.get("v4_only_face", True):
+        out_r["hands_feet"] = stitch([t_hand, t_foot], LOG_BLENDER + "/" + NAME + SUF + "_handsfeet.png", cols=2)
+        set_pose(cfg["attack"])
+        out_r["posed"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_posed.png", yaw_deg=-55, pitch_deg=6, zoom=0.95)
+        set_pose({})
     for p_ in (t_hand, t_foot):
         os.remove(p_)
-    set_pose(cfg["attack"])
-    out_r["posed"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_posed.png", yaw_deg=-55, pitch_deg=6, zoom=0.95)
-    set_pose({})
     st.cleanup()
 
     # ------------------------------------------------------------ export
