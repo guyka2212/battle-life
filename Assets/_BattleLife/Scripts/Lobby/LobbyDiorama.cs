@@ -258,10 +258,10 @@ namespace BattleLife.Lobby
             go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
             var look = -go.transform.position; look.y = 0;
             go.transform.rotation = Quaternion.LookRotation(look);
-            float speed = go.name.Contains("Runner") ? 2.2f : go.name.Contains("Tank") ? 1.1f : 1.5f;
+            float speed = go.name.Contains("Runner") ? 1.7f : go.name.Contains("Tank") ? 0.8f : 0.9f;   // shambling pace, matched to md's clips
             _zombies.Add(new Zombie
             {
-                actor = new Actor(go, _a.zombieWalk, _a.zombieDeath, false) { phase = (float)_rng.NextDouble() * 6f },
+                actor = new Actor(go, _a.ZombieWalk(type), _a.ZombieDeath(type), false) { phase = (float)_rng.NextDouble() * 6f },
                 speed = speed,
                 hp = go.name.Contains("Tank") ? 4 : 2,
                 chest = FindDeep(go.transform, "Chest") ?? go.transform,

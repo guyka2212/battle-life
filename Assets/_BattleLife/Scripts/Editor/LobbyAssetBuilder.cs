@@ -98,11 +98,15 @@ namespace BattleLife.EditorTools
 
             // md's clips, when delivered (Assets/_BattleLife/Art/Animations/*.fbx).
             a.soldierIdle = a.soldierWalk = a.soldierFire = a.zombieWalk = a.zombieDeath = null;
+            a.zombieWalks = new AnimationClip[a.zombies.Length];
+            a.zombieDeaths = new AnimationClip[a.zombies.Length];
             if (Directory.Exists(AnimDir))
                 foreach (var fbx in Directory.GetFiles(AnimDir, "*.fbx"))
                 {
                     var p = fbx.Replace('\\', '/');
                     bool soldier = p.Contains("Soldier");
+                    // SK_Zombie_<Type>_Anims.fbx belongs to the zombie whose model is SK_Zombie_<Type>
+                    int zi = System.Array.FindIndex(a.zombies, z => z && Path.GetFileName(p).StartsWith(z.name + "_"));
                     MakeHumanoid(p, soldier ? soldierAvatar : null, loop: n => !n.Contains("Death"));
                     foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
                     {
@@ -110,8 +114,16 @@ namespace BattleLife.EditorTools
                         if (n.EndsWith("RifleIdle")) a.soldierIdle = clip;
                         else if (n.EndsWith("RifleWalk")) a.soldierWalk = clip;
                         else if (n.EndsWith("RifleFire")) a.soldierFire = clip;
-                        else if (n.EndsWith("Zombie_Walk") && !a.zombieWalk) a.zombieWalk = clip;
-                        else if (n.EndsWith("Zombie_Death") && !a.zombieDeath) a.zombieDeath = clip;
+                        else if (n.EndsWith("Zombie_Walk"))
+                        {
+                            if (zi >= 0) a.zombieWalks[zi] = clip;
+                            if (!a.zombieWalk) a.zombieWalk = clip;
+                        }
+                        else if (n.EndsWith("Zombie_Death"))
+                        {
+                            if (zi >= 0) a.zombieDeaths[zi] = clip;
+                            if (!a.zombieDeath) a.zombieDeath = clip;
+                        }
                     }
                 }
             EditorUtility.SetDirty(a);
@@ -143,12 +155,19 @@ namespace BattleLife.EditorTools
             if (mi.avatarSetup != setup || mi.sourceAvatar != source) { mi.avatarSetup = setup; mi.sourceAvatar = source; dirty = true; }
             if (loop != null)
             {
-                var clips = (mi.clipAnimations.Length > 0 ? mi.clipAnimations : mi.defaultClipAnimations).ToArray();
+                // Always start from the takes in the file: saved clip settings keep the old frame ranges,
+                // so a re-exported clip with a new length would otherwise stay trimmed to the old one.
+                var old = mi.clipAnimations;
+                var clips = mi.defaultClipAnimations;
                 foreach (var c in clips)
                 {
-                    bool l = loop(c.name);
-                    if (c.loopTime != l || c.lockRootRotation != true) { c.loopTime = l; c.lockRootRotation = true; c.lockRootHeightY = true; c.lockRootPositionXZ = true; dirty = true; }
+                    c.loopTime = loop(c.name);
+                    c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
+                    var prev = System.Array.Find(old, o => o.name == c.name);
+                    if (prev == null || prev.firstFrame != c.firstFrame || prev.lastFrame != c.lastFrame || prev.loopTime != c.loopTime || !prev.lockRootRotation)
+                        dirty = true;
                 }
+                if (old.Length != clips.Length) dirty = true;
                 mi.clipAnimations = clips;
             }
             if (dirty) mi.SaveAndReimport();

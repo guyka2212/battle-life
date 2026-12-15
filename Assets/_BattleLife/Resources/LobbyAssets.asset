@@ -60,3 +60,11 @@ MonoBehaviour:
   soldierFire: {fileID: 4655243411919257395, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
   zombieWalk: {fileID: -188705504250173210, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
   zombieDeath: {fileID: -4371200880837045087, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
+  zombieWalks:
+  - {fileID: -188705504250173210, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
+  - {fileID: -188705504250173210, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
+  - {fileID: -188705504250173210, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}
+  zombieDeaths:
+  - {fileID: -4371200880837045087, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
+  - {fileID: -4371200880837045087, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
+  - {fileID: -4371200880837045087, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}

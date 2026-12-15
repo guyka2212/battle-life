@@ -16,7 +16,7 @@ MonoBehaviour:
   smg: {fileID: 919132149155446097, guid: 01605cf4e51a2a6498c30b8b1ffd93bf, type: 3}
   shotgun: {fileID: 919132149155446097, guid: 31de962fd29c07044aa5549cb9cf877a, type: 3}
   rifle: {fileID: 919132149155446097, guid: 1e25e4915998c5a469d8bb0094a0621e, type: 3}
-  pistolClear: 0.055000234
-  smgClear: 0.13500017
+  pistolClear: 0.07000023
+  smgClear: 0.13250017
   shotgunClear: 0.12250018
-  rifleClear: 0.15500015
+  rifleClear: 0.14750016

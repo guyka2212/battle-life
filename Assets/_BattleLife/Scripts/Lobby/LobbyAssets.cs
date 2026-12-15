@@ -25,6 +25,11 @@ namespace BattleLife.Lobby
         public List<Skin> skins = new();
 
         public AnimationClip soldierIdle, soldierWalk, soldierFire, zombieWalk, zombieDeath;
+        /// Each zombie type's own clips (same order as zombies[]): md's shamble differs per type.
+        public AnimationClip[] zombieWalks = new AnimationClip[0], zombieDeaths = new AnimationClip[0];
+
+        public AnimationClip ZombieWalk(int i) => i >= 0 && i < zombieWalks.Length && zombieWalks[i] ? zombieWalks[i] : zombieWalk;
+        public AnimationClip ZombieDeath(int i) => i >= 0 && i < zombieDeaths.Length && zombieDeaths[i] ? zombieDeaths[i] : zombieDeath;
 
         static LobbyAssets _loaded;
         public static LobbyAssets Load() => _loaded ? _loaded : _loaded = Resources.Load<LobbyAssets>("LobbyAssets");

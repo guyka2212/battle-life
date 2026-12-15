@@ -121,7 +121,7 @@ namespace BattleLife.Characters
             ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f);
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            ca.BuildGraph(a.zombieWalk, null, null, a.zombieDeath);
+            ca.BuildGraph(a.ZombieWalk(i), null, null, a.ZombieDeath(i));
             return ca;
         }
 
