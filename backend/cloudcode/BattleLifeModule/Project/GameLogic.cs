@@ -1,7 +1,7 @@
 namespace BattleLife.CloudCode;
 
 public record ShopItem(string Id, string Kind, string Name, string Rarity, long Price, string? WeaponId);
-public record Profile(string Name, long Money, long FightPassXp, List<string> OwnedItemIds, List<int> ClaimedTiers);
+public record Profile(string Name, long Money, long FightPassXp, List<string> OwnedItemIds, List<int> ClaimedTiers, string EquippedSkin);
 public record BuyResult(bool Success, string Message, long Money);
 public record RewardResult(bool Success, string Message, long MoneyAwarded, long XpAwarded, long Money, long FightPassXp);
 public record MatchTicket(string RunId, string Mode);
@@ -30,26 +30,40 @@ public sealed class GameLogic
 
     long Now => _now().ToUnixTimeSeconds();
 
+    /// Every player owns these from the start.
+    public static readonly string[] DefaultItems = { "wpn_pistol_m9", "skin_char_recruit" };
+
     async Task<long> Pid()
     {
         if (_pid != 0) return _pid;
         await _db.QueryAsync("INSERT OR IGNORE INTO players (unity_player_id) VALUES (?)", _unityPlayerId);
         _pid = (await _db.QueryAsync("SELECT id FROM players WHERE unity_player_id = ?", _unityPlayerId))[0]["id"].AsLong();
-        await _db.QueryAsync("INSERT OR IGNORE INTO player_items (player_id, item_id, source) VALUES (?, 'wpn_pistol_m9', 'default')", _pid);
+        foreach (var item in DefaultItems)
+            await _db.QueryAsync("INSERT OR IGNORE INTO player_items (player_id, item_id, source) VALUES (?, ?, 'default')", _pid, item);
         return _pid;
     }
 
     public async Task<Profile> GetProfile()
     {
         var pid = await Pid();
-        var p = (await _db.QueryAsync("SELECT name, money, fightpass_xp FROM players WHERE id = ?", pid))[0];
+        var p = (await _db.QueryAsync("SELECT name, money, fightpass_xp, equipped_skin FROM players WHERE id = ?", pid))[0];
         var owned = (await _db.QueryAsync("SELECT item_id FROM player_items WHERE player_id = ? ORDER BY item_id", pid))
             .Select(r => r["item_id"].AsStr()).ToList();
         var claimed = (await _db.QueryAsync(
             "SELECT c.tier FROM fightpass_claims c JOIN fightpass_seasons s ON s.id = c.season_id " +
             "WHERE c.player_id = ? AND date('now') BETWEEN s.starts AND s.ends ORDER BY c.tier", pid))
             .Select(r => (int)r["tier"].AsLong()).ToList();
-        return new Profile(p["name"].AsStr(), p["money"].AsLong(), p["fightpass_xp"].AsLong(), owned, claimed);
+        return new Profile(p["name"].AsStr(), p["money"].AsLong(), p["fightpass_xp"].AsLong(), owned, claimed, p["equipped_skin"].AsStr());
+    }
+
+    /// Wears a character skin the player owns.
+    public async Task<BuyResult> EquipSkin(string itemId)
+    {
+        var pid = await Pid();
+        var done = await _db.QueryAsync(
+            "UPDATE players SET equipped_skin = ? WHERE id = ? AND EXISTS (SELECT 1 FROM player_items pi JOIN items i ON i.id = pi.item_id " +
+            "WHERE pi.player_id = ? AND pi.item_id = ? AND i.kind = 'character_skin') RETURNING id", itemId, pid, pid, itemId);
+        return new BuyResult(done.Count > 0, done.Count > 0 ? "Equipped" : "You don't own that skin", await Money(pid));
     }
 
     public async Task<List<ShopItem>> GetShop()

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS players (
   name            TEXT NOT NULL DEFAULT 'Player',
   money           INTEGER NOT NULL DEFAULT 0 CHECK (money >= 0),
   fightpass_xp    INTEGER NOT NULL DEFAULT 0 CHECK (fightpass_xp >= 0),
+  equipped_skin   TEXT NOT NULL DEFAULT 'skin_char_recruit', -- character skin worn in matches
   created_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

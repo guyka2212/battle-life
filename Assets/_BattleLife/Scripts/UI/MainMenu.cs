@@ -9,7 +9,8 @@ namespace BattleLife.UI
     /// host a party (Unity Sessions: Lobby + Relay, share the code) or join one, or LAN play.</summary>
     public class MainMenu : MonoBehaviour
     {
-        enum Screen { Home, Party, Join, Lan }
+        enum Screen { Home, Party, Join, Lan, Store }
+        readonly StoreScreen _store = new();
         Screen _screen = Screen.Home;
         string _code = "", _ip = "127.0.0.1";
         bool _busy;
@@ -31,6 +32,7 @@ namespace BattleLife.UI
             {
                 if (args[i] == "-bl-lan-join" && i + 1 < args.Length) { _ip = args[i + 1]; NetBootstrap.DirectJoin(_ip); _screen = Screen.Lan; }
                 if (args[i] == "-bl-lan-host") { NetBootstrap.DirectHost(); _screen = Screen.Lan; }
+                if (args[i] == "-bl-store-preview") { Backend.BackendService.Preview = true; OpenStore(StoreScreen.Tab.Shop); }
                 if (args[i] == "-bl-mode" && i + 1 < args.Length && System.Enum.TryParse<GameMode>(args[i + 1], out var m)) MatchConfig.Mode = m;
             }
         }
@@ -52,6 +54,11 @@ namespace BattleLife.UI
         {
             if (UpdateChecker.UpdateAvailable) return;
             float w = UnityEngine.Screen.width, h = UnityEngine.Screen.height;
+            if (_screen == Screen.Store)
+            {
+                if (_store.Draw()) _screen = Screen.Home;
+                return;
+            }
             UiStyle.Background();
 
             // ---- Title block (top-left) ----
@@ -82,6 +89,9 @@ namespace BattleLife.UI
                     if (Btn(ref y, col, "HOST PARTY", "02")) HostParty();
                     if (Btn(ref y, col, "JOIN PARTY", "03")) _screen = Screen.Join;
                     if (Btn(ref y, col, "LAN", "04")) _screen = Screen.Lan;
+                    if (Btn(ref y, col, "SHOP", "05")) OpenStore(StoreScreen.Tab.Shop);
+                    if (Btn(ref y, col, "FIGHT PASS", "06")) OpenStore(StoreScreen.Tab.FightPass);
+                    if (Btn(ref y, col, "LOCKER", "07")) OpenStore(StoreScreen.Tab.Locker);
                     y += 10;
                     if (Btn(ref y, col, "QUIT", "--")) Application.Quit();
                     break;
@@ -193,6 +203,12 @@ namespace BattleLife.UI
             GUI.Label(new Rect(r.xMax - 50, r.y, 40, r.height), index, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight });
             y += 60;
             return b;
+        }
+
+        void OpenStore(StoreScreen.Tab tab)
+        {
+            _store.Open(tab);
+            _screen = Screen.Store;
         }
 
         async void HostParty()

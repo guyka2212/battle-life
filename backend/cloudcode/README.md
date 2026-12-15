@@ -10,10 +10,15 @@ The game never talks to Turso directly. It calls these Cloud Code functions on m
 | `StartMatch(mode)` | Opens a run (`zombies` / `battle_for_life`) and voids any run left open; returns `runId` |
 | `EndZombiesRun(runId, stageReached, kills)` | Pays once per run; stage and kills are capped by how long the run really lasted |
 | `EndBattleMatch(runId, placement, totalPlayers, kills, playersLeft)` | Same for Battle for Life; matches under 60 s earn participation XP only |
+| `EquipSkin(itemId)` | Wear a character skin the player owns (`players.equipped_skin`) |
 | `GetFightPass` | Current season, tiers, unlocked / claimed state |
 | `ClaimFightPassTier(tier)` | One transaction: record the claim + grant the item |
 
 Anti-farming: a reward needs a run the server opened for that player, can be claimed once, and is capped by elapsed server time (one zombie stage per 15 s at most, 1.5 kills/s, runs expire after 4 h). Only one run per player can be open.
+
+Character skin item ids are `skin_char_` + the lower-case skin id in `Assets/_BattleLife/Art/Models/Characters/CharacterSkins.json` (a test enforces this). Every player starts with `wpn_pistol_m9` and `skin_char_recruit`.
+
+**Preview mode (game side):** when the module isn't reachable, the Shop/Fight Pass screen offers OPEN PREVIEW, which answers every call from `PreviewStore.cs` in memory with made-up money and XP. Nothing is saved and matches pay nothing. Launch straight into it with `-bl-store-preview`.
 
 ## Layout
 - `BattleLifeModule/Project` — the module (net6.0). `GameLogic.cs` holds the logic; `BattleLifeEndpoints.cs` are thin Cloud Code wrappers; `TursoClient.cs` speaks Turso's HTTP (Hrana v2 pipeline) protocol.

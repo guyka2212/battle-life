@@ -55,7 +55,9 @@
       "id": "shop_pass",
       "name": "Shop and Fight Pass working end to end",
       "weight": 6,
-      "done": false
+      "done": true,
+      "evidence": "Main menu SHOP / FIGHT PASS / LOCKER screens: buy, claim tier, equip character skin, all server-validated. Seed skins aligned with CharacterSkins.json (test-enforced). 24 xUnit + 29 Unity EditMode tests pass; screens checked in Play Mode via preview mode. 2026-12-15",
+      "pending_owner": "Live use needs the backend owner setup (Turso schema/seed, Cloud Code secrets, upload .ccm); until then the screens offer preview mode only"
     },
     {
       "id": "lobby",

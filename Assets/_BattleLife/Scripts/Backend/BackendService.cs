@@ -9,7 +9,7 @@ using UnityEngine;
 namespace BattleLife.Backend
 {
     [Serializable] public class ShopItem { public string Id, Kind, Name, Rarity, WeaponId; public long Price; }
-    [Serializable] public class Profile { public string Name; public long Money, FightPassXp; public List<string> OwnedItemIds; public List<int> ClaimedTiers; }
+    [Serializable] public class Profile { public string Name; public long Money, FightPassXp; public List<string> OwnedItemIds; public List<int> ClaimedTiers; public string EquippedSkin; }
     [Serializable] public class BuyResult { public bool Success; public string Message; public long Money; }
     [Serializable] public class RewardResult { public bool Success; public string Message; public long MoneyAwarded, XpAwarded, Money, FightPassXp; }
     [Serializable] public class MatchTicket { public string RunId, Mode; }
@@ -45,8 +45,13 @@ namespace BattleLife.Backend
             }
         }
 
+        /// <summary>When on, every call is answered by <see cref="PreviewStore"/> in memory and nothing is saved.
+        /// For looking at the Shop and Fight Pass before the Cloud Code module is deployed.</summary>
+        public static bool Preview { get; set; }
+
         static async Task<T> Call<T>(string fn, Dictionary<string, object> args = null)
         {
+            if (Preview) return PreviewStore.Call<T>(fn, args);
             await InitAsync();
             if (!Ready) throw new InvalidOperationException("Backend offline");
             return await CloudCodeService.Instance.CallModuleEndpointAsync<T>("BattleLifeModule", fn, args ?? new Dictionary<string, object>());
@@ -84,6 +89,7 @@ namespace BattleLife.Backend
         public static Task<Profile> GetProfile() => Call<Profile>("GetProfile");
         public static Task<List<ShopItem>> GetShop() => Call<List<ShopItem>>("GetShop");
         public static Task<BuyResult> BuyItem(string itemId) => Call<BuyResult>("BuyItem", new() { ["itemId"] = itemId });
+        public static Task<BuyResult> EquipSkin(string itemId) => Call<BuyResult>("EquipSkin", new() { ["itemId"] = itemId });
         public static Task<FightPass> GetFightPass() => Call<FightPass>("GetFightPass");
         public static Task<BuyResult> ClaimFightPassTier(int tier) => Call<BuyResult>("ClaimFightPassTier", new() { ["tier"] = tier });
         public static async Task<RewardResult> EndZombiesRun(int stage, int kills)

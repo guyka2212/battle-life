@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using BattleLife.Backend;
+using BattleLife.Core;
+using UnityEngine;
+
+namespace BattleLife.UI
+{
+    /// <summary>Main-menu Shop, Fight Pass and Locker. Everything shown comes from the server
+    /// (or from <see cref="PreviewStore"/> when preview is switched on); the screen never decides
+    /// prices, ownership or unlocks itself.</summary>
+    public class StoreScreen
+    {
+        public enum Tab { Shop, FightPass, Locker }
+        public Tab Current = Tab.Shop;
+
+        Profile _profile;
+        List<ShopItem> _shop;
+        FightPass _pass;
+        string _error, _toast;
+        bool _toastGood;
+        float _toastUntil;
+        bool _loading, _busy;
+        Vector2 _scroll;
+        readonly Dictionary<string, Texture2D> _icons = new();
+
+        public bool Loaded => _profile != null && _shop != null;
+
+        public void Open(Tab tab)
+        {
+            Current = tab;
+            _scroll = Vector2.zero;
+            _ = Refresh();
+        }
+
+        public async Task Refresh()
+        {
+            if (_loading) return;
+            _loading = true;
+            _error = null;
+            try
+            {
+                var profile = BackendService.GetProfile();
+                var shop = BackendService.GetShop();
+                var pass = BackendService.GetFightPass();
+                _profile = await profile;
+                _shop = await shop;
+                _pass = await pass;
+            }
+            catch (Exception e)
+            {
+                _error = Friendly(e);
+                Debug.LogWarning("[Store] " + e.Message);
+            }
+            finally { _loading = false; }
+        }
+
+        static string Friendly(Exception e)
+        {
+            var m = e.Message ?? "";
+            if (m.Contains("Module could not be found") || m.Contains("NotFound")) return "The game server isn't deployed yet (Cloud Code module missing).";
+            if (m.Contains("offline") || e is InvalidOperationException) return "Can't reach Unity services. Check the internet connection and the project link.";
+            return "Server error: " + m;
+        }
+
+        async void Run(Func<Task<BuyResult>> action)
+        {
+            if (_busy) return;
+            _busy = true;
+            try
+            {
+                var r = await action();
+                Toast(r.Message, r.Success);
+                await Refresh();
+            }
+            catch (Exception e) { Toast(Friendly(e), false); }
+            finally { _busy = false; }
+        }
+
+        void Toast(string text, bool good)
+        {
+            _toast = text; _toastGood = good; _toastUntil = Time.unscaledTime + 3f;
+        }
+
+        // ------------------------------------------------------------------ drawing
+
+        /// Draws the whole screen. Returns true when the player asked to go back.
+        public bool Draw()
+        {
+            float w = Screen.width, h = Screen.height;
+            UiStyle.Background();
+            bool back = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
+
+            float pad = Mathf.Max(32, w * 0.04f);
+            // ---- top bar: back, tabs, wallet ----
+            if (GUI.Button(new Rect(pad, 28, 110, 40), "<  BACK", UiStyle.Button)) back = true;
+            float tx = pad + 130;
+            foreach (Tab t in Enum.GetValues(typeof(Tab)))
+            {
+                var label = t switch { Tab.Shop => "SHOP", Tab.FightPass => "FIGHT PASS", _ => "LOCKER" };
+                if (GUI.Toggle(new Rect(tx, 28, 170, 40), Current == t, label, UiStyle.Button) && Current != t) { Current = t; _scroll = Vector2.zero; }
+                tx += 180;
+            }
+            if (_profile != null)
+            {
+                var wallet = new Rect(w - pad - 360, 24, 360, 48);
+                UiStyle.HudCard(wallet);
+                GUI.Label(new Rect(wallet.x + 16, wallet.y + 4, 160, 16), "CREDITS", UiStyle.Tiny);
+                UiStyle.Text(new Rect(wallet.x + 16, wallet.y + 18, 170, 28), "$ " + _profile.Money.ToString("N0"), UiStyle.Body, UiStyle.Accent2);
+                GUI.Label(new Rect(wallet.x + 190, wallet.y + 4, 160, 16), "FIGHT PASS XP", UiStyle.Tiny);
+                UiStyle.Text(new Rect(wallet.x + 190, wallet.y + 18, 160, 28), _profile.FightPassXp.ToString("N0"), UiStyle.Body, UiStyle.Accent);
+            }
+            UiStyle.Fill(new Rect(pad, 84, w - pad * 2, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.35f));
+
+            var body = new Rect(pad, 100, w - pad * 2, h - 100 - 50);
+            if (_error != null && !Loaded) DrawError(body);
+            else if (!Loaded) GUI.Label(new Rect(body.x, body.y + 20, body.width, 30), "Loading" + new string('.', 1 + (int)(Time.unscaledTime * 3) % 3), UiStyle.Body);
+            else
+            {
+                GUI.enabled = !_busy;
+                switch (Current)
+                {
+                    case Tab.Shop: DrawShop(body); break;
+                    case Tab.FightPass: DrawPass(body); break;
+                    case Tab.Locker: DrawLocker(body); break;
+                }
+                GUI.enabled = true;
+            }
+
+            // ---- footer: connection + preview banner ----
+            UiStyle.Fill(new Rect(0, h - 34, w, 34), new Color(0, 0, 0, 0.45f));
+            string status = BackendService.Preview ? "PREVIEW MODE - NOTHING IS SAVED" : (_error != null ? "OFFLINE" : "CONNECTED TO GAME SERVER");
+            UiStyle.Fill(new Rect(pad, h - 21, 8, 8), BackendService.Preview ? UiStyle.Accent2 : _error != null ? UiStyle.Danger : UiStyle.Good);
+            UiStyle.Text(new Rect(pad + 16, h - 30, 600, 26), status, UiStyle.Tiny, BackendService.Preview ? UiStyle.Accent2 : UiStyle.Muted);
+            if (BackendService.Preview && GUI.Button(new Rect(w - pad - 200, h - 31, 200, 28), "LEAVE PREVIEW", UiStyle.Button))
+            { BackendService.Preview = false; _profile = null; _shop = null; _pass = null; _ = Refresh(); }
+
+            if (_toast != null && Time.unscaledTime < _toastUntil)
+            {
+                var tr = new Rect((w - 420) / 2, h - 96, 420, 44);
+                UiStyle.HudCard(tr);
+                UiStyle.Fill(new Rect(tr.x, tr.y, 4, tr.height), _toastGood ? UiStyle.Good : UiStyle.Danger);
+                UiStyle.Text(tr, _toast.ToUpperInvariant(), UiStyle.BodyCenter, _toastGood ? UiStyle.Good : UiStyle.Danger);
+            }
+            if (back) { if (Event.current.type == EventType.KeyDown) Event.current.Use(); }
+            return back;
+        }
+
+        void DrawError(Rect body)
+        {
+            var c = UiStyle.Frame(new Rect(body.x, body.y + 20, Mathf.Min(640, body.width), 260), "SERVER UNAVAILABLE");
+            GUI.Label(new Rect(c.x, c.y, c.width, 60), _error, UiStyle.Body);
+            GUI.Label(new Rect(c.x, c.y + 56, c.width, 40), "Purchases and Fight Pass rewards need the game server. You can still look around in preview mode.", UiStyle.Small);
+            GUI.enabled = !_loading;
+            if (GUI.Button(new Rect(c.x, c.y + 110, 180, 44), _loading ? "..." : "RETRY", UiStyle.Button)) _ = Refresh();
+            if (GUI.Button(new Rect(c.x + 196, c.y + 110, 260, 44), "OPEN PREVIEW", UiStyle.Button))
+            { BackendService.Preview = true; _error = null; _ = Refresh(); }
+            GUI.enabled = true;
+        }
+
+        // ---- shop ----
+
+        void DrawShop(Rect body)
+        {
+            var groups = _shop.GroupBy(i => i.Kind).OrderBy(g => KindOrder(g.Key)).ToList();
+            float contentH = 0;
+            foreach (var g in groups) contentH += 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
+            _scroll = GUI.BeginScrollView(body, _scroll, new Rect(0, 0, body.width - 20, contentH));
+            float y = 0;
+            foreach (var g in groups)
+            {
+                Section(ref y, body.width - 20, KindTitle(g.Key), g.Count() + " ITEMS");
+                Grid(ref y, body.width - 20, g.Key, g.ToList(), (r, it) => ShopCard(r, it));
+            }
+            GUI.EndScrollView();
+        }
+
+        void ShopCard(Rect r, ShopItem it)
+        {
+            bool owned = _profile.OwnedItemIds.Contains(it.Id);
+            ItemCard(r, it.Id, it.Kind, it.Name, it.Rarity, it.WeaponId);
+            var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
+            if (owned) UiStyle.Text(btn, "OWNED", UiStyle.TinyCenter, UiStyle.Good);
+            else
+            {
+                bool afford = _profile.Money >= it.Price;
+                var old = GUI.enabled; GUI.enabled = old && afford;
+                if (GUI.Button(btn, "$ " + it.Price.ToString("N0"), UiStyle.Button)) Run(() => BackendService.BuyItem(it.Id));
+                GUI.enabled = old;
+            }
+        }
+
+        // ---- fight pass ----
+
+        void DrawPass(Rect body)
+        {
+            if (_pass == null)
+            {
+                UiStyle.Frame(new Rect(body.x, body.y + 20, 560, 140), "NO ACTIVE SEASON");
+                return;
+            }
+            GUI.BeginGroup(body);
+            UiStyle.GlowText(new Rect(0, 0, body.width, 44), _pass.SeasonName.ToUpperInvariant(), UiStyle.Big, UiStyle.Accent);
+            GUI.Label(new Rect(0, 44, body.width, 20), "SEASON ENDS " + _pass.Ends + "   //   EARN XP IN ZOMBIES AND BATTLE FOR LIFE", UiStyle.Tiny);
+
+            var tiers = _pass.Tiers;
+            long maxXp = tiers.Count > 0 ? tiers[^1].XpRequired : 1;
+            float trackY = 92, n = Mathf.Max(1, tiers.Count);
+            float gap = 14, cw = Mathf.Min(220, (body.width - gap * (n - 1)) / n), ch = Mathf.Min(360, body.height - 200);
+            // XP track: segments line up under each tier card.
+            for (int i = 0; i < tiers.Count; i++)
+            {
+                long prev = i == 0 ? 0 : tiers[i - 1].XpRequired;
+                float fill = Mathf.Clamp01((float)(_pass.Xp - prev) / Mathf.Max(1, tiers[i].XpRequired - prev));
+                UiStyle.SegBar(new Rect(i * (cw + gap), trackY, cw, 10), fill, UiStyle.Accent, 8, 0f); // no skew: GUI.matrix shear ignores the group offset
+            }
+            GUI.Label(new Rect(0, trackY + 16, 400, 18), $"{_pass.Xp:N0} / {maxXp:N0} XP", UiStyle.Tiny);
+
+            for (int i = 0; i < tiers.Count; i++)
+            {
+                var t = tiers[i];
+                var r = new Rect(i * (cw + gap), trackY + 48, cw, ch);
+                ItemCard(r, t.ItemId, t.Kind, t.ItemName, t.Rarity, null, "TIER " + t.Tier);
+                if (!t.Unlocked)
+                {
+                    UiStyle.Fill(r, new Color(0, 0, 0, 0.55f));
+                    UiStyle.Text(new Rect(r.x + 12, r.y + 10, r.width - 24, 18), "LOCKED", UiStyle.SmallRight, UiStyle.Muted);
+                }
+                var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
+                if (t.Claimed) UiStyle.Text(btn, "CLAIMED", UiStyle.TinyCenter, UiStyle.Good);
+                else if (t.Unlocked) { if (GUI.Button(btn, "CLAIM", UiStyle.Button)) Run(() => BackendService.ClaimFightPassTier(t.Tier)); }
+                else UiStyle.Text(btn, $"{t.XpRequired - _pass.Xp:N0} XP TO GO", UiStyle.TinyCenter, UiStyle.Muted);
+            }
+
+            if (BackendService.Preview && GUI.Button(new Rect(0, trackY + 64 + ch, 280, 36), "+2,000 XP (PREVIEW ONLY)", UiStyle.Button))
+            { PreviewStore.AddXp(2000); _ = Refresh(); }
+            GUI.EndGroup();
+        }
+
+        // ---- locker ----
+
+        void DrawLocker(Rect body)
+        {
+            var owned = _profile.OwnedItemIds.Select(id => (id, info: Describe(id))).GroupBy(x => x.info.kind).OrderBy(g => KindOrder(g.Key)).ToList();
+            float contentH = 0;
+            foreach (var g in owned) contentH += 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
+            _scroll = GUI.BeginScrollView(body, _scroll, new Rect(0, 0, body.width - 20, contentH));
+            float y = 0;
+            foreach (var g in owned)
+            {
+                Section(ref y, body.width - 20, KindTitle(g.Key), g.Count() + " OWNED");
+                Grid(ref y, body.width - 20, g.Key, g.ToList(), (r, x) =>
+                {
+                    ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null);
+                    var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
+                    if (x.info.kind != "character_skin") return;
+                    if (_profile.EquippedSkin == x.id) UiStyle.Text(btn, "EQUIPPED", UiStyle.TinyCenter, UiStyle.Good);
+                    else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Run(() => BackendService.EquipSkin(x.id));
+                });
+            }
+            GUI.EndScrollView();
+        }
+
+        /// Name/kind/rarity for an owned id: from the shop or pass when listed there, else derived from the id.
+        (string kind, string name, string rarity) Describe(string id)
+        {
+            var s = _shop?.FirstOrDefault(i => i.Id == id);
+            if (s != null) return (s.Kind, s.Name, s.Rarity);
+            var t = _pass?.Tiers.FirstOrDefault(i => i.ItemId == id);
+            if (t != null) return (t.Kind, t.ItemName, t.Rarity);
+            var p = PreviewStore.Catalog.FirstOrDefault(i => i.Id == id); // names of free defaults (never in the shop)
+            if (p != null) return (p.Kind, p.Name, p.Rarity);
+            return (id.StartsWith("wpn_") ? "weapon" : "other", id, "common");
+        }
+
+        // ------------------------------------------------------------------ shared pieces
+
+        static int KindOrder(string k) => k switch { "character_skin" => 0, "weapon" => 1, "weapon_skin" => 2, _ => 3 };
+        static string KindTitle(string k) => k switch
+        {
+            "character_skin" => "CHARACTER SKINS", "weapon" => "WEAPONS", "weapon_skin" => "WEAPON SKINS",
+            "teleport_effect" => "TELEPORT EFFECTS", "banner" => "BANNERS", _ => "OTHER",
+        };
+        static float CardW(string kind) => kind == "character_skin" ? 200 : 230;
+        static float CardH(string kind) => kind == "character_skin" ? 380 : 190;
+        static int Cols(float width, float cw) => Mathf.Max(1, (int)((width + 16) / (cw + 16)));
+        static int Rows(int count, float width, float cw) => Mathf.CeilToInt(count / (float)Cols(width, cw));
+
+        static void Section(ref float y, float width, string title, string tag)
+        {
+            UiStyle.Fill(new Rect(0, y + 8, 4, 18), UiStyle.Accent2);
+            GUI.Label(new Rect(14, y + 4, width, 26), title, UiStyle.Body);
+            GUI.Label(new Rect(0, y + 6, width, 22), tag, UiStyle.SmallRight);
+            y += 40;
+        }
+
+        static void Grid<T>(ref float y, float width, string kind, List<T> items, Action<Rect, T> draw)
+        {
+            float cw = CardW(kind), ch = CardH(kind);
+            int cols = Cols(width, cw);
+            for (int i = 0; i < items.Count; i++)
+                draw(new Rect(i % cols * (cw + 16), y + i / cols * (ch + 16), cw, ch), items[i]);
+            y += Rows(items.Count, width, cw) * (ch + 16);
+        }
+
+        public static Color RarityColor(string rarity) => rarity switch
+        {
+            "rare" => new Color(0.3f, 0.7f, 1f),
+            "epic" => new Color(0.75f, 0.45f, 1f),
+            "legendary" => new Color(1f, 0.75f, 0.2f),
+            "mythic" => new Color(1f, 0.3f, 0.4f),
+            _ => new Color(0.75f, 0.82f, 0.88f),
+        };
+
+        Texture2D Icon(string id)
+        {
+            if (!_icons.TryGetValue(id, out var tex)) _icons[id] = tex = Resources.Load<Texture2D>("ShopIcons/" + id);
+            return tex;
+        }
+
+        /// Card frame shared by all three tabs: rarity strip, picture (or a kind glyph), name, rarity.
+        void ItemCard(Rect r, string id, string kind, string name, string rarity, string weaponId, string corner = null)
+        {
+            var rc = RarityColor(rarity);
+            bool hover = UiStyle.Hover(r);
+            if (hover) UiStyle.Glow(new Rect(r.x - 24, r.y - 24, r.width + 48, r.height + 48), new Color(rc.r, rc.g, rc.b, 0.18f));
+            UiStyle.HudCard(r);
+            UiStyle.Fill(new Rect(r.x, r.y, r.width, 3), rc);
+            UiStyle.Glow(new Rect(r.x, r.y - 20, r.width, 120), new Color(rc.r, rc.g, rc.b, 0.12f));
+
+            var pic = new Rect(r.x + 8, r.y + 10, r.width - 16, r.height - 110);
+            var tex = Icon(id);
+            if (tex != null)
+            {
+                // Fill the width and keep the top (helmet) of tall portraits, cropping the feet.
+                float vh = Mathf.Min(1f, ((float)tex.width / tex.height) / (pic.width / pic.height));
+                GUI.DrawTextureWithTexCoords(pic, tex, new Rect(0, 1 - vh, 1, vh));
+            }
+            else
+            {
+                string glyph = kind switch { "weapon" => "///", "weapon_skin" => "[#]", "teleport_effect" => "( o )", "banner" => "[=]", _ => "?" };
+                UiStyle.GlowText(pic, glyph, new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleCenter }, rc);
+            }
+            if (corner != null) UiStyle.Text(new Rect(r.x + 12, r.y + 10, r.width - 24, 18), corner, UiStyle.Tiny, rc);
+
+            float ty = r.yMax - 98;
+            GUI.Label(new Rect(r.x + 12, ty, r.width - 24, 26), name, UiStyle.Body);
+            string sub = rarity.ToUpperInvariant();
+            if (!string.IsNullOrEmpty(weaponId)) sub += "  //  " + weaponId.Replace("wpn_", "").Replace('_', ' ').ToUpperInvariant();
+            UiStyle.Text(new Rect(r.x + 12, ty + 24, r.width - 24, 20), sub, UiStyle.Tiny, rc);
+        }
+    }
+}

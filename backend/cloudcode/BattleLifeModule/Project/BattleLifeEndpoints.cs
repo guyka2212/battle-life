@@ -28,6 +28,9 @@ public class BattleLifeEndpoints
     [CloudCodeFunction("BuyItem")]
     public async Task<BuyResult> BuyItem(IExecutionContext ctx, string itemId) => await (await Logic(ctx)).BuyItem(itemId);
 
+    [CloudCodeFunction("EquipSkin")]
+    public async Task<BuyResult> EquipSkin(IExecutionContext ctx, string itemId) => await (await Logic(ctx)).EquipSkin(itemId);
+
     [CloudCodeFunction("StartMatch")]
     public async Task<MatchTicket> StartMatch(IExecutionContext ctx, string mode) => await (await Logic(ctx)).StartMatch(mode);
 

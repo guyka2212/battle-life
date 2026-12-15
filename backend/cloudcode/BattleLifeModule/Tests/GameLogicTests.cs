@@ -20,7 +20,8 @@ public class GameLogicTests : IDisposable
     {
         var p = await Player().GetProfile();
         Assert.Equal(0, p.Money);
-        Assert.Equal(new[] { "wpn_pistol_m9" }, p.OwnedItemIds);
+        Assert.Equal(new[] { "skin_char_recruit", "wpn_pistol_m9" }, p.OwnedItemIds);
+        Assert.Equal("skin_char_recruit", p.EquippedSkin);
         Assert.Equal("Bearer test-token", _turso.LastAuthHeader);
         Assert.Equal(1, _turso.Scalar("SELECT COUNT(*) FROM players"));
         await Player().GetProfile(); // same player again: no duplicate row
@@ -32,7 +33,9 @@ public class GameLogicTests : IDisposable
     {
         var shop = await Player().GetShop();
         Assert.NotEmpty(shop);
-        Assert.DoesNotContain(shop, i => i.Id.StartsWith("fp_"));      // Fight Pass exclusives never sold
+        var passItems = _turso.Strings("SELECT item_id FROM fightpass_tiers");
+        Assert.DoesNotContain(shop, i => passItems.Contains(i.Id));    // Fight Pass exclusives never sold
+        Assert.DoesNotContain(shop, i => i.Id == "skin_char_recruit"); // free default
         Assert.DoesNotContain(shop, i => i.Id == "wpn_pistol_m9");     // free default
         Assert.Contains(shop, i => i.Id == "wpn_ar_vanguard" && i.Price == 2500);
     }
@@ -55,7 +58,7 @@ public class GameLogicTests : IDisposable
         Assert.Equal("Already owned", again.Message);
         Assert.Equal(500, again.Money);
 
-        Assert.Equal("Item not for sale", (await me.BuyItem("fp_s1_char_revenant")).Message);
+        Assert.Equal("Item not for sale", (await me.BuyItem("skin_char_apexwarden")).Message);
         Assert.Equal("Item not for sale", (await me.BuyItem("no_such_item")).Message);
         Assert.Equal(500, (await me.GetProfile()).Money);
     }
@@ -196,6 +199,43 @@ public class GameLogicTests : IDisposable
     {
         await Assert.ThrowsAsync<ArgumentException>(() => Player().StartMatch("deathmatch"));
         Assert.Throws<ArgumentException>(() => new GameLogic(_turso.Client(), ""));
+    }
+
+    [Fact]
+    public async Task EquipSkin_OnlyWorksForOwnedCharacterSkins()
+    {
+        var me = Player();
+        Assert.Equal("You don't own that skin", (await me.EquipSkin("skin_char_arctic")).Message);
+        Assert.Equal("You don't own that skin", (await me.EquipSkin("wpn_pistol_m9")).Message); // owned, but not a skin
+        Assert.Equal("skin_char_recruit", (await me.GetProfile()).EquippedSkin);
+
+        GiveMoney("player-A", 1000);
+        Assert.True((await me.BuyItem("skin_char_arctic")).Success);
+        Assert.True((await me.EquipSkin("skin_char_arctic")).Success);
+        Assert.Equal("skin_char_arctic", (await me.GetProfile()).EquippedSkin);
+        Assert.Equal("skin_char_recruit", (await Player("player-B").GetProfile()).EquippedSkin); // other players untouched
+    }
+
+    [Fact]
+    public async Task FightPassSkin_CanBeClaimedThenEquipped()
+    {
+        var me = Player();
+        await me.GetProfile();
+        _turso.Exec("UPDATE players SET fightpass_xp = 16000 WHERE unity_player_id = 'player-A'");
+        Assert.True((await me.ClaimFightPassTier(6)).Success);
+        Assert.True((await me.EquipSkin("skin_char_apexwarden")).Success);
+    }
+
+    [Fact]
+    public void Seed_CharacterSkinsMatchTheArt()
+    {
+        // Every character_skin item must be a skin md built: 'skin_char_' + lower-case id in CharacterSkins.json.
+        var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(FakeTurso.RepoFile("Assets/_BattleLife/Art/Models/Characters/CharacterSkins.json")));
+        var art = json.RootElement.GetProperty("skins").EnumerateArray()
+            .Select(e => "skin_char_" + e.GetProperty("id").GetString()!.ToLowerInvariant()).OrderBy(x => x).ToList();
+        var items = _turso.Strings("SELECT id FROM items WHERE kind = 'character_skin' ORDER BY id");
+        Assert.Equal(art, items);
+        Assert.Contains("skin_char_recruit", GameLogic.DefaultItems);
     }
 
     [Fact]

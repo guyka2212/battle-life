@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using BattleLife.CloudCode;
@@ -36,6 +36,16 @@ public sealed class FakeTurso : HttpMessageHandler, IDisposable
         cmd.ExecuteNonQuery();
     }
 
+    public List<string> Strings(string sql)
+    {
+        using var cmd = Db.CreateCommand();
+        cmd.CommandText = sql;
+        using var r = cmd.ExecuteReader();
+        var list = new List<string>();
+        while (r.Read()) list.Add(r.GetString(0));
+        return list;
+    }
+
     public long Scalar(string sql)
     {
         using var cmd = Db.CreateCommand();
@@ -43,7 +53,7 @@ public sealed class FakeTurso : HttpMessageHandler, IDisposable
         return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
-    static string RepoFile(string rel)
+    public static string RepoFile(string rel)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, rel))) dir = dir.Parent;
