@@ -1,0 +1,113 @@
+{
+  "note": "Weighted milestone checklist. % complete = sum(weight of done) / sum(weight). Update 'done' only with evidence.",
+  "milestones": [
+    {
+      "id": "repo",
+      "name": "Repo, agents, logger set up",
+      "weight": 2,
+      "done": true
+    },
+    {
+      "id": "packages",
+      "name": "Unity packages installed",
+      "weight": 2,
+      "done": true
+    },
+    {
+      "id": "player",
+      "name": "Player controller (move/sprint/sneak/jump/roll/camera modes)",
+      "weight": 6,
+      "done": false
+    },
+    {
+      "id": "teleport",
+      "name": "Double-shift teleport with rings and cooldown",
+      "weight": 4,
+      "done": true
+    },
+    {
+      "id": "weapons",
+      "name": "Weapons, reload, recoil, upgrades",
+      "weight": 8,
+      "done": false
+    },
+    {
+      "id": "tools",
+      "name": "F2 screenshot, F3 debug overlay, update checker",
+      "weight": 3,
+      "done": false
+    },
+    {
+      "id": "zombies",
+      "name": "Zombies mode (waves, AI, money, STOP payout)",
+      "weight": 10,
+      "done": false
+    },
+    {
+      "id": "backend",
+      "name": "Turso schema + Cloud Code + client service",
+      "weight": 6,
+      "done": false
+    },
+    {
+      "id": "shop_pass",
+      "name": "Shop and Fight Pass working end to end",
+      "weight": 6,
+      "done": false
+    },
+    {
+      "id": "lobby",
+      "name": "Friend lobby (Lobby + Relay) in every mode",
+      "weight": 8,
+      "done": false
+    },
+    {
+      "id": "br",
+      "name": "Battle for Life mode (zone, loot, G upgrades, placement XP)",
+      "weight": 12,
+      "done": false
+    },
+    {
+      "id": "ui",
+      "name": "Full UI pass (all screens)",
+      "weight": 8,
+      "done": false
+    },
+    {
+      "id": "art_env",
+      "name": "Environment art (walls, buildings, grass)",
+      "weight": 8,
+      "done": false
+    },
+    {
+      "id": "art_chars",
+      "name": "Characters, zombies, weapons and skins",
+      "weight": 8,
+      "done": false
+    },
+    {
+      "id": "animations",
+      "name": "Animations integrated",
+      "weight": 5,
+      "done": false
+    },
+    {
+      "id": "audio_vfx",
+      "name": "Audio and VFX polish",
+      "weight": 4,
+      "done": false
+    },
+    {
+      "id": "qa",
+      "name": "QA pass, fixes, performance",
+      "weight": 6,
+      "done": false
+    },
+    {
+      "id": "release",
+      "name": "First GitHub release build",
+      "weight": 2,
+      "done": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+    "name": "BattleLife.Editor",
+    "rootNamespace": "BattleLife.EditorTools",
+    "references": [
+        "BattleLife.Runtime",
+        "Unity.Recorder",
+        "Unity.Recorder.Editor"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

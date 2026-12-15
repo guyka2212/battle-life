@@ -1,0 +1,7 @@
+# Battle Life — development log
+
+Every 25 minutes the **logger** agent adds a folder here with Blender renders, game screenshots/clips, UI screenshots and a `summary.md` with the % complete (from `progress.json`).
+
+| Date | % | Folder |
+|------|---|--------|
+| 2026-12-15 06:49 | 7.4% | [2026-12-15_0649](2026-12-15_0649/) |

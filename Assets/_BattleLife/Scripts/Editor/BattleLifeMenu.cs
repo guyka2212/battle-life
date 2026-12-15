@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Linq;
+using BattleLife.Core;
+using UnityEditor;
+using UnityEditor.Recorder;
+using UnityEditor.Recorder.Encoder;
+using UnityEditor.Recorder.Input;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BattleLife.EditorTools
+{
+    public static class BattleLifeMenu
+    {
+        const string ScenesDir = "Assets/_BattleLife/Scenes";
+        const string ZombiesScene = ScenesDir + "/Zombies_Graybox.unity";
+
+        [MenuItem("Battle Life/Create Graybox Scenes")]
+        public static void CreateGrayboxScenes()
+        {
+            Directory.CreateDirectory(ScenesDir);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("GrayboxArena").AddComponent<GrayboxArena>();
+            EditorSceneManager.SaveScene(scene, ZombiesScene);
+
+            var list = EditorBuildSettings.scenes.ToList();
+            if (list.All(s => s.path != ZombiesScene)) list.Insert(0, new EditorBuildSettingsScene(ZombiesScene, true));
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log("[BattleLife] Created " + ZombiesScene);
+        }
+
+        // ---------------- Logger helpers ----------------
+        static string LogFolder()
+        {
+            var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "log"));
+            var latest = Directory.Exists(root)
+                ? Directory.GetDirectories(root).Where(d => char.IsDigit(Path.GetFileName(d)[0])).OrderBy(d => d).LastOrDefault()
+                : null;
+            var dir = latest ?? Path.Combine(root, DateTime.Now.ToString("yyyy-MM-dd_HHmm"));
+            Directory.CreateDirectory(Path.Combine(dir, "game"));
+            return dir;
+        }
+
+        [MenuItem("Battle Life/Log/Capture Game Screenshot")]
+        public static void CaptureScreenshot()
+        {
+            var file = Path.Combine(LogFolder(), "game", $"game_{DateTime.Now:HHmmss}.png");
+            ScreenCapture.CaptureScreenshot(file);
+            Debug.Log("[BattleLife] Screenshot -> " + file);
+        }
+
+        static RecorderController _recorder;
+
+        [MenuItem("Battle Life/Log/Record 10s Clip (Play Mode)")]
+        public static void RecordClip()
+        {
+            if (!EditorApplication.isPlaying) { Debug.LogWarning("[BattleLife] Enter Play Mode first."); return; }
+            var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
+            var movie = ScriptableObject.CreateInstance<MovieRecorderSettings>();
+            movie.name = "BattleLifeClip";
+            movie.Enabled = true;
+            movie.EncoderSettings = new CoreEncoderSettings
+            {
+                Codec = CoreEncoderSettings.OutputCodec.MP4,
+                EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Low
+            };
+            movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1280, OutputHeight = 720 };
+            movie.CaptureAudio = false;
+            movie.OutputFile = Path.Combine(LogFolder(), "game", $"clip_{DateTime.Now:HHmmss}").Replace('\\', '/');
+            settings.AddRecorderSettings(movie);
+            settings.SetRecordModeToManual();
+            settings.FrameRate = 30f;
+            _recorder = new RecorderController(settings);
+            _recorder.PrepareRecording();
+            _recorder.StartRecording();
+            double stopAt = EditorApplication.timeSinceStartup + 10.0;
+            void Tick()
+            {
+                if (EditorApplication.isPlaying && EditorApplication.timeSinceStartup < stopAt) return;
+                EditorApplication.update -= Tick;
+                if (_recorder != null && _recorder.IsRecording()) _recorder.StopRecording();
+                Debug.Log("[BattleLife] Clip finished.");
+            }
+            EditorApplication.update += Tick;
+            Debug.Log("[BattleLife] Recording 10s clip -> " + movie.OutputFile + ".mp4");
+        }
+    }
+}
