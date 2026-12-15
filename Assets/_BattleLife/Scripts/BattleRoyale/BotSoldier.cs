@@ -1,5 +1,7 @@
 using System.Linq;
+using BattleLife.Characters;
 using BattleLife.Core;
+using BattleLife.Lobby;
 using BattleLife.Weapons;
 using UnityEngine;
 using UnityEngine.AI;
@@ -39,6 +41,33 @@ namespace BattleLife.BattleRoyale
         public static BotSoldier Build(GameObject root, int team, string name, WeaponStats weapon, bool withBrain)
         {
             root.name = "Bot_" + name;
+            var hp = root.GetOrAdd<Health>();
+            hp.ResetHealth(100f);
+            hp.regenPerSecond = 5f;
+            var c = root.GetOrAdd<Combatant>();
+            c.team = team; c.displayName = name; c.isBot = true;
+            // md's soldier in a skin picked from the name (same on host and clients); graybox when missing.
+            var model = CharacterAnimator.AttachSoldier(root, RandomSkin(name), local: false);
+            if (!model) BuildGraybox(root, team);
+            if (!withBrain) return null;
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.35f; agent.height = 2f; agent.speed = 5.5f; agent.angularSpeed = 720f; agent.acceleration = 25f;
+            var bot = root.AddComponent<BotSoldier>();
+            bot.SetWeapon(weapon);
+            if (model) model.AimingSource = () => bot && bot._target;
+            return bot;
+        }
+
+        public static string RandomSkin(string botName)
+        {
+            var skins = LobbyAssets.Load()?.skins;
+            int i = CharacterAnimMath.PickIndex(botName, skins?.Count ?? 0);
+            return i >= 0 ? skins[i].itemId : "skin_char_recruit";
+        }
+
+        static void BuildGraybox(GameObject root, int team)
+        {
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Body";
             body.transform.SetParent(root.transform, false);
@@ -58,19 +87,6 @@ namespace BattleLife.BattleRoyale
             visor.transform.localPosition = new Vector3(0, 0.05f, 0.42f);
             visor.transform.localScale = new Vector3(0.7f, 0.25f, 0.2f);
             visor.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.6f, 0.1f), 3f);
-
-            var hp = root.GetOrAdd<Health>();
-            hp.ResetHealth(100f);
-            hp.regenPerSecond = 5f;
-            var c = root.GetOrAdd<Combatant>();
-            c.team = team; c.displayName = name; c.isBot = true;
-            if (!withBrain) return null;
-
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = 0.35f; agent.height = 2f; agent.speed = 5.5f; agent.angularSpeed = 720f; agent.acceleration = 25f;
-            var bot = root.AddComponent<BotSoldier>();
-            bot.SetWeapon(weapon);
-            return bot;
         }
 
         public void SetWeapon(WeaponStats stats) => _weapon = new WeaponInstance(stats);
@@ -205,8 +221,7 @@ namespace BattleLife.BattleRoyale
         void Die()
         {
             _agent.isStopped = true;
-            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
-            transform.Rotate(80f, 0, 0);
+            CharacterAnimator.PlayDeath(gameObject);
             Destroy(gameObject, 4f);
         }
     }

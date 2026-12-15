@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BattleLife.Characters;
 using BattleLife.Player;
 using BattleLife.Weapons;
 using UnityEngine;
@@ -119,17 +120,26 @@ namespace BattleLife.Core
             cc.radius = 0.35f; cc.stepOffset = 0.4f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
             cc.height = 2f; cc.center = new Vector3(0, 1f, 0);
 
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Body"; body.layer = 2;
-            Object.Destroy(body.GetComponent<Collider>());
-            body.transform.SetParent(p.transform, false);
-            body.transform.localPosition = new Vector3(0, 0.9f, 0);
-            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
-            body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(new Color(0.15f, 0.35f, 0.6f));
+            // md's soldier in the equipped skin; the graybox capsule only when the models are missing.
+            var model = CharacterAnimator.AttachSoldier(p, Network.NetBootstrap.LocalSkin, local: true);
+            Renderer[] hidden;
+            if (model) hidden = model.FirstPersonHidden();
+            else
+            {
+                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Body"; body.layer = 2;
+                Object.Destroy(body.GetComponent<Collider>());
+                body.transform.SetParent(p.transform, false);
+                body.transform.localPosition = new Vector3(0, 0.9f, 0);
+                body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+                body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(new Color(0.15f, 0.35f, 0.6f));
+                hidden = new[] { body.GetComponent<Renderer>() };
+            }
 
             p.AddComponent<PlayerMotor>();
             var rig = p.AddComponent<PlayerCameraRig>();
-            rig.hideInFirstPerson = new[] { body.GetComponent<Renderer>() };
+            rig.hideInFirstPerson = hidden;
+            if (model) p.AddComponent<LocalPlayerAnimation>();
             var hp = p.GetOrAdd<Health>();
             hp.regenPerSecond = 8f;
             var c = p.GetOrAdd<Combatant>();
@@ -140,10 +150,14 @@ namespace BattleLife.Core
             p.AddComponent<Interactor>();
         }
 
-        /// What other players look like: a hittable body + head in a team colour.
-        public static void SetupRemotePlayer(GameObject p, Color color)
+        /// What other players look like: md's soldier in their skin (hittable body + head), or the graybox
+        /// body + head in a team colour when the models are missing.
+        public static CharacterAnimator SetupRemotePlayer(GameObject p, Color color, string skin)
         {
             p.tag = "Player";
+            p.GetOrAdd<Health>().regenPerSecond = 8f;
+            var model = CharacterAnimator.AttachSoldier(p, skin, local: false);
+            if (model) return model;
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Body";
             body.transform.SetParent(p.transform, false);
@@ -163,7 +177,7 @@ namespace BattleLife.Core
             visor.transform.localPosition = new Vector3(0, 0.05f, 0.42f);
             visor.transform.localScale = new Vector3(0.7f, 0.25f, 0.2f);
             visor.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(0.3f, 0.75f, 1f), 3f);
-            p.GetOrAdd<Health>().regenPerSecond = 8f;
+            return null;
         }
     }
 }

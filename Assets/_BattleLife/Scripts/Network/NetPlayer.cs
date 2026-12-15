@@ -1,5 +1,6 @@
 using System.Linq;
 using BattleLife.BattleRoyale;
+using BattleLife.Characters;
 using BattleLife.Core;
 using BattleLife.UI;
 using BattleLife.Weapons;
@@ -19,6 +20,13 @@ namespace BattleLife.Network
         public readonly NetworkVariable<FixedString32Bytes> DisplayName = new();
         /// Battle for Life: this player's team points, written by the host.
         public readonly NetworkVariable<int> TeamPoints = new();
+        /// The owner's equipped character skin, so everyone sees it.
+        public readonly NetworkVariable<FixedString32Bytes> Skin = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        /// Owner's pose for the others' copy: crouch / slide / aim flags and look pitch (CharacterAnimMath.PackState).
+        public readonly NetworkVariable<ushort> AnimState = new(CharacterAnimMath.PackState(0, 0f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        CharacterAnimator _avatar;
+        LocalPlayerAnimation _localAnim;
 
         public static NetPlayer Local { get; private set; }
         public Combatant Combatant { get; private set; }
@@ -38,17 +46,39 @@ namespace BattleLife.Network
             if (IsOwner)
             {
                 Local = this;
+                Skin.Value = NetBootstrap.LocalSkin;
                 GrayboxBuilder.SetupLocalPlayer(gameObject, Team.Value, Combatant.displayName);
+                _localAnim = GetComponent<LocalPlayerAnimation>();
                 WeaponFire.Shot += OnLocalShot;
                 foreach (var hud in FindObjectsByType<GameHud>()) hud.Bind(gameObject);
                 ZombiesMode.Instance?.BindLocalPlayer(gameObject);
             }
             else
             {
-                GrayboxBuilder.SetupRemotePlayer(gameObject, Team.Value == (Local ? Local.Team.Value : 0)
-                    ? new Color(0.3f, 0.8f, 0.5f) : BotSoldier.TeamColor(Team.Value));
+                _avatar = GrayboxBuilder.SetupRemotePlayer(gameObject, Team.Value == (Local ? Local.Team.Value : 0)
+                    ? new Color(0.3f, 0.8f, 0.5f) : BotSoldier.TeamColor(Team.Value), SkinOrDefault(Skin.Value));
+                Skin.OnValueChanged += (_, now) => { if (_avatar) _avatar.SetSkin(SkinOrDefault(now)); };
             }
             if (IsServer) BattleMode.Instance?.Register(Combatant);
+        }
+
+        static string SkinOrDefault(FixedString32Bytes s) => s.IsEmpty ? "skin_char_recruit" : s.ToString();
+
+        void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsOwner)
+            {
+                if (_localAnim && AnimState.Value != _localAnim.PackedState) AnimState.Value = _localAnim.PackedState;
+            }
+            else if (_avatar)
+            {
+                CharacterAnimMath.UnpackState(AnimState.Value, out int flags, out float pitch);
+                _avatar.Crouch = (flags & CharacterAnimMath.FlagCrouch) != 0 ? 1f : 0f;
+                _avatar.Slide = (flags & CharacterAnimMath.FlagSlide) != 0 ? 1f : 0f;
+                _avatar.Aiming = (flags & CharacterAnimMath.FlagAim) != 0;
+                _avatar.Pitch = pitch;
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -63,7 +93,11 @@ namespace BattleLife.Network
         }
 
         [Rpc(SendTo.NotOwner)]
-        void ShotRpc(Vector3 a, Vector3 b) => Tracer.Spawn(a, b, WeaponFire.TracerColor);
+        void ShotRpc(Vector3 a, Vector3 b)
+        {
+            Tracer.Spawn(a, b, WeaponFire.TracerColor);
+            if (_avatar) _avatar.NotifyShot();
+        }
 
         /// Host -> owner: money / kill credit for a zombie this player killed.
         [Rpc(SendTo.Owner)]

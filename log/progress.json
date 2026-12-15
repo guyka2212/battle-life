@@ -93,7 +93,9 @@
       "id": "animations",
       "name": "Animations integrated",
       "weight": 5,
-      "done": false
+      "done": true,
+      "evidence": "CharacterAnimator (one PlayableGraph per character: idle/walk blend by speed with sprint-scaled and reversed playback, upper-body fire layer while shooting/aiming, crouch/slide posed over the clips, death clip on Health death, revive) on the local player (equipped skin, shadows-only in first person), remote players (skin + pose over NetworkVariables), bots (random skins) and all zombies (SK_Zombie_* + materials). Head/body hit colliders on the models: head x2 / body x1 verified in Play Mode. Checked in Zombies_Graybox and BattleForLife_Graybox, offline and via the networked host (menu Play Solo), first and third person; lobby diorama still works. 44 EditMode tests pass. Screenshots in log/animations/. 2026-12-15",
+      "pending": "Remote-client view (second machine) not run; third-person body always holds md's rifle whatever gun is equipped"
     },
     {
       "id": "audio_vfx",

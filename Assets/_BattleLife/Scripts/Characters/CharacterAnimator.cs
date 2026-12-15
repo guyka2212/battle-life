@@ -68,7 +68,7 @@ namespace BattleLife.Characters
         Health _health;
         Vector3 _lastPos, _vel;
         float _walkTime, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
-        bool _dead, _hasLastPos;
+        bool _dead, _hasLastPos, _lod0Only;
 
         // ------------------------------------------------------------------ build
 
@@ -91,11 +91,12 @@ namespace BattleLife.Characters
                 rifle.transform.SetParent(socket ? socket : ca.Model, false);
                 ca.Rifle = rifle.transform;
             }
+            ca._lod0Only = local;   // no LODGroup on your own body: only LOD0 renders
             ca.SetSkin(skinId);
             if (local) SetLayer(ca.Model, 2);
             else
             {
-                ca.AddHitboxes(0.3f, 0.13f);
+                ca.AddHitboxes(0.3f, 0.15f);
                 ca.AddLods();
             }
             ca._anim.cullingMode = local ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
@@ -117,7 +118,7 @@ namespace BattleLife.Characters
             ca.Spawn(a.zombies[i], 1f);
             if (i < a.zombieMaterials.Length && a.zombieMaterials[i])
                 foreach (var r in ca.Renderers) r.sharedMaterial = a.zombieMaterials[i];
-            ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.19f : 0.14f);
+            ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f);
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             ca.BuildGraph(a.zombieWalk, null, null, a.zombieDeath);
@@ -146,7 +147,7 @@ namespace BattleLife.Characters
         {
             if (Kind != CharacterKind.Soldier || !Model || skinId == Skin) return;
             Skin = skinId;
-            CharacterRig.ApplySoldierSkin(Model.gameObject, LobbyAssets.Load()?.SkinFor(skinId), lod0Only: false);
+            CharacterRig.ApplySoldierSkin(Model.gameObject, LobbyAssets.Load()?.SkinFor(skinId), _lod0Only);
             if (Model.GetComponent<LODGroup>() is { } lg) lg.RecalculateBounds();
         }
 
@@ -235,10 +236,16 @@ namespace BattleLife.Characters
             if (!Application.isPlaying) _graph.Evaluate(0f);
         }
 
+        // Builders may add the Health after the model (ZombieAI.Build), so look again once everything exists.
+        void Start() { if (!_health) _health = GetComponentInParent<Health>(); }
+
         void OnEnable() => WeaponFire.Shot += OnShot;
         void OnDisable() => WeaponFire.Shot -= OnShot;
 
-        void OnDestroy()
+        void OnDestroy() => ReleaseGraph();
+
+        /// Frees the playable graph and pose handler (OnDestroy does this; EditMode code calls it directly).
+        public void ReleaseGraph()
         {
             if (_graph.IsValid()) _graph.Destroy();
             _poseHandler?.Dispose();

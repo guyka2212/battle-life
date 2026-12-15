@@ -19,11 +19,7 @@ namespace BattleLife.Network
         {
             BotSoldier.Build(gameObject, Team.Value, BotName.Value.ToString(), WeaponCatalog.Get("wpn_pistol_m9"), IsServer);
             if (IsServer) BattleMode.Instance?.Register(GetComponent<Combatant>());
-            else GetComponent<Health>().Died += _ =>
-            {
-                foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
-                transform.Rotate(80f, 0, 0);
-            };
+            else GetComponent<Health>().Died += _ => Characters.CharacterAnimator.PlayDeath(gameObject);
         }
     }
 }

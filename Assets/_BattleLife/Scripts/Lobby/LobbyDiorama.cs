@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BattleLife.Characters;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -217,8 +218,7 @@ namespace BattleLife.Lobby
                 t.rifle = Instantiate(_a.rifle).transform;
                 t.rifle.name = go.name + "_Rifle";
                 t.muzzle = FindDeep(t.rifle, "Socket_Muzzle") ?? t.rifle;
-                // md's mount: the exact rifle placement the clips were solved with.
-                var socket = FindDeep(go.transform, "Socket_Weapon_R_Rifle") ?? FindDeep(go.transform, "Socket_Weapon_R");
+                var socket = CharacterRig.RifleSocket(go.transform);
                 if (t.actor.clipDriven && socket) t.rifle.SetParent(socket, false);
                 else t.rifle.SetParent(transform);
             }
@@ -243,13 +243,7 @@ namespace BattleLife.Lobby
         {
             if (t.skin == itemId) return;
             t.skin = itemId;
-            var skin = _a.SkinFor(itemId);
-            foreach (var r in t.actor.root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                bool lod0 = r.name.EndsWith("LOD0"), crest = r.name.EndsWith("Crest");
-                r.gameObject.SetActive(lod0 || (crest && skin != null && skin.showCrest));
-                if (skin?.material) r.sharedMaterial = skin.material;
-            }
+            CharacterRig.ApplySoldierSkin(t.actor.root, _a.SkinFor(itemId), lod0Only: true);
         }
 
         /// Zombies come from ahead of the squad, entering on screen right (world -X; the menu covers +X).
@@ -422,12 +416,7 @@ namespace BattleLife.Lobby
 
         // ------------------------------------------------------------------ helpers
 
-        static Transform FindDeep(Transform t, string name)
-        {
-            if (t.name == name) return t;
-            foreach (Transform c in t) { var f = FindDeep(c, name); if (f) return f; }
-            return null;
-        }
+        static Transform FindDeep(Transform t, string name) => CharacterRig.FindDeep(t, name);
 
         static Material Lit(Color c)
         {
@@ -501,7 +490,7 @@ namespace BattleLife.Lobby
                     if (soldier && second)
                     {
                         _graph.Connect(AnimationClipPlayable.Create(_graph, second), 0, _mixer, 1);
-                        _mixer.SetLayerMaskFromAvatarMask(1, UpperBody());
+                        _mixer.SetLayerMaskFromAvatarMask(1, CharacterRig.UpperBodyMask());
                         _mixer.SetInputWeight(1, 0);
                     }
                     output.SetSourcePlayable(_mixer);
@@ -527,17 +516,6 @@ namespace BattleLife.Lobby
             }
 
             public void Kick() => kick = 1f;
-
-            static AvatarMask _upper;
-            static AvatarMask UpperBody()
-            {
-                if (_upper) return _upper;
-                _upper = new AvatarMask();
-                for (var p = AvatarMaskBodyPart.Root; p < AvatarMaskBodyPart.LastBodyPart; p++)
-                    _upper.SetHumanoidBodyPartActive(p, p is not (AvatarMaskBodyPart.Root or AvatarMaskBodyPart.LeftLeg or AvatarMaskBodyPart.RightLeg
-                        or AvatarMaskBodyPart.LeftFootIK or AvatarMaskBodyPart.RightFootIK));
-                return _upper;
-            }
 
             public void Die()
             {
@@ -565,35 +543,11 @@ namespace BattleLife.Lobby
             {
                 if (_crouch != null)
                 {
-                    // Get/SetHumanPose disagree about the root's own rotation (the turn got applied twice),
-                    // so pose the crouch with the root briefly unrotated and put it back after.
-                    var at = _anim.transform;
-                    var keep = at.rotation;
-                    at.rotation = Quaternion.identity;
-                    _crouch.GetHumanPose(ref _hp);
-                    void Add(string n, float v) { if (_m.TryGetValue(n, out var i)) _hp.muscles[i] = Mathf.Clamp(_hp.muscles[i] + v, -1f, 1f); }
-                    foreach (var side in new[] { "Left ", "Right " })
-                    {
-                        Add(side + "Upper Leg Front-Back", CrouchThigh);
-                        Add(side + "Lower Leg Stretch", CrouchKnee);
-                        Add(side + "Foot Up-Down", CrouchFoot);
-                    }
-                    Add("Spine Front-Back", CrouchLean);
-
-                    Add("Head Nod Down-Up", -CrouchLean * 0.8f);   // eyes stay level
-                    _hp.bodyPosition += Vector3.down * CrouchDrop;
-                    _crouch.SetHumanPose(ref _hp);
-                    at.rotation = keep;
+                    // Crouched walk over the clips (shared with the in-match characters).
+                    CharacterRig.ApplyPoseOffset(_crouch, ref _hp, _anim.transform, new CharacterRig.PoseOffset
+                        { thigh = CrouchThigh, knee = CrouchKnee, foot = CrouchFoot, lean = CrouchLean, drop = CrouchDrop });
                     // Upper-body aim: turn spine and chest about the vertical (arms and rifle follow), head a bit more.
-                    if (Mathf.Abs(twist) > 0.1f)
-                    {
-                        var spine = _anim.GetBoneTransform(HumanBodyBones.Spine);
-                        var chest = _anim.GetBoneTransform(HumanBodyBones.Chest);
-                        var head = _anim.GetBoneTransform(HumanBodyBones.Head);
-                        if (spine) spine.rotation = Quaternion.AngleAxis(twist * 0.5f, Vector3.up) * spine.rotation;
-                        if (chest) chest.rotation = Quaternion.AngleAxis(twist * 0.5f, Vector3.up) * chest.rotation;
-                        if (head) head.rotation = Quaternion.AngleAxis(twist * 0.15f, Vector3.up) * head.rotation;
-                    }
+                    CharacterRig.TurnUpperBody(_anim, Vector3.up, twist);
                 }
                 if (_pose == null)
                 {

@@ -1,3 +1,4 @@
+using BattleLife.Characters;
 using BattleLife.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -41,19 +42,23 @@ namespace BattleLife.Zombies
                 _ => new Color(0.4f, 0.55f, 0.3f)
             };
 
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Body";
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0, 0.85f * scale, 0);
-            body.transform.localScale = new Vector3(0.8f, 0.85f, 0.8f) * scale;
-            body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color);
+            // md's SK_Zombie_* (animated, "Body"/"Head" hit colliders); graybox capsule + sphere when missing.
+            if (!CharacterAnimator.AttachZombie(root, type))
+            {
+                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Body";
+                body.transform.SetParent(root.transform, false);
+                body.transform.localPosition = new Vector3(0, 0.85f * scale, 0);
+                body.transform.localScale = new Vector3(0.8f, 0.85f, 0.8f) * scale;
+                body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color);
 
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Head";
-            head.transform.SetParent(root.transform, false);
-            head.transform.localPosition = new Vector3(0, 1.85f * scale, 0.05f);
-            head.transform.localScale = Vector3.one * 0.42f * scale;
-            head.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color * 0.8f);
+                var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                head.name = "Head";
+                head.transform.SetParent(root.transform, false);
+                head.transform.localPosition = new Vector3(0, 1.85f * scale, 0.05f);
+                head.transform.localScale = Vector3.one * 0.42f * scale;
+                head.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color * 0.8f);
+            }
 
             var hp = root.GetOrAdd<Health>();
             float baseHp = type switch { ZombieType.Runner => 55f, ZombieType.Tank => 450f, _ => 80f };
@@ -78,11 +83,7 @@ namespace BattleLife.Zombies
         }
 
         /// Shared death look (server and clients).
-        public static void PlayDeath(GameObject root)
-        {
-            foreach (var c in root.GetComponentsInChildren<Collider>()) c.enabled = false;
-            root.transform.Rotate(80f, 0, 0);
-        }
+        public static void PlayDeath(GameObject root) => CharacterAnimator.PlayDeath(root);
 
         void Awake()
         {
