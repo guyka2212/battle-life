@@ -88,6 +88,8 @@ namespace BattleLife.BattleRoyale
         {
             var k = killer ? killer.GetComponent<Combatant>() : null;
             if (k && k.team != victim.team) AddPoints(k.team, BattleRules.PointsPerKill);
+            Debug.Log($"[BattleLife] {victim.displayName} died t={Time.time - _startTime:0}s killer={(k ? k.displayName : killer ? killer.name : "zone")} " +
+                      $"dist={(killer ? Vector3.Distance(killer.transform.position, victim.transform.position) : -1):0}m inZone={InsideZone(victim.transform.position)}");
             KillFeed?.Invoke(k ? $"{k.displayName}  ⟶  {victim.displayName}" : $"{victim.displayName} was lost to the zone");
 
             int playersLeft = AliveCount;
@@ -145,12 +147,13 @@ namespace BattleLife.BattleRoyale
 
         void Update()
         {
+            UpdateZoneVisual();
+            if (MatchOver) return; // the winner never dies to the zone after the match is decided
             // Zone damage (attributed to nobody)
             float dps = ZoneDps;
             foreach (var c in Combatants)
                 if (c && !c.Health.IsDead && !InsideZone(c.transform.position))
                     c.Health.TakeDamage(dps * Time.deltaTime, null);
-            UpdateZoneVisual();
         }
 
         void BuildZoneVisual()

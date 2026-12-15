@@ -10,7 +10,7 @@ namespace BattleLife.BattleRoyale
     /// <summary>Battle for Life graybox: big map with building clusters, loot, the local player and bots.</summary>
     public class BattleArena : MonoBehaviour
     {
-        public float size = 240f;
+        public float size = 300f;
         [Tooltip("Players per team (1 = solo, 2 = duos, 4 = squads)")] public int teamSize = 1;
         public int totalPlayers = 16;
         public int seed = 42;
@@ -33,7 +33,7 @@ namespace BattleLife.BattleRoyale
             GrayboxBuilder.Perimeter(level, size, 12f);
 
             // Building clusters ("towns") + scattered huts
-            Vector2[] towns = { new(-60, 55), new(60, 60), new(0, 0), new(-65, -55), new(65, -60) };
+            Vector2[] towns = { new(-85, 75), new(80, 85), new(0, 0), new(-90, -80), new(85, -85), new(0, 110), new(0, -110) };
             foreach (var t in towns)
                 for (int i = 0; i < 4; i++)
                 {
@@ -72,7 +72,7 @@ namespace BattleLife.BattleRoyale
             int teams = Mathf.Max(2, totalPlayers / Mathf.Max(1, teamSize));
             var pistol = WeaponCatalog.Get("wpn_pistol_m9");
             var spots = new System.Collections.Generic.List<Vector3>();
-            float minSpacing = 50f;
+            float minSpacing = 60f;
             for (int t = 0; t < teams; t++)
             {
                 Vector3 best = Vector3.zero; float bestD = -1f;
@@ -97,7 +97,7 @@ namespace BattleLife.BattleRoyale
                     if (t == 0 && m == 0)
                     {
                         player = GrayboxBuilder.CreatePlayer(pos + Vector3.up * 0.1f, 0, "You");
-                        player.transform.rotation = Quaternion.LookRotation(-spots[t].normalized);
+                        player.GetComponent<PlayerCameraRig>().SetYaw(Quaternion.LookRotation(-spots[t].normalized).eulerAngles.y);
                         c = player.GetComponent<Combatant>();
                     }
                     else

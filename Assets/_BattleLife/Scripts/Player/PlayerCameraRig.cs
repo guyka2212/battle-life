@@ -46,6 +46,9 @@ namespace BattleLife.Player
 
         public void AddRecoil(float degrees) => _recoilPitch += degrees;
 
+        /// Face a direction (spawns, respawns). Setting transform.rotation directly is overwritten by mouse look.
+        public void SetYaw(float yawDegrees) { _yaw = yawDegrees; transform.rotation = Quaternion.Euler(0, _yaw, 0); }
+
         void Update()
         {
             if (!GameInput.UiOpen)

@@ -11,9 +11,11 @@ namespace BattleLife.BattleRoyale
     [RequireComponent(typeof(NavMeshAgent), typeof(Health), typeof(Combatant))]
     public class BotSoldier : MonoBehaviour
     {
-        public float sightRange = 32f;
+        public float sightRange = 26f;
+        public float roamRadius = 14f;
+        float _lingerUntil;
         public float reactionTime = 0.8f;
-        [Tooltip("Bots deal less damage than players with the same gun.")] public float damageScale = 0.55f;
+        [Tooltip("Bots deal less damage than players with the same gun.")] public float damageScale = 0.4f;
         public float accuracyMultiplier = 5f; // spread x this: bots are worse shots than players
 
         NavMeshAgent _agent;
@@ -52,7 +54,9 @@ namespace BattleLife.BattleRoyale
 
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.35f; agent.height = 2f; agent.speed = 5.5f; agent.angularSpeed = 720f; agent.acceleration = 25f;
-            root.AddComponent<Health>().ResetHealth(100f);
+            var hp = root.AddComponent<Health>();
+            hp.ResetHealth(100f);
+            hp.regenPerSecond = 5f;
             var c = root.AddComponent<Combatant>();
             c.team = team; c.displayName = name; c.isBot = true;
             var bot = root.AddComponent<BotSoldier>();
@@ -115,12 +119,26 @@ namespace BattleLife.BattleRoyale
             }
 
             bool outside = !mode.InsideZone(transform.position);
-            if (outside || (!_target && (!_agent.hasPath || _agent.remainingDistance < 2f)))
+            var nc = mode.NextZoneRadius > 1f ? mode.NextZoneCenter : mode.ZoneCenter;
+            float nr = mode.NextZoneRadius > 1f ? mode.NextZoneRadius : mode.ZoneRadius;
+            bool outsideNext = (new Vector2(transform.position.x, transform.position.z) - nc).magnitude > nr;
+            bool mustRotate = outside || (outsideNext && mode.Shrinking);
+            bool arrived = !_agent.pathPending && (!_agent.hasPath || _agent.remainingDistance < 2f);
+            if (!mustRotate && !_target && arrived && _lingerUntil <= 0f)
+                _lingerUntil = Time.time + Random.Range(2f, 7f);   // stop and "loot" for a moment
+            bool lingering = Time.time < _lingerUntil;
+            if (mustRotate || (!_target && arrived && !lingering))
             {
-                // Head somewhere inside the next zone
-                var c = mode.NextZoneRadius > 1f ? mode.NextZoneCenter : mode.ZoneCenter;
-                float r = Mathf.Max(2f, (mode.NextZoneRadius > 1f ? mode.NextZoneRadius : mode.ZoneRadius) * 0.8f);
-                var p2 = c + Random.insideUnitCircle * r;
+                _lingerUntil = 0f;
+                Vector2 p2;
+                if (mustRotate) p2 = nc + Random.insideUnitCircle * Mathf.Max(2f, nr * 0.7f);   // run into the zone
+                else
+                {
+                    // Roam and loot near where we are; stay inside the next circle if we already are.
+                    var here = new Vector2(transform.position.x, transform.position.z);
+                    p2 = here + Random.insideUnitCircle * roamRadius;
+                    if (!outsideNext && (p2 - nc).magnitude > nr) p2 = nc + (p2 - nc).normalized * nr * 0.9f;
+                }
                 if (NavMesh.SamplePosition(new Vector3(p2.x, 0, p2.y), out var hit, 8f, NavMesh.AllAreas))
                     _agent.SetDestination(hit.position);
             }
