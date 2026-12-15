@@ -140,8 +140,9 @@ def build_zombie(cfg):
             pm = base + d * L * 0.58 + inward * L * 0.11 * cu
             p2 = base + d * L * 0.74 + inward * L * 0.18 * cu
             tip = base + d * L * 0.98 + inward * L * 0.38 * cu
-            i0 = P(base, 0.0086 * hsc); ia = P(base.lerp(p1, 0.5), 0.0066 * hsc); i1 = P(p1, 0.0078 * hsc)
-            im = P(pm, 0.006 * hsc); i2 = P(p2, 0.0068 * hsc); i3 = P(tip, 0.0052 * hsc)
+            fr = hsc * cfg.get("finger_r", 1.0)
+            i0 = P(base, 0.0086 * fr); ia = P(base.lerp(p1, 0.5), 0.0066 * fr); i1 = P(p1, 0.0078 * fr)
+            im = P(pm, 0.006 * fr); i2 = P(p2, 0.0068 * fr); i3 = P(tip, 0.0052 * fr)
             edges += [(palm, i0), (i0, ia), (ia, i1), (i1, im), (im, i2), (i2, i3)]
             fingertips.append((tip, (tip - p2).normalized(), hsc))
         tb = wpos + d * 0.03 * hS - side * 0.024 * hS + inward * 0.012 * hS
@@ -267,7 +268,7 @@ def build_zombie(cfg):
         ("hollowL", (0.045, -0.05, 0.014), 0.026, -0.015, None), ("hollowR", (-0.045, -0.05, 0.014), 0.026, -0.015, None),
         ("hingeL", (0.056, -0.004, -0.008), 0.02, 0.007, None), ("hingeR", (-0.056, -0.004, -0.008), 0.02, 0.007, None),
         ("nose", (0.0, -0.082, 0.045), 0.017, -0.022, "dk"), ("bridge", (0.0, -0.08, 0.072), 0.012, 0.005, None),
-        ("mouth", (0.0, -0.08, 0.0 - jd * 0.5), 0.028 + jd * 0.3, -0.024, "dk"),
+        ("mouth", (0.0, -0.08, 0.0 - jd * 0.5), 0.032 + jd * 0.5, -0.03, "dk"),
         ("lipU", (0.0, -0.08, 0.02), 0.022, -0.009, "gum"), ("lipD", (0.0, -0.076, -0.022 - jd * 0.7), 0.02, -0.008, "gum"),
         ("earholeL", (0.07, 0.004, 0.055), 0.014, -0.008, "dk"), ("earholeR", (-0.07, 0.004, 0.055), 0.014, -0.008, "dk"),
     ]
@@ -409,6 +410,10 @@ def build_zombie(cfg):
         sphere(c - n * 0.005 * hk, 0.0065 * hk, KIND_GLOW, sub=2)
     # teeth: two irregular rows along an arc, lips pulled back
     mc, mn = snap(face_c["mouth"])
+    # dark mouth interior behind the teeth so the open mouth reads as a cavity
+    up_ = Vector((0, 0, 1)); s1 = (up_ - mn * up_.dot(mn)).normalized(); s2 = mn.cross(s1)
+    sphere(mc - mn * 0.012 * hk, 1.0, KIND_SKIN, squash=(0.03 * HW * hk, 0.03 * hk + jd * hk * 0.6, 0.014 * hk), sub=2,
+           frame=Matrix((s2, s1, mn)).transposed(), dk=1.0)
     for row, zoff, dirz in ((0, 0.013 + jd * 0.1, -1), (1, -0.011 - jd * 0.8, 1)):
         for i in range(9):
             if rnd.random() < cfg.get("missing_teeth", 0.2):

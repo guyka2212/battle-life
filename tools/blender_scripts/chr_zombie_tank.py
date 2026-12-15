@@ -12,7 +12,7 @@ cfg = {
     "name": "SK_Zombie_Tank", "seed": 37, "K": 1.22, "W": 1.5, "A": 1.18, "HS": 0.92, "neck_drop": 0.03, "subd": 3,
     "budget": 24000, "tex": 2048, "emit_strength": 6.0,
     "head_w": 1.25, "cranium_back": -0.01, "jaw_drop": 0.004, "brow": 1.7, "ears": (1.0, 0.8), "missing_teeth": 0.15,
-    "hand_s": (1.25, 1.45), "finger_len": 0.95, "claw_len": 0.018, "curl": 1.35, "foot_s": 1.2, "toes": False, "boots": True,
+    "hand_s": (1.25, 1.45), "finger_len": 0.95, "finger_r": 1.45, "claw_len": 0.018, "curl": 1.35, "foot_s": 1.2, "toes": False, "boots": True,
     "torso_r": 1.75, "upc_r": 1.6, "belly_r": (0.2, 0.18), "arm_r": (2.1, 2.6), "forearm": 1.3, "leg_r": 2.2, "calf": 1.05,
     "neck_r": 1.8, "ribs": 0.0, "wound_t": 0.42, "nodule": 1.6, "muscle": 1.6, "bicep": 1.1,
     "muscles": [((0.1, 0.05, 1.5), 0.13, 0.045), ((-0.1, 0.05, 1.5), 0.13, 0.045),

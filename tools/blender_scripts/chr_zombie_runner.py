@@ -8,7 +8,7 @@ exec(open(D + "_bl_zombie.py", encoding="utf-8").read())
 
 cfg = {
     "name": "SK_Zombie_Runner", "seed": 23, "K": 1.03, "W": 0.9, "A": 1.12, "HS": 0.97, "budget": 16500, "tex": 2048,
-    "head_w": 0.86, "cranium_back": 0.035, "jaw_drop": 0.045, "brow": 0.8, "ears": (1.0, 0.7), "missing_teeth": 0.3,
+    "head_w": 0.86, "cranium_back": 0.035, "jaw_drop": 0.026, "brow": 0.8, "ears": (1.0, 0.7), "missing_teeth": 0.3,
     "hand_s": (1.0, 1.0), "finger_len": 1.18, "claw_len": 0.026, "curl": 1.25, "muscle": 0.8, "calf": 0.9,
     "torso_r": 0.85, "arm_r": (0.82, 0.85), "leg_r": 0.85, "belly_r": (0.13, 0.095), "upc_r": 1.0,
     "ribs": 1.8, "wound_t": 0.3, "wound_f": 3.6, "jaw": (0, -0.085, -0.04), "claw": 1.25,
