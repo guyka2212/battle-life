@@ -173,7 +173,7 @@ namespace BattleLife.UI
             var zm = ZombiesMode.Instance;
             if (zm)
             {
-                var b = new Rect(w / 2f - 150, 52, 300, 70);
+                var b = new Rect(w / 2f - 150, 76, 300, 70);
                 UiStyle.HudCard(b);
                 UiStyle.GlowText(new Rect(b.x, b.y + 4, b.width, 40), $"STAGE {zm.Stage}", UiStyle.Title, A, 2f);
                 bool between = zm.NextStageIn > 0;
@@ -184,20 +184,20 @@ namespace BattleLife.UI
             if (bm && _me)
             {
                 float bx = w / 2f - 190;
-                Chip(new Rect(bx, 52, 120, 52), "ALIVE", bm.AliveCount.ToString(), Color.white);
-                Chip(new Rect(bx + 130, 52, 120, 52), "TEAMS", bm.TeamsAlive.ToString(), Color.white);
-                Chip(new Rect(bx + 260, 52, 120, 52), "KILLS", _me.kills.ToString(), UiStyle.Accent2);
+                Chip(new Rect(bx, 76, 120, 52), "ALIVE", bm.AliveCount.ToString(), Color.white);
+                Chip(new Rect(bx + 130, 76, 120, 52), "TEAMS", bm.TeamsAlive.ToString(), Color.white);
+                Chip(new Rect(bx + 260, 76, 120, 52), "KILLS", _me.kills.ToString(), UiStyle.Accent2);
                 string zone; Color zc;
                 if (bm.InGracePeriod) { zone = $"GRACE PERIOD  {bm.GraceRemaining:0}s  -  LOOT UP"; zc = UiStyle.Good; }
                 else if (bm.Phase >= BattleRules.Phases.Length) { zone = "FINAL ZONE"; zc = UiStyle.Danger; }
                 else if (bm.Shrinking) { zone = $"ZONE CLOSING  {bm.PhaseTimer:0}s"; zc = UiStyle.Accent2; }
                 else { zone = $"ZONE SHRINKS IN  {bm.PhaseTimer:0}s"; zc = A; }
-                UiStyle.Fill(new Rect(bx, 112, 380, 24), new Color(0, 0, 0, 0.4f));
-                UiStyle.Fill(new Rect(bx, 112, 3, 24), zc);
-                UiStyle.Text(new Rect(bx, 112, 380, 24), zone, UiStyle.TinyCenter, zc);
+                UiStyle.Fill(new Rect(bx, 136, 380, 24), new Color(0, 0, 0, 0.4f));
+                UiStyle.Fill(new Rect(bx, 136, 3, 24), zc);
+                UiStyle.Text(new Rect(bx, 136, 380, 24), zone, UiStyle.TinyCenter, zc);
                 if (!bm.InsideZone(player.transform.position))
                 {
-                    var wr = new Rect(w / 2f - 190, 144, 380, 30);
+                    var wr = new Rect(w / 2f - 190, 168, 380, 30);
                     UiStyle.Fill(wr, new Color(UiStyle.Danger.r, UiStyle.Danger.g, UiStyle.Danger.b, 0.25f + 0.25f * UiStyle.Pulse(6)));
                     UiStyle.Text(wr, "!  OUTSIDE THE ZONE  -  GET IN  !", new GUIStyle(UiStyle.TinyCenter) { fontSize = 14 }, Color.white);
                 }
@@ -275,7 +275,7 @@ namespace BattleLife.UI
         {
             UiStyle.Dim();
             var zm = ZombiesMode.Instance;
-            var r = UiStyle.CenterRect(440, zm ? 400 : 330);
+            var r = UiStyle.CenterRect(440, zm ? 370 : 300);
             var c = UiStyle.Frame(r, "PAUSED", "SYSTEM MENU");
             float y = c.y + 6;
             if (MenuButton(ref y, c, "RESUME")) Toggle(Panel.None);
@@ -407,8 +407,8 @@ namespace BattleLife.UI
         {
             UiStyle.Dim();
             var zm = ZombiesMode.Instance;
-            var r = UiStyle.CenterRect(700, 560);
             var bmode = BattleMode.Instance;
+            var r = UiStyle.CenterRect(700, bmode && _offers.Count == 0 ? 300 : 560);
             if (bmode && _me)
             {
                 int pts = bmode.TeamPoints(_me.team);
@@ -487,6 +487,9 @@ namespace BattleLife.UI
                 UiStyle.Fill(new Rect(r.x + r.width * i / 10f, r.y, 1, r.height), gc);
                 UiStyle.Fill(new Rect(r.x, r.y + r.height * i / 10f, r.width, 1), gc);
             }
+            var outer = r;
+            GUI.BeginGroup(outer);   // clip everything on the map to its square
+            r = new Rect(0, 0, size, size);
             Vector2 ToMap(Vector3 p) => new(
                 r.x + (p.x - bounds.min.x) / bounds.size.x * r.width,
                 r.yMax - (p.z - bounds.min.z) / bounds.size.z * r.height);
@@ -530,7 +533,8 @@ namespace BattleLife.UI
             float pulse = 10 + 14 * (UiStyle.T * 1.5f % 1f);
             UiStyle.Glow(new Rect(pp.x - pulse, pp.y - pulse, pulse * 2, pulse * 2), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.6f));
             UiStyle.Fill(new Rect(pp.x - 5, pp.y - 5, 10, 10), UiStyle.Accent2);
-            UiStyle.Brackets(r, new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.4f), 12, 1, 2);
+            GUI.EndGroup();
+            UiStyle.Brackets(outer, new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.4f), 12, 1, 2);
         }
     }
 }

@@ -71,7 +71,7 @@ namespace BattleLife.UI
             if (GUI.Toggle(new Rect(lx, y, half, 46), MatchConfig.Mode == GameMode.Zombies, "ZOMBIES", UiStyle.Button)) MatchConfig.Mode = GameMode.Zombies;
             if (GUI.Toggle(new Rect(lx + half + 10, y, half, 46), MatchConfig.Mode == GameMode.BattleForLife, "BATTLE FOR LIFE", UiStyle.Button)) MatchConfig.Mode = GameMode.BattleForLife;
             GUI.enabled = !_busy;
-            y += 68;
+            y += 84;
 
             var col = new Rect(lx, y, colW, h - y);
             switch (_screen)
