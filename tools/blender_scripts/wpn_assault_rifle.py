@@ -66,7 +66,7 @@ for sx in (-1, 1):
 MAG_PIVOT = (0, -0.195, -0.012)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.755, 0.025), "Socket_ADS": (0, -0.11, 0.152), "Socket_LeftHand": (0, -0.43, -0.02),
+    "Socket_Muzzle": (0, -0.755, 0.025), "Muzzle": (0, -0.755, 0.025), "Socket_ADS": (0, -0.11, 0.152), "Socket_LeftHand": (0, -0.43, -0.02),
     "Socket_Eject": (W / 2 + 0.01, -0.08, 0.045)}, coll, scale=0.82)   # 1.18 m design -> ~0.97 m
 res = render_and_export(NAME, body, mag, objs, coll)
 res["skins_json"] = rel(write_skins_json())
