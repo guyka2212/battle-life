@@ -50,3 +50,4 @@ Done: repo, packages, player, teleport, weapons, tools, zombies, backend, shop_p
 - md's soldier and the outpost still need an mt review and gp integration into the playable scenes.
 - Small: `FakeTurso.cs(82)` has a nullable warning (CS8604) in the test project.
 - Logger: the commit includes the other agents' work, which was uncommitted when this log ran (`git add -A`, as the logger task says).
+- Logger: while this log was running, gp committed the Store work (`d12547f`) and md committed the bulkier soldier (`1dab3ae`). md's commit also picked up this log folder, which was staged in the shared git index. This `log:` commit only adds this note, so the next log can start from here.
