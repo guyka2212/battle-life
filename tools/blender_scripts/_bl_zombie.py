@@ -1,12 +1,20 @@
-# md: shared zombie generator (loaded after _bl_common.py by chr_zombie_*.py). Not run on its own.
-# Pipeline: skin-modifier body (upright) -> procedural sculpt (face, ribs, spine, blended growths) -> torn cloth shells
-# -> teeth / eyes / claws / spurs / plates -> per-vertex colour, mask and emission -> Humanoid rig (21 bones)
-# -> smooth nearest-bone weights -> hunched pose baked into the rest pose -> UV + Cycles bake to textures
-# (BaseColor, HDRP MaskMap, Emission) -> renders -> FBX. Faces Blender -Y (Unity +Z).
+# md: shared zombie generator v3 (loaded after _bl_common.py by chr_zombie_*.py). Not run on its own.
+# Pipeline (all upright until the rig step):
+#   skin-modifier body incl. skull nodes, 4 fingers + thumb per hand, 5 toes per foot (or boot block), subdiv 3
+#   -> procedural sculpt (skull, face, muscles, ribs through wounds) -> torn cloth / boot shells        = MID mesh
+#   -> HIGH = MID + fine displacement (wrinkles, pores, veins, wound depressions) + per-vertex colour/masks
+#   -> LOW  = MID quadric-decimated to budget; hard-surface extras (teeth, nails, ears, eyes, plates, straps, chains,
+#             rebar, soles, spurs) are built once at game resolution and added to both
+#   -> UV LOW, Cycles bake HIGH->LOW: BaseColor, smoothness/metal, emission, tangent Normal, AO
+#   -> Humanoid rig (21 bones), numpy nearest-bone weights, hunch baked into rest pose -> renders -> FBX.
 import mathutils.noise as noise
 from mathutils.kdtree import KDTree
+from mathutils.bvhtree import BVHTree
+import numpy as np
 
-KIND_SKIN, KIND_CLOTH, KIND_CLOTH2, KIND_BONE, KIND_GLOW, KIND_METAL, KIND_CHITIN = range(7)
+(KIND_SKIN, KIND_CLOTH, KIND_CLOTH2, KIND_BONE, KIND_GLOW, KIND_METAL, KIND_CHITIN,
+ KIND_LEATHER, KIND_RUBBER, KIND_TOOTH, KIND_NAIL) = range(11)
+LAYERS_F = ("gm", "dk", "gum", "edge")
 
 
 def sstep(a, b, x):
@@ -18,24 +26,35 @@ def lerp(a, b, t):
     return Vector(a).lerp(Vector(b), max(0.0, min(1.0, t)))
 
 
+def _layers(bm):
+    L = {"kind": bm.verts.layers.int.get("kind") or bm.verts.layers.int.new("kind")}
+    for n in LAYERS_F:
+        L[n] = bm.verts.layers.float.get(n) or bm.verts.layers.float.new(n)
+    return L
+
+
 def build_zombie(cfg):
     NAME = cfg["name"]
+    SUF = cfg.get("suffix", "_v3")
     coll = begin("BL_" + NAME)
-    random.seed(cfg.get("seed", 1))
+    rnd = random.Random(cfg.get("seed", 1))
     K, W, A, HS = cfg.get("K", 1.0), cfg.get("W", 1.0), cfg.get("A", 1.0), cfg.get("HS", 1.0)
     TR, AR, LR = cfg.get("torso_r", 1.0), cfg.get("arm_r", (1.0, 1.0)), cfg.get("leg_r", 1.0)
+    HW = cfg.get("head_w", 1.0)
     HEAD0 = Vector((0, 0, 1.6))
     NECK_DROP = cfg.get("neck_drop", 0.0)
+    hk = HS * K
+    seedv = Vector((cfg.get("seed", 1) * 1.7, 3.1, 5.3))
 
     def T(p):
         return Vector((p[0] * W, p[1], p[2])) * K
 
-    def ARM(s, p):  # arm joint relative to the shoulder, scaled by arm length
+    def ARM(s, p):
         sh = Vector((s * 0.17, 0.03, 1.45))
-        return T(sh) + (Vector(p) - sh) * A * K     # body width W moves the shoulder, not the arm length
+        return T(sh) + (Vector(p) - sh) * A * K
 
-    def HEADP(p):   # head-local point (relative to head base)
-        return T(HEAD0) + Vector((0, 0, -NECK_DROP)) + Vector(p) * HS * K
+    def HEADP(p):
+        return T(HEAD0) + Vector((0, 0, -NECK_DROP)) + Vector((p[0] * HW, p[1], p[2])) * hk
 
     # ------------------------------------------------------------ skeleton (Humanoid names)
     B = {"Hips": (T((0, 0, 0.96)), T((0, 0, 1.08)), None),
@@ -52,8 +71,27 @@ def build_zombie(cfg):
         B[n + "LowerLeg"] = (T((s * 0.11, -0.01, 0.52)), T((s * 0.12, 0.02, 0.09)), n + "UpperLeg")
         B[n + "Foot"] = (T((s * 0.12, 0.02, 0.09)), T((s * 0.12, -0.1, 0.03)), n + "LowerLeg")
         B[n + "Toes"] = (T((s * 0.12, -0.1, 0.03)), T((s * 0.12, -0.19, 0.02)), n + "Foot")
+    BN = list(B.keys())
 
-    # ------------------------------------------------------------ skin-modifier body
+    def bone_dist_matrix(P):
+        """numpy (N, nbones) distance to each bone segment, with side / shoulder rules."""
+        D = np.empty((len(P), len(BN)), dtype=np.float64)
+        chest_z = B["Chest"][0].z
+        for j, n in enumerate(BN):
+            a, b = np.array(B[n][0]), np.array(B[n][1])
+            ab = b - a
+            t = np.clip(((P - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
+            d = np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+            if "Left" in n:
+                d[P[:, 0] < -0.015] = 1e9
+            if "Right" in n:
+                d[P[:, 0] > 0.015] = 1e9
+            if n.endswith("Shoulder"):
+                d[P[:, 2] < chest_z] = 1e9
+            D[:, j] = d
+        return D
+
+    # ------------------------------------------------------------ skin-modifier skeleton
     pts, rad, edges = [], [], []
     def P(co, r, m=1.0):
         r = r if isinstance(r, tuple) else (r, r)
@@ -63,57 +101,139 @@ def build_zombie(cfg):
     bel = P(T((0, -0.02, 1.1)), cfg.get("belly_r", (0.15, 0.13)), tr)
     che = P(T((0, 0.01, 1.3)), (0.16, 0.105), tr)
     upc = P(T((0, 0.025, 1.44)), (0.11, 0.085), tr * cfg.get("upc_r", 1.0))
-    nek = P(T((0, 0.02, 1.53)) + Vector((0, 0, -NECK_DROP * 0.5)), 0.05, cfg.get("neck_r", 1.0))
-    hb = P(HEADP((0, 0, 0)), (0.07 * HS, 0.08 * HS))
-    hm = P(HEADP((0, -0.01, 0.09)), (0.085 * HS, 0.1 * HS))
-    ht = P(HEADP((0, 0.005, 0.17)), (0.06 * HS, 0.07 * HS))
-    jaw = P(HEADP(cfg.get("jaw", (0, -0.07, -0.015))), (0.045 * HS, 0.035 * HS))
-    edges += [(pel, bel), (bel, che), (che, upc), (upc, nek), (nek, hb), (hb, hm), (hm, ht), (hb, jaw)]
+    nek = P(T((0, 0.02, 1.53)) + Vector((0, 0, -NECK_DROP * 0.5)), 0.048, cfg.get("neck_r", 1.0))
+    edges += [(pel, bel), (bel, che), (che, upc), (upc, nek)]
+    # skull: hinge level, cranium, elongated back, crown, brow, cheekbones, jaw angles, chin
+    hs_ = HS
+    cb, jd, br = cfg.get("cranium_back", 0.0), cfg.get("jaw_drop", 0.0), cfg.get("brow", 1.0)
+    # the skull itself is a separate dense mesh (see SKULL below); the skin skeleton only carries the neck into it
+    hb = P(HEADP((0, 0.01, 0.0)), 0.042 * hs_)
+    edges += [(nek, hb)]
+
+    fingertips = []   # (tip position, direction, scale)
+    toetips = []
     for s in (1, -1):
         ar = AR[0] if s > 0 else AR[1]
-        sh = P(ARM(s, (s * 0.17, 0.03, 1.45)), 0.055, max(ar, tr * 0.8))
-        el = P(ARM(s, (s * 0.416, 0.03, 1.224)), 0.036, ar)
-        fa = P(ARM(s, (s * 0.52, 0.02, 1.12)), 0.042, ar * cfg.get("forearm", 1.0))
-        wr = P(ARM(s, (s * 0.628, 0.0, 1.012)), 0.028, ar)
-        ha = P(ARM(s, (s * 0.69, -0.01, 0.95)), (0.045, 0.02), ar)
-        fi = P(ARM(s, (s * 0.77, -0.02, 0.87)), (0.03, 0.012), ar)
+        hsc = cfg.get("hand_s", (1.0, 1.0))[0 if s > 0 else 1]
+        sh = P(ARM(s, (s * 0.17, 0.03, 1.45)), 0.056, max(ar, tr * 0.8))
+        bi = P(ARM(s, (s * 0.29, 0.03, 1.34)), 0.044, ar * cfg.get("bicep", 1.0))
+        el = P(ARM(s, (s * 0.416, 0.03, 1.224)), 0.034, ar)
+        fa = P(ARM(s, (s * 0.49, 0.02, 1.15)), 0.04, ar * cfg.get("forearm", 1.0))
+        wpos = ARM(s, (s * 0.628, 0.0, 1.012))
+        wr = P(wpos, 0.026, ar * 0.9)
+        edges += [(upc, sh), (sh, bi), (bi, el), (el, fa), (fa, wr)]
+        # hand frame
+        fpos = ARM(s, (s * 0.77, -0.02, 0.87))
+        d = (fpos - wpos).normalized()
+        side = (Vector((0, 1, 0)) - d * d.y).normalized()          # finger spread axis (front/back)
+        inward = Vector((-s, 0, 0)) - d * (-s * d.x)
+        inward = (inward - side * inward.dot(side)).normalized()     # curl toward the palm side
+        hS = K * hsc
+        palm = P(wpos + d * 0.045 * hS, 0.025 * hsc)
+        edges += [(wr, palm)]
+        curl = cfg.get("curl", 1.0)
+        for i, (off, L) in enumerate(((-0.025, 0.068), (-0.008, 0.08), (0.009, 0.076), (0.025, 0.06))):
+            L *= cfg.get("finger_len", 1.0) * hS
+            base = wpos + d * 0.085 * hS + side * off * hS
+            cu = curl * rnd.uniform(0.7, 1.3)
+            p1 = base + d * L * 0.42 + inward * L * 0.06 * cu
+            pm = base + d * L * 0.58 + inward * L * 0.11 * cu
+            p2 = base + d * L * 0.74 + inward * L * 0.18 * cu
+            tip = base + d * L * 0.98 + inward * L * 0.38 * cu
+            i0 = P(base, 0.0086 * hsc); ia = P(base.lerp(p1, 0.5), 0.0066 * hsc); i1 = P(p1, 0.0078 * hsc)
+            im = P(pm, 0.006 * hsc); i2 = P(p2, 0.0068 * hsc); i3 = P(tip, 0.0052 * hsc)
+            edges += [(palm, i0), (i0, ia), (ia, i1), (i1, im), (im, i2), (i2, i3)]
+            fingertips.append((tip, (tip - p2).normalized(), hsc))
+        tb = wpos + d * 0.03 * hS - side * 0.024 * hS + inward * 0.012 * hS
+        t1 = tb + (d * 0.55 - side * 0.55 + inward * 0.25).normalized() * 0.034 * hS
+        t2 = t1 + (d * 0.8 - side * 0.25 + inward * 0.3).normalized() * 0.03 * hS
+        j0 = P(tb, 0.0115 * hsc); ja = P(tb.lerp(t1, 0.5), 0.0085 * hsc); j1 = P(t1, 0.0092 * hsc)
+        jb = P(t1.lerp(t2, 0.5), 0.007 * hsc); j2 = P(t2, 0.006 * hsc)
+        edges += [(wr, j0), (j0, ja), (ja, j1), (j1, jb), (jb, j2)]
+        fingertips.append((t2, (t2 - t1).normalized(), hsc))
+        # legs + feet
+        fs = cfg.get("foot_s", 1.0)
         hp = P(T((s * 0.1, 0.0, 0.9)), 0.08, LR)
-        th = P(T((s * 0.105, -0.005, 0.72)), 0.062, LR)
-        kn = P(T((s * 0.11, -0.01, 0.52)), 0.045, LR)
-        ca = P(T((s * 0.115, 0.01, 0.32)), 0.045, LR)
-        an = P(T((s * 0.12, 0.02, 0.1)), 0.035, LR)
-        to = P(T((s * 0.12, -0.15, 0.035)), (0.042, 0.03), LR)
-        edges += [(upc, sh), (sh, el), (el, fa), (fa, wr), (wr, ha), (ha, fi),
-                  (pel, hp), (hp, th), (th, kn), (kn, ca), (ca, an), (an, to)]
+        th = P(T((s * 0.105, -0.005, 0.72)), 0.064, LR)
+        kn = P(T((s * 0.11, -0.012, 0.52)), 0.044, LR)
+        ca = P(T((s * 0.115, 0.015, 0.34)), 0.05, LR * cfg.get("calf", 1.0))
+        apos = T((s * 0.12, 0.02, 0.1))
+        an = P(apos, 0.032, LR * 0.9)
+        edges += [(pel, hp), (hp, th), (th, kn), (kn, ca), (ca, an)]
+        FK = K * fs
+        heel = P(apos + Vector((0, 0.03, -0.055)) * FK, 0.03 * fs)
+        mid = P(apos + Vector((0, -0.05, -0.05)) * FK, (0.034 * fs, 0.026 * fs))
+        ball = P(apos + Vector((0, -0.11, -0.072)) * FK, 0.03 * fs)
+        edges += [(an, heel), (an, mid), (mid, ball)]
+        if cfg.get("toes", True):
+            for i, (ox, L, r, sp) in enumerate(((-0.026, 0.055, 0.0125, -0.05), (-0.011, 0.05, 0.0095, 0.0),
+                                                (0.002, 0.045, 0.009, 0.06), (0.014, 0.04, 0.0085, 0.12), (0.025, 0.034, 0.008, 0.2))):
+                ox *= s   # big toe on the medial side
+                dirt_ = Vector((sp * s, -1, 0)).normalized()
+                base = Vector(pts[ball]) + Vector((ox * FK, -0.018 * FK, -0.012 * FK))
+                tm = base + dirt_ * L * 0.5 * FK + Vector((0, 0, 0.004 * FK))
+                tt = base + dirt_ * L * FK + Vector((0, 0, -0.003 * FK))
+                k0 = P(base, r * fs); kq = P(base.lerp(tm, 0.5), r * 0.8 * fs); k1 = P(tm, r * 0.92 * fs)
+                kr = P(tm.lerp(tt, 0.5), r * 0.78 * fs); k2 = P(tt, r * 0.72 * fs)
+                edges += [(ball, k0), (k0, kq), (kq, k1), (k1, kr), (kr, k2)]
+                toetips.append((tt, dirt_, fs * r / 0.0125))
+        else:
+            toe = P(apos + Vector((0, -0.17, -0.07)) * FK, 0.036 * fs)
+            edges += [(ball, toe)]
+
     sk_me = bpy.data.meshes.new(NAME + "_skel")
     sk_me.from_pydata([tuple(p) for p in pts], edges, [])
     sk = bpy.data.objects.new(NAME + "_skel", sk_me)
     coll.objects.link(sk)
     skm = sk.modifiers.new("Skin", 'SKIN')
-    skm.branch_smoothing = 0.7
+    skm.branch_smoothing = 0.5
     for i, r in enumerate(rad):
         sk_me.skin_vertices[0].data[i].radius = r
     sk_me.skin_vertices[0].data[pel].use_root = True
     sub = sk.modifiers.new("Sub", 'SUBSURF')
-    sub.levels = sub.render_levels = cfg.get("subd", 2)
-    if cfg.get("decimate"):
-        dec = sk.modifiers.new("Dec", 'DECIMATE')
-        dec.ratio = cfg["decimate"]
+    sub.levels = sub.render_levels = cfg.get("subd", 3)
     dg = bpy.context.evaluated_depsgraph_get()
-    body_me = bpy.data.meshes.new_from_object(sk.evaluated_get(dg))
+    mid_me = bpy.data.meshes.new_from_object(sk.evaluated_get(dg))
     bpy.data.objects.remove(sk, do_unlink=True)
     bpy.data.meshes.remove(sk_me)
 
     bm = bmesh.new()
-    bm.from_mesh(body_me)
-    bpy.data.meshes.remove(body_me)
-    L_KIND = bm.verts.layers.int.new("kind")
-    L_GM = bm.verts.layers.float.new("gm")      # growth / fungus mask
-    L_DK = bm.verts.layers.float.new("dk")      # dark cavity mask (sockets, mouth, nose)
-    L_GL = bm.verts.layers.float.new("gl")      # glow mask
-    L_COL = bm.verts.layers.float_color.new("BL_Col")
-    L_MAT = bm.verts.layers.float_color.new("BL_Mat")
-    L_EMI = bm.verts.layers.float_color.new("BL_Emit")
+    bm.from_mesh(mid_me)
+    bpy.data.meshes.remove(mid_me)
+    L = _layers(bm)
+    # ---- SKULL: dense icosphere projected onto a soft union of ellipsoids (cranium, maxilla, mandible, chin,
+    #      brow ridge, cheekbones, jaw angles, occipital); per-type proportions come from cfg
+    def Rr(r):
+        return Vector((r[0] * HW * hk, r[1] * hk, r[2] * hk))
+    ELL = [(HEADP((0, 0.012 + cb * 0.5, 0.095)), Rr((0.074, 0.09 + cb * 0.6, 0.084))),
+           (HEADP((0, 0.05 + cb, 0.085)), Rr((0.06, 0.05, 0.06))),
+           (HEADP((0, -0.036, 0.046)), Rr((0.056, 0.05, 0.058))),
+           (HEADP((0, -0.028, -0.018 - jd * 0.6)), Rr((0.05, 0.052, 0.034))),
+           (HEADP((0, -0.062, -0.04 - jd)), Rr((0.026, 0.02, 0.021))),
+           (HEADP((0, -0.063, 0.098)), Rr((0.064 * br ** 0.3, 0.02, 0.014 * br))),
+           (HEADP((0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))), (HEADP((-0.046, -0.044, 0.05)), Rr((0.021, 0.026, 0.014))),
+           (HEADP((0.047, -0.004, -0.024 - jd * 0.4)), Rr((0.014, 0.022, 0.026))),
+           (HEADP((-0.047, -0.004, -0.024 - jd * 0.4)), Rr((0.014, 0.022, 0.026)))]
+    Hc = HEADP((0, -0.005, 0.05))
+    kk = 1.0 / (0.005 * hk)
+    def skull_t(d):
+        acc = []
+        for c, R in ELL:
+            o = Hc - c
+            o = Vector((o.x / R.x, o.y / R.y, o.z / R.z)); dd = Vector((d.x / R.x, d.y / R.y, d.z / R.z))
+            a = dd.dot(dd); b = 2 * o.dot(dd); c2 = o.dot(o) - 1
+            disc = b * b - 4 * a * c2
+            if disc < 0:
+                continue
+            t = (-b + math.sqrt(disc)) / (2 * a)
+            if t > 0:
+                acc.append(t)
+        m = max(acc)
+        return m + math.log(sum(math.exp(kk * (t - m)) for t in acc)) / kk
+    res = bmesh.ops.create_icosphere(bm, subdivisions=cfg.get("skull_sub", 5), radius=1.0)
+    for v in res["verts"]:
+        d = v.co.normalized()
+        v.co = Hc + d * skull_t(d)
     bm.verts.ensure_lookup_table()
     bm.normal_update()
     base_verts = list(bm.verts)
@@ -123,294 +243,672 @@ def build_zombie(cfg):
     kd.balance()
     normals0 = [v.normal.copy() for v in base_verts]
 
-    snap_pos = None   # frozen copies after sculpting (BMVert refs are not safe once new geometry is added)
-    def snap(p):
-        co, i, d = kd.find(Vector(p))
-        if snap_pos is not None:
-            return snap_pos[i][0].copy(), snap_pos[i][1].copy()
-        return base_verts[i].co.copy(), normals0[i].copy()
-
-    def push(p, r, amt, mask=None, mval=1.0, do_snap=True, dirv=None):
-        c = snap(p)[0] if do_snap else Vector(p)
+    def push(p, r, amt, mask=None, mval=1.0):
+        co, i0, _ = kd.find(Vector(p))
+        c = base_verts[i0].co.copy()
         for co, i, d in kd.find_range(c, r):
             f = (1 - (d / r) ** 2) ** 2
-            n = dirv if dirv is not None else normals0[i]
-            base_verts[i].co += n * amt * f
+            base_verts[i].co += normals0[i] * amt * f
             if mask is not None:
-                base_verts[i][mask] = max(base_verts[i][mask], f * mval)
+                base_verts[i][L[mask]] = max(base_verts[i][L[mask]], f * mval)
         return c
 
-    # ------------------------------------------------------------ face
-    hk = HS * K
-    FACE = [  # (head-local point, radius, amount, mask)
-        ((0.032, -0.077, 0.065), 0.03, -0.02, L_DK), ((-0.032, -0.077, 0.065), 0.03, -0.02, L_DK),   # sockets
-        ((0.03, -0.088, 0.094), 0.03, 0.009, None), ((-0.03, -0.088, 0.094), 0.03, 0.009, None),     # brow
-        ((0.056, -0.058, 0.04), 0.026, 0.01, None), ((-0.056, -0.058, 0.04), 0.026, 0.01, None),     # cheekbones
-        ((0.047, -0.055, 0.006), 0.028, -0.012, None), ((-0.047, -0.055, 0.006), 0.028, -0.012, None),  # hollow cheeks
-        ((0.0, -0.1, 0.045), 0.018, -0.013, L_DK),                                                     # rotted nose
-        ((0.0, -0.095, 0.004), 0.024, -0.022, L_DK),                                                   # mouth
-    ]
+    def wound_val(p):
+        return sstep(cfg.get("wound_t", 0.35), cfg.get("wound_t", 0.35) + 0.12,
+                     noise.noise(p * cfg.get("wound_f", 3.2) + seedv * 4))
+
+    # ------------------------------------------------------------ skull + face sculpt (head-local coordinates)
     face_c = {}
-    for k_, (p, r, a, m) in enumerate(FACE):
-        face_c[k_] = push(HEADP(p), r * hk, a * hk, m, 1.0)
-    # body anatomy: spine bumps, collarbones, rib ridges
-    for i in range(8):
-        push(T((0, 0.11, 1.12 + i * 0.045)), 0.03 * K, 0.008 * K)
+    FACE = [
+        ("sockL", (0.031, -0.066, 0.07), 0.03, -0.026, "dk"), ("sockR", (-0.031, -0.066, 0.07), 0.03, -0.026, "dk"),
+        ("browL", (0.031, -0.074, 0.098), 0.026, 0.009 * br, None), ("browR", (-0.031, -0.074, 0.098), 0.026, 0.009 * br, None),
+        ("templeL", (0.064, -0.028, 0.098), 0.034, -0.016, None), ("templeR", (-0.064, -0.028, 0.098), 0.034, -0.016, None),
+        ("cheekL", (0.05, -0.052, 0.05), 0.02, 0.009, None), ("cheekR", (-0.05, -0.052, 0.05), 0.02, 0.009, None),
+        ("hollowL", (0.045, -0.05, 0.014), 0.026, -0.015, None), ("hollowR", (-0.045, -0.05, 0.014), 0.026, -0.015, None),
+        ("hingeL", (0.056, -0.004, -0.008), 0.02, 0.007, None), ("hingeR", (-0.056, -0.004, -0.008), 0.02, 0.007, None),
+        ("nose", (0.0, -0.082, 0.045), 0.017, -0.022, "dk"), ("bridge", (0.0, -0.08, 0.072), 0.012, 0.005, None),
+        ("mouth", (0.0, -0.08, 0.0 - jd * 0.5), 0.028 + jd * 0.3, -0.024, "dk"),
+        ("lipU", (0.0, -0.08, 0.02), 0.022, -0.009, "gum"), ("lipD", (0.0, -0.076, -0.022 - jd * 0.7), 0.02, -0.008, "gum"),
+        ("earholeL", (0.07, 0.004, 0.055), 0.014, -0.008, "dk"), ("earholeR", (-0.07, 0.004, 0.055), 0.014, -0.008, "dk"),
+    ]
+    for key, p, r, a, m in FACE:
+        face_c[key] = push(HEADP(p), r * hk, a * hk, m, 1.0)
+    for key in ("mouth", "lipU", "lipD"):
+        push(face_c[key], 0.03 * hk, 0.0, "gum", 0.7)
+    # anatomy: pecs, delts, biceps, forearms, glutes, knees, calves, collarbones, spine, scapulae
+    MS = cfg.get("muscle", 1.0)
+    anat = []
     for s in (1, -1):
-        push(T((s * 0.08, -0.07, 1.45)), 0.035 * K, 0.008 * K)
+        ar = AR[0] if s > 0 else AR[1]
+        anat += [(T((s * 0.07, -0.085, 1.34)), 0.075, 0.014), (ARM(s, (s * 0.19, 0.02, 1.43)), 0.06, 0.012 * ar),
+                 (ARM(s, (s * 0.3, -0.01, 1.33)), 0.045, 0.009 * ar), (ARM(s, (s * 0.47, -0.005, 1.17)), 0.04, 0.008 * ar),
+                 (T((s * 0.08, 0.1, 0.88)), 0.08, 0.018), (T((s * 0.11, -0.052, 0.52)), 0.03, 0.012),
+                 (T((s * 0.115, 0.05, 0.36)), 0.06, 0.014), (T((s * 0.08, -0.068, 1.455)), 0.035, 0.01),
+                 (T((s * 0.08, 0.09, 1.36)), 0.06, 0.01), (T((s * 0.07, -0.09, 1.12)), 0.04, 0.006)]
+    for i in range(9):
+        anat.append((T((0, 0.105, 1.1 + i * 0.042)), 0.026, 0.008))
+    for p, r, a in anat + [(T(p), r, a) for p, r, a in cfg.get("muscles", [])]:
+        push(p, r * K, a * K * MS)
+    # rib cage: ridges on the flanks, stronger where the skin is torn open
     for v in base_verts:
         x, y, z = v.co / K
-        if 1.2 < z < 1.4 and abs(x) > 0.06 * W and y < 0.03:
-            v.co += v.normal * 0.007 * K * cfg.get("ribs", 1.0) * max(0.0, math.sin((z - 1.2) * 110))
-    # blended growths: (point, radius, amount, lumpiness)
+        if 1.18 < z < 1.42 and abs(x) > 0.05 * W and y < 0.05:
+            w = wound_val(v.co / K)
+            v.co += v.normal * K * cfg.get("ribs", 1.0) * (0.004 + 0.009 * w) * max(0.0, math.sin((z - 1.18) * 105))
+    # blended growths
     nodule_pts = []
     for (p, r, a, lumps) in cfg.get("growths", []):
-        c = push(T(p), r * K, a * K, L_GM, 1.0)
+        c = push(T(p), r * K, a * K, "gm", 1.0)
         for j in range(lumps):
-            off = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))).normalized() * r * K * 0.55
-            cc = push(c + off, r * K * random.uniform(0.3, 0.5), a * K * random.uniform(0.3, 0.6), L_GM, 1.0)
-            if random.random() < 0.6:
+            off = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized() * r * K * 0.55
+            cc = push(c + off, r * K * rnd.uniform(0.3, 0.5), a * K * rnd.uniform(0.3, 0.6), "gm", 1.0)
+            if rnd.random() < 0.7:
                 nodule_pts.append(cc)
-    for (p, r, a) in cfg.get("muscles", []):
-        push(T(p), r * K, a * K)
     bm.normal_update()
-    snap_pos = [(v.co.copy(), v.normal.copy()) for v in base_verts]
 
-    # ------------------------------------------------------------ nearest bone per vertex (for cloth regions + weights)
-    bones = {n: (Vector(h), Vector(t)) for n, (h, t, _) in B.items()}
-    def seg_d(p, a, b):
-        ab = b - a
-        tt = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
-        return (p - (a + ab * tt)).length
-    def nearest_bone(p):
-        best, bn = 1e9, None
-        for n, (a, b) in bones.items():
-            if ("Left" in n and p.x < -0.02) or ("Right" in n and p.x > 0.02):
+    # vertex labels (nearest bone) for cloth regions
+    Pn = np.array([tuple(v.co) for v in bm.verts])
+    lab = np.argmin(bone_dist_matrix(Pn), axis=1)
+    for i, v in enumerate(bm.verts):
+        v.index = i
+    label_of = lambda v: BN[lab[v.index]]
+    foot_bounds = []
+    for side_ in ("Left", "Right"):
+        fv = [v.co.copy() for v in bm.verts if label_of(v) in (side_ + "Foot", side_ + "Toes") and v.co.z < 0.12 * K]
+        if fv:
+            xs = [p.x for p in fv]; ys = [p.y for p in fv]; zs = [p.z for p in fv]
+            foot_bounds.append((min(xs), max(xs), min(ys), max(ys), min(zs)))
+
+    # ------------------------------------------------------------ torn cloth / boot shells
+    def shell(cl):
+        faces = []
+        for f in bm.faces:
+            if any(v[L["kind"]] != KIND_SKIN for v in f.verts):
                 continue
-            d = seg_d(p, a, b)
-            if d < best:
-                best, bn = d, n
-        return bn
-
-    # ------------------------------------------------------------ torn cloth shells
-    def shell(pred, kind, thick, hole_t, hole_f, seed):
-        faces = [f for f in bm.faces if all(v[L_KIND] == KIND_SKIN for v in f.verts) and pred(f)]
+            bn = label_of(f.verts[0])
+            if not any(bn.endswith(b) for b in cl["bones"]):
+                continue
+            c = f.calc_center_median()
+            z = c.z / K
+            hem = cl["hem"] + cl.get("hem_jag", 0.05) * noise.noise(c / K * 9.0) + cl.get("hem_tilt", 0.0) * (c.x / K)
+            if hem < z < cl["top"] + 0.025 * noise.noise(c / K * 7.0):
+                faces.append(f)
         if not faces:
             return
         res = bmesh.ops.duplicate(bm, geom=faces)
         nf = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
         nv = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
         bm.normal_update()
+        th = cl.get("thick", 0.01)
         for v in nv:
-            v.co += v.normal * thick * K * (1 + 0.2 * noise.noise(v.co * 20))
-            v[L_KIND] = kind
-            v[L_GM] = 0.0; v[L_DK] = 0.0
+            v.co += v.normal * th * K * (1 + 0.25 * noise.noise(v.co * 25))
+            v[L["kind"]] = cl["kind"]
+            for n in LAYERS_F:
+                v[L[n]] = 0.0
         kill = []
+        sd = cl.get("seed", 1.0)
         for f in nf:
             c = f.calc_center_median() / K
-            n = noise.noise(c * hole_f + Vector((seed, seed * 2, seed * 3)))
-            if n > hole_t:
+            if noise.noise(c * cl.get("hole_f", 6.0) + Vector((sd, sd * 2, sd * 3))) > cl["hole_t"]:
+                kill.append(f)
+            elif "cut_y" in cl and c.y < cl["cut_y"]:
                 kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context='FACES')
-        loose = [v for v in nv if v.is_valid and not v.link_faces]   # only the shell's own verts
-        bmesh.ops.delete(bm, geom=loose, context='VERTS')
+        bmesh.ops.delete(bm, geom=[v for v in nv if v.is_valid and not v.link_faces], context='VERTS')
     for cl in cfg.get("cloth", []):
-        def pred(f, cl=cl):
-            c = f.calc_center_median()
-            bn = nearest_bone(c)
-            if bn is None or not any(bn.endswith(b) for b in cl["bones"]):
-                return False
-            z = c.z / K
-            hem = cl["hem"] + cl.get("hem_jag", 0.06) * noise.noise(c / K * 9.0) + (cl.get("hem_tilt", 0.0) * (c.x / K))
-            return hem < z < cl["top"] + 0.03 * noise.noise(c / K * 7.0)
-        shell(pred, cl["kind"], cl.get("thick", 0.012), cl["hole_t"], cl.get("hole_f", 6.0), cl.get("seed", 1.0))
-
-    # ------------------------------------------------------------ extra geometry
-    def tag(verts, kind, gl=0.0):
-        for v in verts:
-            v[L_KIND] = kind
-            v[L_GL] = gl
-    def sphere(c, r, kind, squash=(1, 1, 1), sub=2, gl=0.0):
-        res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
-        for v in res["verts"]:
-            d = v.co.copy()
-            v.co = Vector((d.x * squash[0], d.y * squash[1], d.z * squash[2])) + Vector(c)
-        tag(res["verts"], kind, gl)
-        return res["verts"]
-    def cone(base, dirv, ln, r0, kind, seg=6):
-        dirv = Vector(dirv).normalized()
-        m = Matrix.Translation(Vector(base) + dirv * ln / 2) @ dirv.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r0, radius2=r0 * 0.12, depth=ln, matrix=m)
-        tag(res["verts"], kind)
-        return res["verts"]
-    # eyes: glowing pinpoints deep in the sockets
-    for k_ in (0, 1):
-        c = face_c[k_]
-        n = snap(c)[1]
-        sphere(c - n * 0.006 * hk, 0.0065 * hk, KIND_GLOW, sub=2, gl=1.0)
-    # broken teeth around the mouth
-    mc = face_c[9]
-    mn = snap(mc)[1]
-    for k_ in range(6):
-        x = (-0.025 + k_ * 0.01) * hk
-        if random.random() < 0.2:
-            continue
-        cone(mc + Vector((x, 0, 0.014 * hk)) + mn * 0.004, (0, -0.15, -1), (0.012 + random.uniform(0, 0.008)) * hk, 0.0045 * hk, KIND_BONE, seg=4)
-        cone(mc + Vector((x, 0, -0.012 * hk)) + mn * 0.004, (0, -0.15, 1), (0.01 + random.uniform(0, 0.007)) * hk, 0.004 * hk, KIND_BONE, seg=4)
-    # claws
-    for s in (1, -1):
-        big = (AR[0] if s > 0 else AR[1]) * cfg.get("claw", 1.0)
-        tip = ARM(s, (s * 0.77, -0.02, 0.87))
-        d = (ARM(s, (s * 0.77, -0.02, 0.87)) - ARM(s, (s * 0.628, 0.0, 1.012))).normalized()
-        for k_, off in enumerate((-0.022, 0.0, 0.022)):
-            dv = (d + Vector((0, off * 4, -0.2))).normalized()
-            cone(tip + Vector((0, off * big * K, 0)) - d * 0.02 * K, dv, (0.1 if k_ == 1 else 0.08) * big * K, 0.011 * big * K, KIND_BONE)
-    # bone spurs / exposed bone spikes
-    for (p, dv, ln, r0) in cfg.get("spurs", []):
-        c = snap(T(p))[0]
-        cone(c - Vector(dv).normalized() * 0.01 * K, dv, ln * K, r0 * K, KIND_BONE)
-    # glowing nodules sitting in the growths
-    for c in nodule_pts:
-        n = snap(c)[1]
-        sphere(c - n * 0.002 * K, random.uniform(0.006, 0.011) * K * cfg.get("nodule", 1.0), KIND_GLOW, sub=1, gl=1.0)
-    # plates: (point, (w, h, t), kind, spin_deg) oriented to the surface normal
-    for (p, size, kind, spin) in cfg.get("plates", []):
-        c, n = snap(T(p))
-        w, h, t = (size[0] * K, size[1] * K, size[2] * K)
-        q = n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(math.radians(spin), 4, 'Z')
-        if kind == KIND_METAL:
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            vs = res["verts"]
-            for v in vs:
-                v.co = (Matrix.Translation(c + n * (t / 2 - 0.018 * K)) @ q) @ Vector((v.co.x * w, v.co.y * h, v.co.z * t))
-            tag(vs, KIND_METAL)
-            rb = bmesh.ops.bevel(bm, geom=list({e for v in vs for e in v.link_edges}), offset=min(w, h, t) * 0.18, segments=1,
-                                 affect='EDGES', clamp_overlap=True)
-            tag(rb["verts"], KIND_METAL)
-            for cx in (-0.4, 0.4):          # rivets
-                for cy in (-0.4, 0.4):
-                    rv = sphere((Matrix.Translation(c + n * (t - 0.004 * K)) @ q) @ Vector((cx * w, cy * h, 0)), 0.008 * K, KIND_METAL, sub=1)
-        else:
-            vs = sphere((0, 0, 0), 1.0, kind, sub=2)
-            for v in vs:
-                d = v.co.copy()
-                lump = 1 + 0.15 * noise.noise(d * 3 + c * 7)
-                v.co = (Matrix.Translation(c + n * (t * 0.3)) @ q) @ Vector((d.x * w / 2 * lump, d.y * h / 2 * lump, d.z * t / 2))
-    # rebar / spikes stuck in the body
-    for (p, dv, ln, r0) in cfg.get("rebar", []):
-        c = snap(T(p))[0]
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r0 * K, radius2=r0 * K, depth=ln * K,
-                                    matrix=Matrix.Translation(c + Vector(dv).normalized() * (ln * K * 0.35)) @ Vector(dv).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4())
-        tag(res["verts"], KIND_METAL)
+        shell(cl)
     bm.normal_update()
 
-    # ------------------------------------------------------------ colour / mask / emission per vertex
-    C = cfg["colors"]
-    seed = Vector((cfg.get("seed", 1) * 1.7, 3.1, 5.3))
-    wt = cfg.get("wound_t", 0.35)
-    for v in bm.verts:
-        p = v.co / K
-        k = v[L_KIND]
-        metal, smooth, emi = 0.0, 0.3, Vector((0, 0, 0))
-        if k in (KIND_SKIN,):
-            col = lerp(C["skin_a"], C["skin_b"], sstep(-0.35, 0.55, noise.noise(p * 5 + seed)))
-            col = lerp(col, C["bruise"], 0.7 * sstep(0.25, 0.7, noise.noise(p * 2.3 + seed * 2)))
-            vein = 1 - sstep(0.0, 0.03, abs(noise.noise(p * 8.5 + seed * 3)))
-            col = lerp(col, C.get("vein", (0.05, 0.04, 0.06)), 0.55 * vein)
-            col = lerp(col, C.get("dirt", (0.07, 0.055, 0.04)), 0.75 * sstep(0.55, 0.05, p.z))
-            n = noise.noise(p * cfg.get("wound_f", 3.2) + seed * 4)
-            wm = sstep(wt, wt + 0.12, n) * (0 if p.z < 0.15 else 1)
-            rim = sstep(wt - 0.1, wt, n) - wm
-            col = lerp(col, (0.06, 0.03, 0.025), 0.7 * rim)
-            raw = lerp((0.09, 0.015, 0.015), C["flesh"], sstep(-0.5, 0.3, noise.noise(p * 14 + seed)))
-            raw = lerp(raw, (0.42, 0.33, 0.22), 0.5 * sstep(0.45, 0.65, noise.noise(p * 26)))   # pale fat / tendon streaks
-            col = lerp(col, raw, wm)
-            smooth = 0.32 + 0.45 * wm
-            gm = v[L_GM]
-            if gm > 0.05:
-                fung = lerp(C["flesh"], C["fungus"], sstep(-0.3, 0.5, noise.noise(p * 14 + seed)))
-                col = lerp(col, fung, sstep(0.05, 0.6, gm))
-                smooth = max(smooth, 0.55 * gm)
-                spot = sstep(0.55, 0.75, noise.noise(p * 30 + seed)) * sstep(0.4, 0.9, gm)
-                emi = Vector(C["glow"]) * spot * 0.6
-            col = lerp(col, (0.02, 0.008, 0.008), sstep(0.15, 0.8, v[L_DK]))
-        elif k in (KIND_CLOTH, KIND_CLOTH2):
-            base = C["cloth"] if k == KIND_CLOTH else C["cloth2"]
-            col = lerp(base, Vector(base) * 0.55, sstep(-0.3, 0.6, noise.noise(p * 6 + seed)))
-            col = lerp(col, (0.12, 0.03, 0.025), 0.6 * sstep(0.45, 0.7, noise.noise(p * 3.5 + seed * 5)))  # blood
-            col = lerp(col, C.get("dirt", (0.07, 0.055, 0.04)), 0.6 * sstep(0.7, 0.1, p.z))
-            smooth = 0.12
-        elif k == KIND_BONE:
-            col = lerp(C.get("bone", (0.5, 0.44, 0.3)), (0.25, 0.18, 0.1), sstep(-0.2, 0.6, noise.noise(p * 25)))
-            smooth = 0.45
-        elif k == KIND_GLOW:
-            col = Vector(C["glow"]) * 0.8
-            emi = Vector(C["glow"])
-            smooth = 0.7
-        elif k == KIND_METAL:
-            rust = sstep(-0.3, 0.5, noise.noise(p * 9 + seed))
-            col = lerp(C.get("metal", (0.3, 0.3, 0.32)), C.get("rust", (0.25, 0.1, 0.04)), rust)
-            metal = 0.85 * (1 - rust * 0.8)
-            smooth = 0.5 - 0.35 * rust
-        elif k == KIND_CHITIN:
-            col = lerp(Vector(C["fungus"]) * 0.55, Vector(C.get("bone", (0.5, 0.44, 0.3))) * 0.7, sstep(-0.4, 0.6, noise.noise(p * 7 + seed)))
-            col = lerp(col, Vector(col) * 0.3, sstep(0.25, 0.6, abs(noise.noise(p * 16))))   # dark cracks
-            smooth = 0.5
-        v[L_COL] = (col.x, col.y, col.z, 1.0)
-        v[L_MAT] = (metal, smooth, 0.0, 1.0)
-        v[L_EMI] = (min(emi.x, 1), min(emi.y, 1), min(emi.z, 1), 1.0)
+    # ------------------------------------------------------------ hard-surface extras (game resolution)
+    ex = bmesh.new()
+    LE = _layers(ex)
+    bvh = BVHTree.FromBMesh(bm)
 
-    M_BAKE = mat("M_" + NAME, (0.5, 0.5, 0.5), 0.0, 0.6)
-    body = finish(NAME, bm, [M_BAKE], coll, smooth_angle=70, weighted=False, uv_scale=1.0)
+    def snap(p):
+        loc, nrm, idx, dist = bvh.find_nearest(Vector(p))
+        return loc.copy(), nrm.copy()
+
+    def tagv(verts, kind, **masks):
+        for v in verts:
+            v[LE["kind"]] = kind
+            for k_, val in masks.items():
+                v[LE[k_]] = val
+
+    def sphere(c, r, kind, squash=(1, 1, 1), sub=1, frame=None, **m):
+        res = bmesh.ops.create_icosphere(ex, subdivisions=sub, radius=1.0)
+        F = frame or Matrix.Identity(3)
+        for v in res["verts"]:
+            d = v.co.copy()
+            v.co = F @ Vector((d.x * r * squash[0], d.y * r * squash[1], d.z * r * squash[2])) + Vector(c)
+        tagv(res["verts"], kind, **m)
+        return res["verts"]
+
+    def cone(base, dirv, ln, r0, kind, seg=6, r1=0.12):
+        dirv = Vector(dirv).normalized()
+        mm = Matrix.Translation(Vector(base) + dirv * ln / 2) @ dirv.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        res = bmesh.ops.create_cone(ex, cap_ends=True, segments=seg, radius1=r0, radius2=r0 * r1, depth=ln, matrix=mm)
+        tagv(res["verts"], kind)
+        return res["verts"]
+
+    def cyl(a, b, r, kind, seg=8):
+        a, b = Vector(a), Vector(b)
+        return cone((a + b) / 2 - (b - a) / 2, b - a, (b - a).length, r, kind, seg=seg, r1=1.0)
+
+    def frame_from(n, spin=0.0):
+        t1 = n.cross(Vector((0, 0, 1)))
+        if t1.length < 1e-3:
+            t1 = n.cross(Vector((1, 0, 0)))
+        t1.normalize()
+        t2 = n.cross(t1).normalized()
+        R = Matrix.Rotation(math.radians(spin), 3, n)
+        return R @ t1, R @ t2
+
+    # eyes: small glowing pinpoints deep in the sockets
+    for key in ("sockL", "sockR"):
+        c, n = snap(face_c[key])
+        sphere(c - n * 0.005 * hk, 0.0065 * hk, KIND_GLOW, sub=2)
+    # teeth: two irregular rows along an arc, lips pulled back
+    mc, mn = snap(face_c["mouth"])
+    for row, zoff, dirz in ((0, 0.013 + jd * 0.1, -1), (1, -0.011 - jd * 0.8, 1)):
+        for i in range(9):
+            if rnd.random() < cfg.get("missing_teeth", 0.2):
+                continue
+            ang = -0.95 + i * (1.9 / 8)
+            x = math.sin(ang) * 0.027 * hk * HW
+            y = (1 - math.cos(ang)) * 0.022 * hk
+            base = mc + mn * 0.006 * hk + Vector((x, y, zoff * hk))
+            ln = rnd.uniform(0.009, 0.018) * hk * (1.25 if abs(i - 4) == 3 else 1.0)
+            cone(base, (rnd.uniform(-0.1, 0.1), -0.12, dirz), ln, rnd.uniform(0.0035, 0.005) * hk, KIND_TOOTH, seg=5, r1=0.35)
+    # ears (torn / missing per cfg)
+    for key, s in (("earholeL", 1), ("earholeR", -1)):
+        torn = cfg.get("ears", (0.3, 0.3))[0 if s > 0 else 1]
+        if torn >= 1.0:
+            continue
+        c, n = snap(face_c[key])
+        up = Vector((0, 0, 1))
+        t1 = (up - n * up.dot(n)).normalized()
+        t2 = n.cross(t1)
+        Fm = Matrix((t2, t1, n)).transposed()
+        vs = sphere(c + n * 0.006 * hk + t1 * 0.008 * hk, 1.0, KIND_SKIN, squash=(0.016 * hk, 0.028 * hk, 0.005 * hk), sub=2, frame=Fm)
+        kill = [v for v in vs if (v.co - c).dot(t1) > 0.0 and noise.noise(v.co * 90 + seedv) > 0.6 - torn]
+        bmesh.ops.delete(ex, geom=kill, context='VERTS')
+    # nails / claws
+    for tip, dv, sc in fingertips:
+        ln = cfg.get("claw_len", 0.02) * K * sc * (rnd.uniform(0.35, 0.6) if rnd.random() < 0.3 else rnd.uniform(0.85, 1.15))
+        cone(tip - dv * 0.004 * K * sc, dv, ln, 0.0058 * K * sc, KIND_NAIL, seg=5, r1=0.15)
+    for tip, dv, sc in toetips:
+        cone(tip + Vector((0, 0.004, 0.003)) * K, (0, -1, -0.2), 0.008 * K * sc, 0.007 * K * sc, KIND_NAIL, seg=5, r1=0.5)
+    # bone spurs
+    for (p, dv, ln, r0) in cfg.get("spurs", []):
+        c, n = snap(T(p))
+        cone(c - Vector(dv).normalized() * 0.012 * K, dv, ln * K, r0 * K, KIND_BONE)
+    # glowing nodules in the growths
+    for c in nodule_pts:
+        cc, n = snap(c)
+        sphere(cc - n * 0.002 * K, rnd.uniform(0.006, 0.011) * K * cfg.get("nodule", 1.0), KIND_GLOW, sub=1)
+
+    # conformed, bent, layered plates (scrap metal or chitin) with dents, rivets and rust edges
+    def plate(p, w, h, thick, spin, kind, nu=7, nv=5, gap=0.004, dent=0.005, rivets=True):
+        c, n = snap(T(p))
+        t1, t2 = frame_from(n, spin)
+        w, h, thick, gap, dent = w * K, h * K, thick * K, gap * K, dent * K
+        top, bot = [], []
+        for j in range(nv):
+            rt, rb = [], []
+            for i in range(nu):
+                u = (i / (nu - 1) - 0.5) * w
+                v_ = (j / (nv - 1) - 0.5) * h
+                if kind == KIND_CHITIN:   # rounded scale outline
+                    rr = math.hypot(i / (nu - 1) - 0.5, j / (nv - 1) - 0.5) * 2
+                    u *= 1 - 0.18 * rr; v_ *= 1 - 0.18 * rr
+                q = c + t1 * u + t2 * v_ + n * 0.05 * K
+                loc, nrm, _, _ = bvh.find_nearest(q)
+                dn = dent * (0.5 + 0.5 * noise.noise(Vector((u, v_, 0)) * 40 / K + c * 3))
+                bulge = (thick * 0.8 if kind == KIND_CHITIN else 0.0) * (1 - (2 * i / (nu - 1) - 1) ** 2) * (1 - (2 * j / (nv - 1) - 1) ** 2)
+                vt = ex.verts.new(loc + nrm * (gap + thick + bulge - dn))
+                vb = ex.verts.new(loc + nrm * (gap - dn * 0.5))
+                e = min(i, nu - 1 - i, j, nv - 1 - j) / max(1, (min(nu, nv) - 1) / 2)
+                for vv in (vt, vb):
+                    vv[LE["kind"]] = kind
+                    vv[LE["edge"]] = e
+                rt.append(vt); rb.append(vb)
+            top.append(rt); bot.append(rb)
+        fs_ = []
+        for j in range(nv - 1):
+            for i in range(nu - 1):
+                fs_.append(ex.faces.new((top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i])))
+                fs_.append(ex.faces.new((bot[j][i], bot[j + 1][i], bot[j + 1][i + 1], bot[j][i + 1])))
+        ring = [(0, i) for i in range(nu)] + [(j, nu - 1) for j in range(1, nv)] + \
+               [(nv - 1, i) for i in range(nu - 2, -1, -1)] + [(j, 0) for j in range(nv - 2, 0, -1)]
+        for k_ in range(len(ring)):
+            a, b = ring[k_], ring[(k_ + 1) % len(ring)]
+            fs_.append(ex.faces.new((top[a[0]][a[1]], bot[a[0]][a[1]], bot[b[0]][b[1]], top[b[0]][b[1]])))
+        bmesh.ops.recalc_face_normals(ex, faces=fs_)
+        if rivets and kind == KIND_METAL:
+            for (j, i) in ((0, 0), (0, nu - 1), (nv - 1, 0), (nv - 1, nu - 1), (0, nu // 2), (nv - 1, nu // 2)):
+                jj = 1 if j == 0 else nv - 2
+                ii = 1 if i == 0 else (nu - 2 if i == nu - 1 else i)
+                pt = top[jj][ii].co
+                nn = (top[jj][ii].co - bot[jj][ii].co).normalized()
+                sphere(pt, 0.007 * K, KIND_METAL, squash=(1, 1, 0.55), sub=1,
+                       frame=Matrix((*frame_from(nn), nn)).transposed())
+        return c, n
+    for pl in cfg.get("plates", []):
+        plate(*pl)
+
+    # straps around a bone (leather), optional buckle
+    def strap(bone, t, width, thick, kind=KIND_LEATHER, seg=20, buckle=True):
+        a, b = B[bone][0], B[bone][1]
+        ax = (b - a).normalized()
+        c = a + (b - a) * t
+        t1, t2 = frame_from(ax)
+        rings = []
+        for k_ in range(seg):
+            ang = math.tau * k_ / seg
+            dv = t1 * math.cos(ang) + t2 * math.sin(ang)
+            hit = bvh.ray_cast(c, dv)
+            loc = hit[0] if hit[0] is not None else c + dv * 0.1 * K
+            row = []
+            for off, rr in ((-width / 2, 0.003), (width / 2, 0.003), (width / 2, 0.003 + thick), (-width / 2, 0.003 + thick)):
+                vv = ex.verts.new(loc + dv * rr * K + ax * off * K)
+                vv[LE["kind"]] = kind
+                row.append(vv)
+            rings.append(row)
+        for k_ in range(seg):
+            r0, r1 = rings[k_], rings[(k_ + 1) % seg]
+            for q in range(4):
+                ex.faces.new((r0[q], r1[q], r1[(q + 1) % 4], r0[(q + 1) % 4]))
+        if buckle:
+            dv = t1 * math.cos(0.6) + t2 * math.sin(0.6)
+            loc = rings[3][2].co
+            res = bmesh.ops.create_cube(ex, size=1.0)
+            Fm = Matrix((*frame_from(dv), dv)).transposed()
+            for v in res["verts"]:
+                v.co = Fm @ Vector((v.co.x * width * 1.3 * K, v.co.y * width * 1.1 * K, v.co.z * 0.008 * K)) + loc
+            tagv(res["verts"], KIND_METAL)
+    for st_ in cfg.get("straps", []):
+        strap(*st_)
+
+    # chains: alternating torus links along a draped path over the body
+    def chain(p0, p1, link=0.042, wire=0.0055, sag=0.0):
+        a, _ = snap(T(p0)); b, _ = snap(T(p1))
+        path = []
+        nseg = 16
+        for k_ in range(nseg + 1):
+            q = a.lerp(b, k_ / nseg)
+            loc, nrm = snap(q)
+            path.append(loc + nrm * 0.022 * K - Vector((0, 0, sag * K * math.sin(math.pi * k_ / nseg))))
+        # resample by arc length
+        lens = [0.0]
+        for k_ in range(1, len(path)):
+            lens.append(lens[-1] + (path[k_] - path[k_ - 1]).length)
+        step = link * K * 0.78
+        s_ = 0.0
+        idx = 0
+        while s_ < lens[-1]:
+            while idx < len(lens) - 2 and lens[idx + 1] < s_:
+                idx += 1
+            f = (s_ - lens[idx]) / max(lens[idx + 1] - lens[idx], 1e-6)
+            c = path[idx].lerp(path[idx + 1], f)
+            tdir = (path[idx + 1] - path[idx]).normalized()
+            u = tdir.cross(Vector((0, 0, 1))).normalized() if abs(tdir.z) < 0.95 else tdir.cross(Vector((1, 0, 0))).normalized()
+            if int(s_ / step) % 2:
+                u = tdir.cross(u).normalized()
+            wv = tdir.cross(u)
+            Ra, Rb = link * K / 2, link * K * 0.32
+            ringv = []
+            for ia in range(10):
+                al = math.tau * ia / 10
+                rp = c + tdir * math.cos(al) * Ra + u * math.sin(al) * Rb
+                rd = (tdir * math.cos(al) + u * math.sin(al)).normalized()
+                ringv.append([ex.verts.new(rp + (rd * math.cos(be) + wv * math.sin(be)) * wire * K)
+                              for be in (0, math.pi / 2, math.pi, 1.5 * math.pi)])
+            for ia in range(10):
+                r0, r1 = ringv[ia], ringv[(ia + 1) % 10]
+                for q in range(4):
+                    ex.faces.new((r0[q], r1[q], r1[(q + 1) % 4], r0[(q + 1) % 4]))
+            tagv([v for r in ringv for v in r], KIND_METAL, edge=0.0)
+            s_ += step
+    for ch in cfg.get("chains", []):
+        chain(*ch)
+
+    # rebar: bent ribbed bars driven into the body
+    for (p, d1, l1, d2, l2, r) in cfg.get("rebar", []):
+        c, n = snap(T(p))
+        d1 = Vector(d1).normalized(); d2 = Vector(d2).normalized()
+        a = c - d1 * 0.06 * K
+        b = a + d1 * l1 * K
+        e = b + d2 * l2 * K
+        vs = cyl(a, b, r * K, KIND_METAL) + cyl(b, e, r * K, KIND_METAL)
+        sphere(b, r * K * 1.05, KIND_METAL, sub=1)
+        for seg_a, seg_b in ((a, b), (b, e)):
+            ln = (seg_b - seg_a).length
+            for k_ in range(int(ln / (0.035 * K))):
+                q = seg_a + (seg_b - seg_a) * ((k_ + 0.5) / max(1, int(ln / (0.035 * K))))
+                dd = (seg_b - seg_a).normalized()
+                cyl(q - dd * r * K * 0.4, q + dd * r * K * 0.4, r * K * 1.3, KIND_METAL, seg=8)
+
+    # boot soles (thick, cracked rubber) under labelled foot verts
+    if cfg.get("boots"):
+        for (x0, x1, y0, y1, z0) in foot_bounds:
+            zs = [z0]
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            w_, l_ = x1 - x0 + 0.012 * K, y1 - y0 + 0.012 * K
+            res = bmesh.ops.create_cube(ex, size=1.0)
+            for v in res["verts"]:
+                v.co = Vector((v.co.x * w_ + cx, v.co.y * l_ + cy, v.co.z * 0.03 * K + min(zs) + 0.004 * K))
+            tagv(res["verts"], KIND_RUBBER)
+            rb = bmesh.ops.bevel(ex, geom=list({e for v in res["verts"] for e in v.link_edges}), offset=0.008 * K, segments=2,
+                                 affect='EDGES', clamp_overlap=True)
+            tagv(rb["verts"], KIND_RUBBER)
+            for k_ in range(0):   # tread lugs (off: read as a separate slab)
+                yy = cy - l_ / 2 + l_ * (k_ + 0.5) / 5
+                r2 = bmesh.ops.create_cube(ex, size=1.0)
+                for v in r2["verts"]:
+                    v.co = Vector((v.co.x * w_ * 0.85 + cx, v.co.y * 0.018 * K + yy, v.co.z * 0.012 * K + min(zs) - 0.03 * K))
+                tagv(r2["verts"], KIND_RUBBER)
+    ex.normal_update()
+
+    # ------------------------------------------------------------ colour / material per vertex
+    C = cfg["colors"]
+    def colorize(bmx, Lx, detail):
+        cl_ = bmx.verts.layers.float_color
+        LC = cl_.get("BL_Col") or cl_.new("BL_Col")
+        LM = cl_.get("BL_Mat") or cl_.new("BL_Mat")
+        LEm = cl_.get("BL_Emit") or cl_.new("BL_Emit")
+        for v in bmx.verts:
+            p = v.co / K
+            k = v[Lx["kind"]]
+            metal, smooth, emi = 0.0, 0.3, Vector((0, 0, 0))
+            if k == KIND_SKIN:
+                col = lerp(C["skin_a"], C["skin_b"], sstep(-0.35, 0.55, noise.noise(p * 5 + seedv)))
+                col = lerp(col, C["bruise"], 0.75 * sstep(0.2, 0.7, noise.noise(p * 2.3 + seedv * 2)))
+                col = lerp(col, C.get("bruise2", (0.2, 0.17, 0.06)), 0.4 * sstep(0.3, 0.8, noise.noise(p * 3.1 + seedv * 7)))
+                vein = 1 - sstep(0.0, 0.025, abs(noise.noise(p * 9 + seedv * 3)))
+                vein2 = 1 - sstep(0.0, 0.02, abs(noise.noise(p * 21 + seedv * 6)))
+                col = lerp(col, C.get("vein", (0.06, 0.04, 0.08)), 0.6 * vein + 0.3 * vein2)
+                col = lerp(col, C.get("dirt", (0.06, 0.05, 0.035)), 0.5 * sstep(0.3, 0.02, p.z))
+                n = noise.noise(p * cfg.get("wound_f", 3.2) + seedv * 4)
+                wt = cfg.get("wound_t", 0.35)
+                wm = sstep(wt, wt + 0.12, n) * (0 if p.z < 0.12 else 1)
+                rim = sstep(wt - 0.1, wt, n) - wm
+                col = lerp(col, (0.07, 0.025, 0.02), 0.75 * rim)
+                raw = lerp((0.08, 0.012, 0.012), C["flesh"], sstep(-0.5, 0.3, noise.noise(p * 14 + seedv)))
+                raw = lerp(raw, (0.45, 0.36, 0.25), 0.55 * sstep(0.45, 0.65, noise.noise(p * 26)))   # tendon / bone streaks
+                col = lerp(col, raw, wm)
+                smooth = 0.3 + 0.5 * wm
+                gm = v[Lx["gm"]]
+                if gm > 0.05:
+                    fung = lerp(C["flesh"], C["fungus"], sstep(-0.3, 0.5, noise.noise(p * 14 + seedv)))
+                    fung = lerp(fung, Vector(fung) * 0.35, sstep(0.3, 0.6, abs(noise.noise(p * 40))))
+                    col = lerp(col, fung, sstep(0.05, 0.55, gm))
+                    smooth = max(smooth, 0.6 * gm)
+                    spot = sstep(0.55, 0.75, noise.noise(p * 30 + seedv)) * sstep(0.4, 0.9, gm)
+                    emi = Vector(C["glow"]) * spot * 0.7
+                col = lerp(col, (0.3, 0.07, 0.07), 0.8 * sstep(0.1, 0.6, v[Lx["gum"]]))
+                col = lerp(col, (0.015, 0.006, 0.006), sstep(0.15, 0.75, v[Lx["dk"]]))
+            elif k in (KIND_CLOTH, KIND_CLOTH2, KIND_LEATHER):
+                base = {KIND_CLOTH: C["cloth"], KIND_CLOTH2: C.get("cloth2", C["cloth"]), KIND_LEATHER: C.get("leather", (0.09, 0.06, 0.04))}[k]
+                col = lerp(base, Vector(base) * 0.5, sstep(-0.3, 0.6, noise.noise(p * 6 + seedv)))
+                if detail:
+                    weave = 0.9 + 0.1 * noise.noise(p * 400)
+                    col = Vector(col) * weave
+                col = lerp(col, (0.12, 0.02, 0.02), 0.65 * sstep(0.45, 0.7, noise.noise(p * 3.5 + seedv * 5)))
+                col = lerp(col, C.get("dirt", (0.06, 0.05, 0.035)), 0.45 * sstep(0.6, 0.05, p.z))
+                smooth = 0.1 if k != KIND_LEATHER else 0.35
+            elif k in (KIND_BONE, KIND_TOOTH, KIND_NAIL):
+                b0 = {KIND_BONE: C.get("bone", (0.5, 0.44, 0.3)), KIND_TOOTH: (0.5, 0.42, 0.24), KIND_NAIL: (0.3, 0.26, 0.17)}[k]
+                col = lerp(b0, (0.12, 0.08, 0.04), sstep(-0.2, 0.7, noise.noise(p * 60)))
+                smooth = 0.5
+            elif k == KIND_GLOW:
+                col = Vector(C["glow"]) * 0.8
+                emi = Vector(C["glow"])
+                smooth = 0.7
+            elif k == KIND_METAL:
+                rust = max(sstep(-0.3, 0.5, noise.noise(p * 9 + seedv)), 1 - sstep(0.0, 0.45, v[Lx["edge"]]))
+                col = lerp(C.get("metal", (0.3, 0.31, 0.33)), C.get("rust", (0.26, 0.1, 0.04)), rust)
+                col = lerp(col, (0.03, 0.025, 0.02), 0.5 * sstep(0.5, 0.8, noise.noise(p * 30)))   # grime spots
+                metal = 0.9 * (1 - rust * 0.85)
+                smooth = 0.55 - 0.4 * rust
+            elif k == KIND_CHITIN:
+                col = lerp(Vector(C["fungus"]) * 0.5, Vector(C.get("bone", (0.5, 0.44, 0.3))) * 0.6, sstep(-0.4, 0.6, noise.noise(p * 7 + seedv)))
+                col = lerp(col, Vector(col) * 0.25, sstep(0.25, 0.6, abs(noise.noise(p * 16))))
+                col = lerp(col, (0.05, 0.03, 0.025), 0.6 * (1 - sstep(0.0, 0.5, v[Lx["edge"]])))
+                smooth = 0.55
+            elif k == KIND_RUBBER:
+                col = lerp((0.035, 0.033, 0.03), (0.07, 0.06, 0.05), sstep(-0.3, 0.6, noise.noise(p * 12)))
+                smooth = 0.2
+            else:
+                col = Vector((0.5, 0.0, 0.5))
+            # blood drips running down from wounds (skin + cloth)
+            if detail and k in (KIND_SKIN, KIND_CLOTH, KIND_CLOTH2):
+                drip = 0.0
+                for j in range(1, 5):
+                    q = p + Vector((0, 0, 0.03 * j))
+                    wq = sstep(cfg.get("wound_t", 0.35), cfg.get("wound_t", 0.35) + 0.12, noise.noise(q * cfg.get("wound_f", 3.2) + seedv * 4))
+                    stripe = 1 - sstep(0.0, 0.3, abs(noise.noise(Vector((q.x * 70, q.y * 70, 0.5)))))
+                    drip = max(drip, wq * stripe * (1 - j / 5))
+                col = lerp(col, (0.11, 0.008, 0.008), 0.85 * drip)
+            v[LC] = (col.x, col.y, col.z, 1.0)
+            v[LM] = (metal, smooth, 0.0, 1.0)
+            v[LEm] = (min(emi.x, 1), min(emi.y, 1), min(emi.z, 1), 1.0)
+
+    # ------------------------------------------------------------ MID -> HIGH (fine displacement) and LOW (decimated)
+    def mesh_from(bmx, name):
+        me = bpy.data.meshes.new(name)
+        bmx.to_mesh(me)
+        return me
+    ex_me = mesh_from(ex, NAME + "_extras")
+    mid_me = mesh_from(bm, NAME + "_mid")
+    # HIGH: displace skin / cloth along normals with wrinkle, pore and vein detail
+    hb_ = bm.copy()
+    Lh = _layers(hb_)
+    if cfg.get("high_cuts", 2):
+        bmesh.ops.subdivide_edges(hb_, edges=hb_.edges[:], cuts=cfg.get("high_cuts", 2), use_grid_fill=True)
+    hb_.normal_update()
+    for v in hb_.verts:
+        k = v[Lh["kind"]]
+        p = v.co / K
+        if k == KIND_SKIN:
+            wr_ = (1 - abs(noise.noise(p * 38 + seedv))) ** 5
+            pores = noise.noise(p * 260)
+            vein = 1 - sstep(0.0, 0.025, abs(noise.noise(p * 9 + seedv * 3)))
+            wv = wound_val(p) * (0 if p.z < 0.12 else 1)
+            d = 0.0011 * wr_ + 0.00035 * pores + 0.0009 * vein - 0.0035 * wv \
+                + 0.0012 * wv * max(0.0, math.sin(p.z * 420)) + 0.0025 * v[Lh["gm"]] * noise.noise(p * 70)
+            v.co += v.normal * d * K
+        elif k in (KIND_CLOTH, KIND_CLOTH2, KIND_LEATHER):
+            fold = noise.noise(Vector((p.x * 30, p.y * 30, p.z * 9)) + seedv)
+            v.co += v.normal * (0.0018 * fold + 0.0003 * noise.noise(p * 500)) * K
+    colorize(hb_, Lh, True)
+    ex_c = ex.copy(); Lc = _layers(ex_c); colorize(ex_c, Lc, True)
+    hi_me = bpy.data.meshes.new(NAME + "_HIGH")
+    ex_c.to_mesh(ex_me)
+    hb_.from_mesh(ex_me)
+    hb_.to_mesh(hi_me)
+    hb_.free(); ex_c.free()
+    high = bpy.data.objects.new(NAME + "_HIGH", hi_me)
+    coll.objects.link(high)
+    for p in hi_me.polygons:
+        p.use_smooth = True
+    # LOW: quadric decimation of the organic mid to budget, then add the extras
+    lo_tmp = bpy.data.objects.new(NAME + "_lotmp", mid_me)
+    coll.objects.link(lo_tmp)
+    ext_tris = sum(len(f.verts) - 2 for f in ex.faces)
+    org_tris = sum(len(f.verts) - 2 for f in bm.faces)
+    target = cfg.get("budget", 17000) - ext_tris
+    dec = lo_tmp.modifiers.new("Dec", 'DECIMATE')
+    dec.ratio = max(0.02, min(1.0, target / org_tris))
+    dec.use_collapse_triangulate = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo_me = bpy.data.meshes.new_from_object(lo_tmp.evaluated_get(dg))
+    bpy.data.objects.remove(lo_tmp, do_unlink=True)
+    lb = bmesh.new()
+    lb.from_mesh(lo_me)
+    bpy.data.meshes.remove(lo_me)
+    lb.from_mesh(ex_me)
+    bm.free(); ex.free()
+    body = finish(NAME, lb, [mat("M_" + NAME, (0.5, 0.5, 0.5), 0.0, 0.6)], coll, smooth_angle=75, weighted=False)
     for p in body.data.polygons:
         p.material_index = 0
+    for n_ in list(body.data.attributes.keys()):
+        if n_ in ("BL_Col", "BL_Mat", "BL_Emit"):
+            body.data.attributes.remove(body.data.attributes[n_])
+    hi_tris = sum(len(p.vertices) - 2 for p in hi_me.polygons)
 
-    # ------------------------------------------------------------ armature (upright)
+    # ------------------------------------------------------------ UV + bakes (HIGH -> LOW)
+    vl = bpy.context.view_layer
+    for o in vl.objects:
+        o.select_set(False)
+    body.select_set(True); vl.objects.active = body
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0.003)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    TEX = ART + "/Characters/Textures"
+    os.makedirs(TEX, exist_ok=True)
+    RES = cfg.get("tex", 2048)
+    scene = bpy.context.scene
+    prev_engine = scene.render.engine
+    scene.render.engine = 'CYCLES'
+    try:
+        scene.cycles.device = 'CPU'
+    except Exception:
+        pass
+    if scene.world:
+        scene.world.light_settings.distance = 0.12 * K
+    lowmat = bpy.data.materials.get("BL_BakeLow") or bpy.data.materials.new("BL_BakeLow")
+    lowmat.use_nodes = True
+    lnt = lowmat.node_tree; lnt.nodes.clear()
+    ltex = lnt.nodes.new("ShaderNodeTexImage")
+    lnt.nodes.new("ShaderNodeOutputMaterial")
+    body.data.materials.clear(); body.data.materials.append(lowmat)
+    himat = bpy.data.materials.get("BL_BakeHigh") or bpy.data.materials.new("BL_BakeHigh")
+    himat.use_nodes = True
+    hnt = himat.node_tree; hnt.nodes.clear()
+    hat = hnt.nodes.new("ShaderNodeAttribute"); hat.attribute_type = 'GEOMETRY'
+    hem_ = hnt.nodes.new("ShaderNodeEmission")
+    hout = hnt.nodes.new("ShaderNodeOutputMaterial")
+    hnt.links.new(hat.outputs["Color"], hem_.inputs["Color"]); hnt.links.new(hem_.outputs[0], hout.inputs[0])
+    high.data.materials.clear(); high.data.materials.append(himat)
+    for o in vl.objects:
+        o.select_set(False)
+    high.select_set(True); body.select_set(True); vl.objects.active = body
+    cage, maxd = 0.012 * K, 0.035 * K
+    imgs = {}
+    def bake(key, btype, data, attr=None, samples=1):
+        img = bpy.data.images.get(NAME + "_" + key)
+        if img is not None:
+            bpy.data.images.remove(img)
+        img = bpy.data.images.new(NAME + "_" + key, RES, RES, alpha=False, is_data=data)
+        img.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
+        ltex.image = img
+        lnt.nodes.active = ltex
+        if attr:
+            hat.attribute_name = attr
+        scene.cycles.samples = samples
+        kw = dict(type=btype, use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=maxd, margin=8, use_clear=True)
+        if btype == 'NORMAL':
+            kw["normal_space"] = 'TANGENT'
+        bpy.ops.object.bake(**kw)
+        imgs[key] = img
+        return img
+    bake("Col", 'EMIT', False, "BL_Col")
+    bake("Mat", 'EMIT', True, "BL_Mat")
+    bake("Emit", 'EMIT', False, "BL_Emit")
+    bake("Normal", 'NORMAL', True)
+    bake("AO", 'AO', True, samples=cfg.get("ao_samples", 24))
+    scene.render.engine = prev_engine
+
+    def px(img):
+        a = np.empty(RES * RES * 4, dtype=np.float32)
+        img.pixels.foreach_get(a)
+        return a.reshape(RES * RES, 4)
+    col, mt, ao = px(imgs["Col"]), px(imgs["Mat"]), px(imgs["AO"])
+    aov = ao[:, 0:1]
+    col[:, :3] *= (0.55 + 0.45 * aov)              # dirt / occlusion in the crevices
+    imgs["Col"].pixels.foreach_set(col.ravel())
+    mask = np.zeros_like(mt)
+    mask[:, 0] = mt[:, 0]; mask[:, 1] = ao[:, 0]; mask[:, 2] = 0.0; mask[:, 3] = mt[:, 1]
+    mi = bpy.data.images.get(NAME + "_MaskMap")
+    if mi is not None:
+        bpy.data.images.remove(mi)
+    mi = bpy.data.images.new(NAME + "_MaskMap", RES, RES, alpha=True, is_data=True)
+    mi.colorspace_settings.name = 'Non-Color'; mi.alpha_mode = 'CHANNEL_PACKED'
+    mi.pixels.foreach_set(mask.ravel())
+    tn = NAME[3:]
+    paths = {}
+    for key, img in (("BaseColor", imgs["Col"]), ("MaskMap", mi), ("Emission", imgs["Emit"]), ("Normal", imgs["Normal"])):
+        pth = TEX + "/T_" + tn + "_" + key + ".png"
+        img.filepath_raw = pth; img.file_format = 'PNG'; img.save()
+        paths[key] = pth
+    bpy.data.objects.remove(high, do_unlink=True)
+    bpy.data.meshes.remove(hi_me)
+    bpy.data.meshes.remove(ex_me)
+    bpy.data.meshes.remove(mid_me)
+
+    # final material
+    fm = bpy.data.materials.get("M_" + NAME) or bpy.data.materials.new("M_" + NAME)
+    fm.use_nodes = True
+    nt = fm.node_tree; nt.nodes.clear()
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    tb = nt.nodes.new("ShaderNodeTexImage"); tb.image = imgs["Col"]
+    te = nt.nodes.new("ShaderNodeTexImage"); te.image = imgs["Emit"]
+    tm = nt.nodes.new("ShaderNodeTexImage"); tm.image = mi
+    tnm = nt.nodes.new("ShaderNodeTexImage"); tnm.image = imgs["Normal"]
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(tb.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tm.outputs["Color"], sep.inputs[0])
+    nt.links.new(sep.outputs[0], bsdf.inputs["Metallic"])
+    nt.links.new(tm.outputs["Alpha"], inv.inputs[1])
+    nt.links.new(inv.outputs[0], bsdf.inputs["Roughness"])
+    nt.links.new(te.outputs["Color"], bsdf.inputs["Emission Color"])
+    nt.links.new(tnm.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs[0], bsdf.inputs["Normal"])
+    bsdf.inputs["Emission Strength"].default_value = cfg.get("emit_strength", 5.0)
+    body.data.materials.clear(); body.data.materials.append(fm)
+
+    # ------------------------------------------------------------ armature + weights (numpy) on LOW
     arm_data = bpy.data.armatures.new(NAME + "_Rig")
     rig = bpy.data.objects.new(NAME + "_Rig", arm_data)
     coll.objects.link(rig)
-    vl = bpy.context.view_layer
     for o in vl.objects:
         o.select_set(False)
     rig.select_set(True); vl.objects.active = rig
     bpy.ops.object.mode_set(mode='EDIT')
     eb = {}
     for n, (h, t, p) in B.items():
-        b = arm_data.edit_bones.new(n)
-        b.head, b.tail, b.roll = h, t, 0.0
-        eb[n] = b
+        b = arm_data.edit_bones.new(n); b.head, b.tail, b.roll = h, t, 0.0; eb[n] = b
     for n, (h, t, p) in B.items():
         if p:
             eb[n].parent = eb[p]
             eb[n].use_connect = (B[p][1] - h).length < 1e-4
     bpy.ops.object.mode_set(mode='OBJECT')
-
-    # weights: 3 nearest bones, smooth inverse-distance falloff
-    groups = {n: body.vertex_groups.new(name=n) for n in B}
-    for v in body.data.vertices:
-        p = v.co
-        cand = []
-        for n, (a, b) in bones.items():
-            if ("Left" in n and p.x < -0.015) or ("Right" in n and p.x > 0.015):
-                continue
-            if n.endswith("Shoulder") and p.z < B["Chest"][0].z:
-                continue
-            cand.append((seg_d(p, a, b), n))
-        cand.sort()
-        top = cand[:3]
-        ws = [1.0 / max(d, 0.008 * K) ** 3 for d, _ in top]
-        tot = sum(ws)
-        for (d, n), w in zip(top, ws):
-            if w / tot > 0.02:
-                groups[n].add([v.index], w / tot, 'REPLACE')
-    mod = body.modifiers.new("Armature", 'ARMATURE')
-    mod.object = rig
+    groups = {n: body.vertex_groups.new(name=n) for n in BN}
+    Pl = np.array([tuple(v.co) for v in body.data.vertices])
+    D = bone_dist_matrix(Pl)
+    # everything inside the skull region (face, jaw, teeth, eyes, ears) is rigid to the Head bone
+    hc = np.array(Hc)
+    inskull = (np.linalg.norm(Pl - hc, axis=1) < 0.13 * hk) & (Pl[:, 2] > hc[2] - 0.085 * hk)
+    D[inskull, BN.index("Head")] = 0.0
+    order = np.argsort(D, axis=1)[:, :3]
+    for vi in range(len(Pl)):
+        ds = D[vi, order[vi]]
+        ws = 1.0 / np.maximum(ds, 0.008 * K) ** 3
+        ws /= ws.sum()
+        for j, w in zip(order[vi], ws):
+            if w > 0.02:
+                groups[BN[j]].add([vi], float(w), 'REPLACE')
+    mod = body.modifiers.new("Armature", 'ARMATURE'); mod.object = rig
     body.parent = rig
 
     def set_pose(pose):
         for pb in rig.pose.bones:
-            pb.rotation_mode = 'QUATERNION'
-            pb.rotation_quaternion = (1, 0, 0, 0)
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
         for n, (x, y, z) in pose.items():
             pb = rig.pose.bones[n]
             rest = pb.bone.matrix_local.to_3x3()
@@ -419,7 +917,6 @@ def build_zombie(cfg):
             pb.rotation_quaternion = (rest.inverted() @ W3 @ rest).to_quaternion()
         bpy.context.view_layer.update()
 
-    # ------------------------------------------------------------ hunch: bake the pose into mesh + rest pose
     set_pose(cfg["hunch"])
     dg = bpy.context.evaluated_depsgraph_get()
     ev = body.evaluated_get(dg)
@@ -435,7 +932,6 @@ def build_zombie(cfg):
     bpy.ops.object.mode_set(mode='POSE')
     bpy.ops.pose.armature_apply(selected=False)
     bpy.ops.object.mode_set(mode='OBJECT')
-    # feet back on the ground
     zmin = min(v.co.z for v in body.data.vertices)
     body.data.transform(Matrix.Translation((0, 0, -zmin)))
     bpy.ops.object.mode_set(mode='EDIT')
@@ -444,94 +940,28 @@ def build_zombie(cfg):
     bpy.ops.object.mode_set(mode='OBJECT')
     set_pose({})
 
-    # ------------------------------------------------------------ UV + bake textures
-    for o in vl.objects:
-        o.select_set(False)
-    body.select_set(True); vl.objects.active = body
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004)
-    bpy.ops.object.mode_set(mode='OBJECT')
-    TEX = ART + "/Characters/Textures"
-    os.makedirs(TEX, exist_ok=True)
-    res_px = cfg.get("tex", 1024)
-    scene = bpy.context.scene
-    prev_engine = scene.render.engine
-    scene.render.engine = 'CYCLES'
-    scene.cycles.samples = 1
-    scene.render.bake.margin = 8
-    body.modifiers["Armature"].show_render = False
-    baked = {}
-    for attr, data in (("BL_Col", False), ("BL_Mat", True), ("BL_Emit", False)):
-        img = bpy.data.images.get(NAME + "_" + attr) or bpy.data.images.new(NAME + "_" + attr, res_px, res_px, alpha=False, is_data=data)
-        img.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
-        bm_mat = bpy.data.materials.get("BL_BakeTmp") or bpy.data.materials.new("BL_BakeTmp")
-        bm_mat.use_nodes = True
-        nt = bm_mat.node_tree
-        nt.nodes.clear()
-        at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = attr; at.attribute_type = 'GEOMETRY'
-        em_ = nt.nodes.new("ShaderNodeEmission")
-        out = nt.nodes.new("ShaderNodeOutputMaterial")
-        nt.links.new(at.outputs["Color"], em_.inputs["Color"])
-        nt.links.new(em_.outputs[0], out.inputs[0])
-        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img
-        nt.nodes.active = tex
-        body.data.materials.clear(); body.data.materials.append(bm_mat)
-        bpy.ops.object.bake(type='EMIT', margin=8, use_clear=True)
-        baked[attr] = img
-    body.modifiers["Armature"].show_render = True
-    scene.render.engine = prev_engine
-    import numpy as np
-    def save(img, path):
-        img.filepath_raw = path; img.file_format = 'PNG'; img.save()
-    p_base = TEX + "/T_" + NAME[3:] + "_BaseColor.png"
-    p_emit = TEX + "/T_" + NAME[3:] + "_Emission.png"
-    p_mask = TEX + "/T_" + NAME[3:] + "_MaskMap.png"
-    save(baked["BL_Col"], p_base)
-    save(baked["BL_Emit"], p_emit)
-    a = np.array(baked["BL_Mat"].pixels[:], dtype=np.float32).reshape(-1, 4)
-    mask = np.zeros_like(a)
-    mask[:, 0] = a[:, 0]          # R metallic
-    mask[:, 1] = 1.0              # G ambient occlusion (none baked)
-    mask[:, 2] = 0.0              # B detail mask
-    mask[:, 3] = a[:, 1]          # A smoothness
-    mi = bpy.data.images.get(NAME + "_MaskMap") or bpy.data.images.new(NAME + "_MaskMap", res_px, res_px, alpha=True, is_data=True)
-    mi.colorspace_settings.name = 'Non-Color'
-    mi.alpha_mode = 'CHANNEL_PACKED'
-    mi.pixels[:] = mask.ravel()
-    save(mi, p_mask)
-    for im in (baked["BL_Col"], baked["BL_Emit"]):
-        im.source = 'FILE'
-    # final material (Principled, textures)
-    fm = bpy.data.materials.get("M_" + NAME) or bpy.data.materials.new("M_" + NAME)
-    fm.use_nodes = True
-    nt = fm.node_tree
-    nt.nodes.clear()
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(bsdf.outputs[0], out.inputs[0])
-    tb = nt.nodes.new("ShaderNodeTexImage"); tb.image = baked["BL_Col"]
-    te = nt.nodes.new("ShaderNodeTexImage"); te.image = baked["BL_Emit"]
-    tm = nt.nodes.new("ShaderNodeTexImage"); tm.image = mi
-    sep = nt.nodes.new("ShaderNodeSeparateColor")
-    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
-    nt.links.new(tb.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(tm.outputs["Color"], sep.inputs[0])
-    nt.links.new(sep.outputs[0], bsdf.inputs["Metallic"])
-    nt.links.new(tm.outputs["Alpha"], inv.inputs[1])
-    nt.links.new(inv.outputs[0], bsdf.inputs["Roughness"])
-    nt.links.new(te.outputs["Color"], bsdf.inputs["Emission Color"])
-    bsdf.inputs["Emission Strength"].default_value = cfg.get("emit_strength", 5.0)
-    body.data.materials.clear(); body.data.materials.append(fm)
-
     # ------------------------------------------------------------ renders
+    out_r = {}
     st = Stage(NAME, coll, [body])
-    st.shoot(LOG_BLENDER + "/" + NAME + ".png", yaw_deg=-28, pitch_deg=6, zoom=0.92)
-    st.turntable(LOG_BLENDER + "/" + NAME + "_turntable.png", views=(-28, 62, 152, 242), pitch=6, zoom=0.95)
-    st.shoot(LOG_BLENDER + "/" + NAME + "_face.png", yaw_deg=-22, pitch_deg=4, res=(960, 720), zoom=0.95,
-             dist=0.9 * K * HS, target=rig.data.bones["Head"].head_local + Vector((0, -0.02, 0.07 * K * HS)))
+    out_r["beauty"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + ".png", yaw_deg=-28, pitch_deg=6, zoom=0.92)
+    out_r["turntable"] = st.turntable(LOG_BLENDER + "/" + NAME + SUF + "_turntable.png", views=(-28, 62, 152, 242), pitch=6, zoom=0.95)
+    hb0 = rig.data.bones["Head"].head_local
+    out_r["face"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_face.png", yaw_deg=-24, pitch_deg=3, res=(960, 720), zoom=0.95,
+                             dist=0.5 * hk, target=hb0 + Vector((0, -0.04 * hk, 0.03 * hk)))
+    hand = rig.data.bones["RightHand"]
+    foot = rig.data.bones["LeftFoot"]
+    hsc = max(cfg.get("hand_s", (1.0, 1.0)))
+    t_hand = st.shoot(LOG_BLENDER + "/" + NAME + "_hand_tmp.png", yaw_deg=-70, pitch_deg=5, res=(960, 720),
+                      dist=0.42 * K * hsc, target=hand.head_local.lerp(hand.tail_local, 0.6))
+    foot2 = rig.data.bones["RightFoot"]
+    fmid = (foot.head_local.lerp(foot.tail_local, 0.6) + foot2.head_local.lerp(foot2.tail_local, 0.6)) / 2
+    t_foot = st.shoot(LOG_BLENDER + "/" + NAME + "_foot_tmp.png", yaw_deg=-25, pitch_deg=20, res=(960, 720),
+                      dist=0.85 * K * cfg.get("foot_s", 1.0), target=fmid + Vector((0, 0, -0.02 * K)))
+    out_r["hands_feet"] = stitch([t_hand, t_foot], LOG_BLENDER + "/" + NAME + SUF + "_handsfeet.png", cols=2)
+    for p_ in (t_hand, t_foot):
+        os.remove(p_)
     set_pose(cfg["attack"])
-    st.shoot(LOG_BLENDER + "/" + NAME + "_posed.png", yaw_deg=-55, pitch_deg=6, zoom=0.95)
+    out_r["posed"] = st.shoot(LOG_BLENDER + "/" + NAME + SUF + "_posed.png", yaw_deg=-55, pitch_deg=6, zoom=0.95)
     set_pose({})
     st.cleanup()
 
@@ -547,6 +977,6 @@ def build_zombie(cfg):
         mesh_smooth_type='OFF', use_mesh_modifiers=False, add_leaf_bones=False,
         primary_bone_axis='Y', secondary_bone_axis='X', armature_nodetype='NULL',
         use_armature_deform_only=True, bake_anim=False, use_tspace=True, path_mode='RELATIVE')
-    return {"mesh": NAME, "tris": tris(body), "bones": len(B), "height_m": round(body.dimensions.z, 3),
-            "fbx": rel(path), "textures": [rel(p_base), rel(p_mask), rel(p_emit)],
-            "renders": [rel(LOG_BLENDER + "/" + NAME + s + ".png") for s in ("", "_turntable", "_face", "_posed")]}
+    return {"mesh": NAME, "tris": tris(body), "high_tris": hi_tris, "extras_tris": ext_tris, "bones": len(B),
+            "height_m": round(body.dimensions.z, 3), "fbx": rel(path),
+            "textures": [rel(p) for p in paths.values()], "renders": {k: rel(v) for k, v in out_r.items()}}
