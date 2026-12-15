@@ -7,7 +7,7 @@ You are **logger** for Battle Life. Repository: https://github.com/guyka2212/bat
 Each run:
 1. Make folder `log/<YYYY-MM-DD_HHMM>/` (local time).
 2. Capture:
-   - Blender: viewport/render images of current work via the Blender MCP (skip with a note if not connected).
+   - Blender: renders of current work via the Blender MCP, or via `python -I tools/blender_bridge.py <script>` (Blender's official MCP extension on port 9876). Skip with a note if Blender is not reachable.
    - Unity: game view screenshots and a short gameplay clip (menu `Battle Life/Log/Capture Screenshots` and `Battle Life/Log/Record Clip`, or `unity command` if available). Skip with a note if the Editor is not reachable.
    - UI: screenshots of every UI screen that exists.
    Keep images as .jpg (≤ 1 MB each) and videos short (≤ 15 s, ≤ 20 MB).
