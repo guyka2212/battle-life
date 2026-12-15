@@ -8,14 +8,16 @@ namespace BattleLife.Weapons
     public static class WeaponFire
     {
         static readonly RaycastHit[] Hits = new RaycastHit[16];
-        static readonly Color TracerColor = new(1f, 0.85f, 0.4f);
+        public static readonly Color TracerColor = new(1f, 0.85f, 0.4f);
+
+        /// (shooter, start, end) for every pellet: the network layer forwards these so others see the tracers.
+        public static event System.Action<GameObject, Vector3, Vector3> Shot;
 
         /// Returns the number of kills this shot made.
         public static int Fire(WeaponInstance w, Ray aim, GameObject shooter, float spreadMultiplier, Vector3 tracerStart, float damageScale = 1f)
         {
             int kills = 0;
             float spread = w.Stats.spreadDegrees * spreadMultiplier;
-            var shooterCombatant = shooter ? shooter.GetComponent<Combatant>() : null;
 
             for (int p = 0; p < w.Stats.pellets; p++)
             {
@@ -34,19 +36,14 @@ namespace BattleLife.Weapons
                     if (health && !health.IsDead)
                     {
                         float dmg = w.Damage * damageScale * (hit.collider.name == "Head" ? 2f : 1f);
-                        float before = health.Current;
-                        health.TakeDamage(dmg, shooter);
-                        float dealt = before - health.Current;
-                        if (shooterCombatant) shooterCombatant.damageDealt += dealt;
-                        if (health.IsDead && dealt > 0f)
-                        {
-                            kills++;
-                            if (shooterCombatant) shooterCombatant.kills++;
-                        }
+                        bool wasAlive = !health.IsDead;
+                        Network.DamageRouter.Apply(health, dmg, shooter);
+                        if (wasAlive && health.IsDead) kills++;   // known immediately on the host; clients see it a moment later
                     }
                     break; // first solid thing stops the bullet
                 }
                 Tracer.Spawn(tracerStart, end, TracerColor);
+                Shot?.Invoke(shooter, tracerStart, end);
             }
             return kills;
         }

@@ -105,10 +105,19 @@ namespace BattleLife.Core
 
         public static GameObject CreatePlayer(Vector3 position, int team = 0, string name = "You")
         {
-            var p = new GameObject("Player") { tag = "Player", layer = 2 };
+            var p = new GameObject("Player");
             p.transform.position = position;
-            var cc = p.AddComponent<CharacterController>();
+            SetupLocalPlayer(p, team, name);
+            return p;
+        }
+
+        /// Turns any GameObject into the controllable local player (also used on a spawned network player).
+        public static void SetupLocalPlayer(GameObject p, int team, string name)
+        {
+            p.tag = "Player"; p.layer = 2;
+            var cc = p.GetOrAdd<CharacterController>();
             cc.radius = 0.35f; cc.stepOffset = 0.4f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
+            cc.height = 2f; cc.center = new Vector3(0, 1f, 0);
 
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Body"; body.layer = 2;
@@ -121,14 +130,39 @@ namespace BattleLife.Core
             p.AddComponent<PlayerMotor>();
             var rig = p.AddComponent<PlayerCameraRig>();
             rig.hideInFirstPerson = new[] { body.GetComponent<Renderer>() };
-            var hp = p.AddComponent<Health>();
+            var hp = p.GetOrAdd<Health>();
             hp.regenPerSecond = 8f;
-            var c = p.AddComponent<Combatant>();
+            var c = p.GetOrAdd<Combatant>();
             c.team = team; c.displayName = name; c.isLocalPlayer = true;
             p.AddComponent<BlinkTeleport>();
             p.AddComponent<WeaponHolder>();
             p.AddComponent<Interactor>();
-            return p;
+        }
+
+        /// What other players look like: a hittable body + head in a team colour.
+        public static void SetupRemotePlayer(GameObject p, Color color)
+        {
+            p.tag = "Player";
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            body.transform.SetParent(p.transform, false);
+            body.transform.localPosition = new Vector3(0, 0.9f, 0);
+            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+            body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color);
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head";
+            head.transform.SetParent(p.transform, false);
+            head.transform.localPosition = new Vector3(0, 1.95f, 0);
+            head.transform.localScale = Vector3.one * 0.38f;
+            head.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color * 0.75f);
+            var visor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visor.name = "Visor";
+            Object.Destroy(visor.GetComponent<Collider>());
+            visor.transform.SetParent(head.transform, false);
+            visor.transform.localPosition = new Vector3(0, 0.05f, 0.42f);
+            visor.transform.localScale = new Vector3(0.7f, 0.25f, 0.2f);
+            visor.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(0.3f, 0.75f, 1f), 3f);
+            p.GetOrAdd<Health>().regenPerSecond = 8f;
         }
     }
 }

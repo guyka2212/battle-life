@@ -25,6 +25,20 @@ namespace BattleLife.Core
 
         float _lastHit;
 
+        /// On network clients health is a copy of the host's value: local damage and regen are ignored.
+        public bool IsReplica { get; set; }
+
+        /// Clients: apply the host's health state.
+        public void ApplyNetworkState(float current, float newMax, bool dead)
+        {
+            max = newMax;
+            float before = Current;
+            Current = current;
+            if (current < before) { _lastHit = Time.time; Damaged?.Invoke(before - current); DamagedBy?.Invoke(before - current, null); }
+            if (dead && !IsDead) { IsDead = true; Died?.Invoke(null); }
+            else if (!dead && IsDead) IsDead = false;
+        }
+
         void Awake() => Current = max;
 
         public void ResetHealth(float newMax)
@@ -34,7 +48,7 @@ namespace BattleLife.Core
 
         public void TakeDamage(float amount, GameObject source)
         {
-            if (IsDead || amount <= 0f || (Invulnerable != null && Invulnerable())) return;
+            if (IsReplica || IsDead || amount <= 0f || (Invulnerable != null && Invulnerable())) return;
             // No friendly fire between team mates.
             if (source && source != gameObject && TryGetComponent<Combatant>(out var me)
                 && source.TryGetComponent<Combatant>(out var them) && me.team == them.team) return;
@@ -48,8 +62,13 @@ namespace BattleLife.Core
 
         void Update()
         {
-            if (!IsDead && regenPerSecond > 0f && Current < max && Time.time - _lastHit > regenDelay)
+            if (!IsReplica && !IsDead && regenPerSecond > 0f && Current < max && Time.time - _lastHit > regenDelay)
                 Current = Mathf.Min(max, Current + regenPerSecond * Time.deltaTime);
         }
+    }
+
+    public static class DeadCheck
+    {
+        public static bool IsDead(GameObject go) => go.TryGetComponent<Health>(out var h) && h.IsDead;
     }
 }

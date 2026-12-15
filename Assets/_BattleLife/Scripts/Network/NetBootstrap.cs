@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using BattleLife.Backend;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+
+namespace BattleLife.Network
+{
+    /// <summary>Creates the NetworkManager at runtime and wraps Unity Sessions (Lobby + Relay).
+    /// Solo = host on your own machine; party = Relay session with a join code your friends type in.</summary>
+    public static class NetBootstrap
+    {
+        public const int MaxPartySize = 4;
+        public static ISession Session { get; private set; }
+        public static string Status { get; private set; } = "";
+        public static string JoinCode => Session?.Code;
+
+        public static NetworkManager Manager => NetworkManager.Singleton ? NetworkManager.Singleton : Create();
+        public static bool IsRunning => NetworkManager.Singleton && NetworkManager.Singleton.IsListening;
+        public static bool IsServer => !NetworkManager.Singleton || !NetworkManager.Singleton.IsListening || NetworkManager.Singleton.IsServer;
+
+        static NetworkManager Create()
+        {
+            var go = new GameObject("NetworkManager");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            var transport = go.AddComponent<UnityTransport>();
+            var nm = go.AddComponent<NetworkManager>();
+            nm.NetworkConfig = new NetworkConfig
+            {
+                NetworkTransport = transport,
+                EnableSceneManagement = true,
+                ConnectionApproval = false,
+                TickRate = 30,
+            };
+            foreach (var prefab in Resources.LoadAll<GameObject>("Net"))
+                nm.AddNetworkPrefab(prefab);
+            return nm;
+        }
+
+        public static GameObject Prefab(string name) => Resources.Load<GameObject>("Net/" + name);
+
+        // ---------------- Solo ----------------
+        public static bool StartSolo()
+        {
+            var nm = Manager;
+            if (nm.IsListening) return true;
+            var t = nm.GetComponent<UnityTransport>();
+            t.SetConnectionData("127.0.0.1", (ushort)UnityEngine.Random.Range(20000, 40000), "127.0.0.1");
+            Status = "solo";
+            return nm.StartHost();
+        }
+
+        // ---------------- Party (Unity Sessions: Lobby + Relay) ----------------
+        public static async Task<bool> HostParty()
+        {
+            try
+            {
+                Status = "creating party...";
+                await BackendService.InitAsync();
+                Manager.GetType(); // make sure NetworkManager exists before the session starts it
+                var options = new SessionOptions
+                {
+                    MaxPlayers = MaxPartySize,
+                    IsPrivate = true,
+                    SessionProperties = new Dictionary<string, SessionProperty>
+                    {
+                        ["mode"] = new SessionProperty(MatchConfig.Mode.ToString()),
+                    },
+                }.WithRelayNetwork();
+                Session = await MultiplayerService.Instance.CreateSessionAsync(options);
+                Status = "party code: " + Session.Code;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Status = "could not create party: " + e.Message;
+                Debug.LogWarning("[Net] " + e);
+                return false;
+            }
+        }
+
+        public static async Task<bool> JoinParty(string code)
+        {
+            try
+            {
+                Status = "joining " + code + "...";
+                await BackendService.InitAsync();
+                Manager.GetType();
+                Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant());
+                if (Session.Properties.TryGetValue("mode", out var m) && Enum.TryParse<GameMode>(m.Value, out var mode))
+                    MatchConfig.Mode = mode;
+                Status = "in party " + Session.Code + " - waiting for host";
+                return true;
+            }
+            catch (Exception e)
+            {
+                Status = "could not join: " + e.Message;
+                Debug.LogWarning("[Net] " + e);
+                return false;
+            }
+        }
+
+        // ---------------- Direct IP (LAN / testing without Unity services) ----------------
+        public static bool DirectHost(ushort port = 7777)
+        {
+            var nm = Manager;
+            nm.GetComponent<UnityTransport>().SetConnectionData("0.0.0.0", port, "0.0.0.0");
+            Status = "hosting on port " + port;
+            return nm.StartHost();
+        }
+
+        public static bool DirectJoin(string ip, ushort port = 7777)
+        {
+            var nm = Manager;
+            nm.GetComponent<UnityTransport>().SetConnectionData(ip, port);
+            Status = "connecting to " + ip + "...";
+            return nm.StartClient();
+        }
+
+        /// Host only: take everyone into the match scene.
+        public static void StartMatch()
+        {
+            var nm = Manager;
+            if (!nm.IsListening) StartSolo();
+            if (!nm.IsServer) return;
+            nm.SceneManager.LoadScene(MatchConfig.SceneFor(MatchConfig.Mode), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        public static async void Leave()
+        {
+            try { if (Session != null) await Session.LeaveAsync(); } catch { /* already gone */ }
+            Session = null;
+            if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
+            Status = "";
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+
+        public static int PartyCount => NetworkManager.Singleton && NetworkManager.Singleton.IsServer
+            ? NetworkManager.Singleton.ConnectedClientsIds.Count
+            : Session?.PlayerCount ?? 1;
+    }
+}

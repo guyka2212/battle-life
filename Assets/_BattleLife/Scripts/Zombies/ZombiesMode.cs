@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using BattleLife.Core;
+using BattleLife.Network;
+using Unity.Netcode;
 using BattleLife.Weapons;
 using UnityEngine;
 
@@ -16,21 +18,89 @@ namespace BattleLife.Zombies
         public int maxAliveAtOnce = 24;
 
         public int Stage { get; private set; }
-        public int Money { get; private set; } = 500;
-        public int Kills { get; private set; }
+        public int Money { get; private set; } = 500;     // this player's money (each player has their own)
+        public int Kills { get; private set; }            // this player's kills
         public int RemainingToSpawn { get; private set; }
         public float NextStageIn { get; private set; }
-        public bool RunOver { get; private set; }
+        public bool RunOver => _localStop || _runOver;
+        /// Zombies still to kill this stage (spawned + waiting), valid on every peer.
+        public int ZombiesLeft => IsHostOrOffline ? ZombieAI.Alive + RemainingToSpawn : NetMatchState.Instance ? NetMatchState.Instance.ZombiesLeft.Value : 0;
 
+        static bool Networked => NetBootstrap.IsRunning;
+        static bool IsHostOrOffline => !Networked || NetworkManager.Singleton.IsServer;
+
+        bool _runOver, _localStop;
         Health _playerHealth;
+        NetMatchState _state;
 
         void Awake() => Instance = this;
 
+        /// Offline solo run.
         public void Begin(GameObject player)
         {
-            _playerHealth = player.GetComponent<Health>();
-            _playerHealth.Died += _ => EndRun();
+            BindLocalPlayer(player);
             StartCoroutine(StageLoop());
+        }
+
+        /// Co-op host: runs the stages for everyone. Clients never call this.
+        public void BeginNetworkHost()
+        {
+            _state = Object.Instantiate(NetBootstrap.Prefab("NetMatchState")).GetComponent<NetMatchState>();
+            _state.NetworkObject.Spawn(true);
+            StartCoroutine(StageLoop());
+        }
+
+        public void BindLocalPlayer(GameObject player)
+        {
+            _playerHealth = player.GetComponent<Health>();
+            if (!Networked) _playerHealth.Died += _ => EndRun();   // co-op: you're only down until the next stage
+        }
+
+        void Update()
+        {
+            if (!Networked) return;
+            if (NetworkManager.Singleton.IsServer)
+            {
+                if (!_state) return;
+                _state.Stage.Value = Stage;
+                _state.ZombiesLeft.Value = ZombieAI.Alive + RemainingToSpawn;
+                if (Mathf.Abs(_state.NextStageIn.Value - NextStageIn) > 0.2f || NextStageIn == 0) _state.NextStageIn.Value = NextStageIn;
+                _state.RunOver.Value = _runOver;
+                // Everyone down = run over
+                if (!_runOver && Stage > 0)
+                {
+                    bool anyAlive = false;
+                    foreach (var p in FindObjectsByType<NetPlayer>())
+                        if (!p.GetComponent<Health>().IsDead) { anyAlive = true; break; }
+                    if (!anyAlive) EndRun();
+                }
+            }
+            else if (NetMatchState.Instance)
+            {
+                var st = NetMatchState.Instance;
+                Stage = st.Stage.Value;
+                NextStageIn = st.NextStageIn.Value;
+                _runOver = st.RunOver.Value;
+            }
+        }
+
+        public void AddLocalReward(int money)
+        {
+            Kills++;
+            Money += money;
+        }
+
+        void ReviveDownedPlayers()
+        {
+            if (!Networked) return;
+            int i = 0;
+            foreach (var p in FindObjectsByType<NetPlayer>())
+            {
+                var h = p.GetComponent<Health>();
+                if (!h.IsDead) continue;
+                h.ResetHealth(h.max);
+                p.RespawnRpc(new Vector3(-3f + 2f * i++, 0.2f, -6f));
+            }
         }
 
         IEnumerator StageLoop()
@@ -38,6 +108,7 @@ namespace BattleLife.Zombies
             while (!RunOver)
             {
                 Stage++;
+                ReviveDownedPlayers();
                 RemainingToSpawn = ZombiesRules.ZombiesInStage(Stage);
                 float hpScale = ZombiesRules.HealthScale(Stage);
                 while (RemainingToSpawn > 0 && !RunOver)
@@ -45,7 +116,16 @@ namespace BattleLife.Zombies
                     if (ZombieAI.Alive < maxAliveAtOnce)
                     {
                         var p = spawnPoints[Random.Range(0, spawnPoints.Count)] + Random.insideUnitSphere.WithY(0) * 2f;
-                        ZombieAI.Create(ZombiesRules.PickType(Stage, Random.value), p, hpScale);
+                        var type = ZombiesRules.PickType(Stage, Random.value);
+                        if (Networked)
+                        {
+                            var go = Object.Instantiate(NetBootstrap.Prefab("NetZombie"), p, Quaternion.identity);
+                            var nz = go.GetComponent<NetZombie>();
+                            nz.Type.Value = (int)type;
+                            nz.HpScale.Value = hpScale;
+                            nz.NetworkObject.Spawn(true);
+                        }
+                        else ZombieAI.Create(type, p, hpScale);
                         RemainingToSpawn--;
                     }
                     yield return new WaitForSeconds(Mathf.Max(0.25f, 1.2f - Stage * 0.05f));
@@ -56,10 +136,12 @@ namespace BattleLife.Zombies
             }
         }
 
+        /// Runs where the zombie's AI runs (offline, or on the co-op host). Pays whoever killed it.
         public void OnZombieKilled(ZombieAI z, GameObject killer)
         {
-            Kills++;
-            Money += z.moneyReward;
+            var np = killer ? killer.GetComponent<NetPlayer>() : null;
+            if (Networked && np && !np.IsOwner) np.ZombieRewardRpc(z.moneyReward);
+            else if (!Networked || np) AddLocalReward(z.moneyReward);
         }
 
         public bool TrySpend(int amount)
@@ -82,8 +164,8 @@ namespace BattleLife.Zombies
         public void EndRun()
         {
             if (RunOver) return;
-            RunOver = true;
-            StopAllCoroutines();
+            if (IsHostOrOffline) { _runOver = true; StopAllCoroutines(); }
+            else _localStop = true;   // a client pressing STOP cashes out alone; the others keep playing
         }
     }
 

@@ -26,7 +26,13 @@ namespace BattleLife.Zombies
         {
             var root = new GameObject($"Zombie_{type}");
             root.transform.position = position;
+            return Build(root, type, hpScale, true);
+        }
 
+        /// Builds the zombie body on any GameObject. withBrain = false gives a visual-only copy (network clients).
+        public static ZombieAI Build(GameObject root, ZombieType type, float hpScale, bool withBrain)
+        {
+            root.name = $"Zombie_{type}";
             float scale = type == ZombieType.Tank ? 1.35f : 1f;
             var color = type switch
             {
@@ -49,22 +55,33 @@ namespace BattleLife.Zombies
             head.transform.localScale = Vector3.one * 0.42f * scale;
             head.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color * 0.8f);
 
+            var hp = root.GetOrAdd<Health>();
+            float baseHp = type switch { ZombieType.Runner => 55f, ZombieType.Tank => 450f, _ => 80f };
+            hp.ResetHealth(baseHp * hpScale);
+            if (!withBrain) return null;
+
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.4f * scale;
             agent.height = 2f * scale;
             agent.angularSpeed = 540f;
             agent.acceleration = 20f;
 
-            var hp = root.AddComponent<Health>();
             var z = root.AddComponent<ZombieAI>();
             z.type = type;
             switch (type)
             {
-                case ZombieType.Walker: agent.speed = 2.6f; hp.ResetHealth(80 * hpScale); z.moneyReward = 60; break;
-                case ZombieType.Runner: agent.speed = 5.8f; hp.ResetHealth(55 * hpScale); z.moneyReward = 90; z.attackDamage = 9; break;
-                case ZombieType.Tank:   agent.speed = 1.9f; hp.ResetHealth(450 * hpScale); z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
+                case ZombieType.Walker: agent.speed = 2.6f; z.moneyReward = 60; break;
+                case ZombieType.Runner: agent.speed = 5.8f; z.moneyReward = 90; z.attackDamage = 9; break;
+                case ZombieType.Tank:   agent.speed = 1.9f; z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
             }
             return z;
+        }
+
+        /// Shared death look (server and clients).
+        public static void PlayDeath(GameObject root)
+        {
+            foreach (var c in root.GetComponentsInChildren<Collider>()) c.enabled = false;
+            root.transform.Rotate(80f, 0, 0);
         }
 
         void Awake()
@@ -113,9 +130,8 @@ namespace BattleLife.Zombies
         {
             _agent.isStopped = true;
             ZombiesMode.Instance?.OnZombieKilled(this, killer);
-            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
-            transform.Rotate(80f, 0, 0);
-            Destroy(gameObject, 2f);
+            PlayDeath(gameObject);
+            Destroy(gameObject, 2f);   // on a network zombie this despawns it for everyone
         }
     }
 }

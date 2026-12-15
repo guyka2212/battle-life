@@ -16,6 +16,68 @@ namespace BattleLife.EditorTools
         const string ScenesDir = "Assets/_BattleLife/Scenes";
         const string ZombiesScene = ScenesDir + "/Zombies_Graybox.unity";
         const string BattleScene = ScenesDir + "/BattleForLife_Graybox.unity";
+        const string MenuScene = ScenesDir + "/MainMenu.unity";
+        const string NetPrefabDir = "Assets/_BattleLife/Resources/Net";
+
+        [MenuItem("Battle Life/Create Network Prefabs")]
+        public static void CreateNetworkPrefabs()
+        {
+            Directory.CreateDirectory(NetPrefabDir);
+            SavePrefab("NetPlayer", go =>
+            {
+                go.AddComponent<Unity.Netcode.NetworkObject>();
+                AddTransform(go, Unity.Netcode.Components.NetworkTransform.AuthorityModes.Owner);
+                go.AddComponent<BattleLife.Network.NetHealth>();
+                go.AddComponent<BattleLife.Network.NetPlayer>();
+            });
+            SavePrefab("NetZombie", go =>
+            {
+                go.AddComponent<Unity.Netcode.NetworkObject>();
+                AddTransform(go, Unity.Netcode.Components.NetworkTransform.AuthorityModes.Server);
+                go.AddComponent<BattleLife.Network.NetHealth>();
+                go.AddComponent<BattleLife.Network.NetZombie>();
+            });
+            SavePrefab("NetMatchState", go =>
+            {
+                go.AddComponent<Unity.Netcode.NetworkObject>();
+                go.AddComponent<BattleLife.Network.NetMatchState>();
+            });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[BattleLife] Network prefabs saved to " + NetPrefabDir);
+        }
+
+        static void AddTransform(GameObject go, Unity.Netcode.Components.NetworkTransform.AuthorityModes authority)
+        {
+            var nt = go.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+            nt.AuthorityMode = authority;
+            nt.SyncRotAngleX = false; nt.SyncRotAngleZ = false;
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.Interpolate = true;
+        }
+
+        static void SavePrefab(string name, Action<GameObject> build)
+        {
+            var go = new GameObject(name);
+            build(go);
+            PrefabUtility.SaveAsPrefabAsset(go, $"{NetPrefabDir}/{name}.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+
+        [MenuItem("Battle Life/Create Main Menu Scene")]
+        public static void CreateMainMenuScene()
+        {
+            Directory.CreateDirectory(ScenesDir);
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var ui = new GameObject("MainMenu");
+            ui.AddComponent<BattleLife.UI.MainMenu>();
+            ui.AddComponent<UpdateChecker>();
+            EditorSceneManager.SaveScene(scene, MenuScene);
+            var list = EditorBuildSettings.scenes.Where(s => s.path != MenuScene).ToList();
+            list.Insert(0, new EditorBuildSettingsScene(MenuScene, true));   // first scene = what the game opens with
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log("[BattleLife] Created " + MenuScene);
+        }
 
         [MenuItem("Battle Life/Create Graybox Scenes")]
         public static void CreateGrayboxScenes()

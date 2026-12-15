@@ -47,6 +47,7 @@ namespace BattleLife.Player
 
         void Update()
         {
+            if (DeadCheck.IsDead(gameObject)) return; // downed players can't act
             float dt = Time.deltaTime;
             Vector2 input = GameInput.UiOpen ? Vector2.zero : GameInput.Move.ReadValue<Vector2>();
             bool sprintHeld = !GameInput.UiOpen && GameInput.Sprint.IsPressed();

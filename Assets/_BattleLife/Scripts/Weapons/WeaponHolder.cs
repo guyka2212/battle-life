@@ -37,6 +37,7 @@ namespace BattleLife.Weapons
 
         void Update()
         {
+            if (DeadCheck.IsDead(gameObject)) return; // downed players can't act
             if (GameInput.UiOpen || Active == null) return;
 
             if (GameInput.Weapon1.WasPressedThisFrame()) Switch(0);

@@ -35,6 +35,7 @@ namespace BattleLife.Player
 
         void Update()
         {
+            if (DeadCheck.IsDead(gameObject)) return; // downed players can't act
             if (GameInput.UiOpen) return;
             if (GameInput.Sprint.WasPressedThisFrame() && _tap.Press(Time.time))
                 TryTeleport();

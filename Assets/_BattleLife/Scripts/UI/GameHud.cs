@@ -29,13 +29,20 @@ namespace BattleLife.UI
 
         void Start()
         {
+            if (player) Bind(player);
+        }
+
+        /// Called when the local player exists (at once offline, after spawning in a network match).
+        public void Bind(GameObject p)
+        {
+            if (_health) return;
+            player = p;
             _health = player.GetComponent<Health>();
             _weapons = player.GetComponent<WeaponHolder>();
             _tp = player.GetComponent<BlinkTeleport>();
             _rig = player.GetComponent<PlayerCameraRig>();
             _me = player.GetComponent<Combatant>();
             _interactor = player.GetComponent<Interactor>();
-            if (ZombiesMode.Instance) _health.Died += _ => ShowRunSummary();
             var bm = BattleMode.Instance;
             if (bm)
             {
@@ -46,7 +53,9 @@ namespace BattleLife.UI
 
         void Update()
         {
-            if (UpdateChecker.UpdateAvailable) return;
+            if (UpdateChecker.UpdateAvailable || !player) return;
+            var zmode = ZombiesMode.Instance;
+            if (zmode && zmode.RunOver && _panel != Panel.RunSummary) ShowRunSummary();
             if (GameInput.Menu.WasPressedThisFrame()) Toggle(_panel == Panel.None ? Panel.Pause : Panel.None);
             if (GameInput.Inventory.WasPressedThisFrame()) Toggle(Panel.Inventory);
             if (GameInput.Upgrade.WasPressedThisFrame()) Toggle(Panel.Upgrade);
@@ -113,7 +122,7 @@ namespace BattleLife.UI
             {
                 GUI.Label(new Rect(w / 2f - 150, 16, 300, 40), $"STAGE {zm.Stage}", UiStyle.Title);
                 GUI.Label(new Rect(w / 2f - 150, 58, 300, 24),
-                    zm.NextStageIn > 0 ? $"next stage in {zm.NextStageIn:0}s" : $"zombies left {ZombieAI.Alive + zm.RemainingToSpawn}", UiStyle.BodyCenter);
+                    zm.NextStageIn > 0 ? $"next stage in {zm.NextStageIn:0}s" : $"zombies left {zm.ZombiesLeft}", UiStyle.BodyCenter);
                 GUI.Label(new Rect(w - 260, 20, 240, 40), $"$ {zm.Money}", UiStyle.Big);
                 GUI.Label(new Rect(w - 260, 56, 240, 24), $"kills {zm.Kills}   [G] upgrades", UiStyle.Small);
             }
@@ -135,6 +144,8 @@ namespace BattleLife.UI
                     y += 22;
                 }
             }
+            if (_health.IsDead && zm && !zm.RunOver)
+                GUI.Label(new Rect(w / 2f - 250, h / 2f - 60, 500, 40), "YOU'RE DOWN - back next stage", UiStyle.Title);
             if (_interactor && _interactor.Current != null && _panel == Panel.None)
                 GUI.Label(new Rect(w / 2f - 200, h / 2f + 40, 400, 28), _interactor.Current.Prompt, UiStyle.BodyCenter);
         }
@@ -164,7 +175,7 @@ namespace BattleLife.UI
             {
                 Time.timeScale = 1f;
                 GameInput.UiOpen = false;
-                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+                BattleLife.Network.NetBootstrap.Leave();
             }
         }
 
@@ -212,12 +223,18 @@ namespace BattleLife.UI
             UiStyle.Dim();
             var r = UiStyle.CenterRect(480, 380);
             GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : _health.IsDead ? "YOU DIED" : "RUN COMPLETE", UiStyle.Title);
+            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : (_health.IsDead && !BattleLife.Network.NetBootstrap.IsRunning) ? "YOU DIED" : "RUN COMPLETE", UiStyle.Title);
             GUI.Label(new Rect(r.x + 40, r.y + 80, r.width - 80, 180), _summary, UiStyle.BodyCenter);
-            if (GUI.Button(new Rect(r.x + 90, r.yMax - 70, 300, 48), "PLAY AGAIN", UiStyle.Button))
+            bool online = BattleLife.Network.NetBootstrap.IsRunning;
+            if (!online && GUI.Button(new Rect(r.x + 20, r.yMax - 70, 210, 48), "PLAY AGAIN", UiStyle.Button))
             {
                 GameInput.UiOpen = false;
                 UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+            }
+            if (GUI.Button(online ? new Rect(r.x + 90, r.yMax - 70, 300, 48) : new Rect(r.x + 250, r.yMax - 70, 210, 48), "MAIN MENU", UiStyle.Button))
+            {
+                GameInput.UiOpen = false;
+                BattleLife.Network.NetBootstrap.Leave();
             }
         }
 
@@ -312,9 +329,11 @@ namespace BattleLife.UI
                 GUI.DrawTexture(Rect.MinMaxRect(a.x, c.y, c.x, a.y), Texture2D.whiteTexture);
             }
             GUI.color = new Color(0.5f, 0.9f, 0.3f);
-            foreach (var z in FindObjectsByType<ZombieAI>())
+            var zombies = FindObjectsByType<ZombieAI>().Select(z => z.transform)
+                .Concat(FindObjectsByType<BattleLife.Network.NetZombie>().Select(z => z.transform)).Distinct();
+            foreach (var zt in zombies)
             {
-                var p = ToMap(z.transform.position);
+                var p = ToMap(zt.position);
                 GUI.DrawTexture(new Rect(p.x - 3, p.y - 3, 6, 6), Texture2D.whiteTexture);
             }
             var bm = BattleMode.Instance;

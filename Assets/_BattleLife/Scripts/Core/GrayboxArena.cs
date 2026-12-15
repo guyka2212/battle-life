@@ -1,4 +1,6 @@
+using BattleLife.Network;
 using BattleLife.Player;
+using Unity.Netcode;
 using BattleLife.UI;
 using BattleLife.Zombies;
 using Unity.AI.Navigation;
@@ -41,11 +43,26 @@ namespace BattleLife.Core
 
             BlinkTeleport.MapBounds = new Bounds(new Vector3(0, 20, 0), new Vector3(size - 2, 44, size - 2));
 
-            var player = GrayboxBuilder.CreatePlayer(new Vector3(0, 0.1f, -6));
             var mode = new GameObject("ZombiesMode").AddComponent<ZombiesMode>();
             float s = h - 5f;
             mode.spawnPoints.AddRange(new[] { new Vector3(-s, 0, -s), new Vector3(s, 0, -s), new Vector3(-s, 0, s), new Vector3(s, 0, s), new Vector3(0, 0, s) });
-            mode.Begin(player);
+
+            GameObject player = null;
+            if (NetBootstrap.IsRunning)
+            {
+                // Co-op: the host spawns a NetPlayer for everyone once all clients have loaded this scene.
+                if (NetworkManager.Singleton.IsServer)
+                    NetSpawner.WhenSceneLoaded(gameObject.scene.name, () =>
+                    {
+                        NetSpawner.SpawnPlayers(i => new Vector3(-3f + 2f * i, 0.1f, -6f), _ => 0);
+                        mode.BeginNetworkHost();
+                    });
+            }
+            else
+            {
+                player = GrayboxBuilder.CreatePlayer(new Vector3(0, 0.1f, -6));
+                mode.Begin(player);
+            }
 
             var ui = new GameObject("UI");
             ui.AddComponent<GameHud>().player = player;
