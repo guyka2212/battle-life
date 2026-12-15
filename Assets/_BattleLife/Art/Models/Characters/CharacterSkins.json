@@ -1,0 +1,460 @@
+{
+  "note": "Character skins for SK_Player_Soldier (HDRP Lit). All skins share the mesh, UVs and the Normal map. maskMap uses the HDRP layout (R metallic, G AO, B detail mask, A smoothness). Paths are relative to Art/Models/Characters. emissionIntensity multiplies the emission map; the visor is in the emission map so it can be animated.",
+  "mesh": "SK_Player_Soldier",
+  "lods": [
+    "SK_Player_Soldier_LOD0",
+    "SK_Player_Soldier_LOD1",
+    "SK_Player_Soldier_LOD2"
+  ],
+  "crestMesh": "SK_Player_Soldier_Crest",
+  "sockets": [
+    "Socket_Weapon_R",
+    "Socket_Weapon_L",
+    "Socket_Back"
+  ],
+  "shared": {
+    "normal": "Textures/T_Player_Soldier_Normal.png",
+    "maskMap": "Textures/T_Player_Soldier_MaskMap.png"
+  },
+  "default": "Recruit",
+  "skins": [
+    {
+      "id": "Recruit",
+      "displayName": "Recruit",
+      "rarity": "common",
+      "baseColor": "Textures/T_Player_Soldier_Recruit_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_Recruit_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 3.0,
+      "lightColor": [
+        1.0,
+        0.6,
+        0.2
+      ],
+      "visorColor": [
+        0.9,
+        0.5,
+        0.1
+      ],
+      "showCrest": false,
+      "slotColors": {
+        "Suit": [
+          0.03,
+          0.033,
+          0.035
+        ],
+        "ArmorA": [
+          0.15,
+          0.17,
+          0.095
+        ],
+        "ArmorB": [
+          0.2,
+          0.21,
+          0.22
+        ],
+        "Frame": [
+          0.05,
+          0.055,
+          0.06
+        ],
+        "Rubber": [
+          0.02,
+          0.02,
+          0.02
+        ],
+        "Visor": [
+          0.55,
+          0.3,
+          0.05
+        ],
+        "Light": [
+          1.0,
+          0.6,
+          0.2
+        ],
+        "Webbing": [
+          0.085,
+          0.08,
+          0.055
+        ],
+        "Trim": [
+          0.2,
+          0.21,
+          0.22
+        ],
+        "Glove": [
+          0.035,
+          0.035,
+          0.036
+        ]
+      }
+    },
+    {
+      "id": "Arctic",
+      "displayName": "Arctic",
+      "rarity": "common",
+      "baseColor": "Textures/T_Player_Soldier_Arctic_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_Arctic_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 3.0,
+      "lightColor": [
+        0.6,
+        0.85,
+        1.0
+      ],
+      "visorColor": [
+        0.3,
+        0.6,
+        1.0
+      ],
+      "showCrest": false,
+      "slotColors": {
+        "Suit": [
+          0.05,
+          0.055,
+          0.06
+        ],
+        "ArmorA": [
+          0.62,
+          0.64,
+          0.66
+        ],
+        "ArmorB": [
+          0.33,
+          0.35,
+          0.38
+        ],
+        "Frame": [
+          0.08,
+          0.085,
+          0.09
+        ],
+        "Rubber": [
+          0.03,
+          0.03,
+          0.032
+        ],
+        "Visor": [
+          0.12,
+          0.3,
+          0.55
+        ],
+        "Light": [
+          0.6,
+          0.85,
+          1.0
+        ],
+        "Webbing": [
+          0.42,
+          0.43,
+          0.44
+        ],
+        "Trim": [
+          0.33,
+          0.35,
+          0.38
+        ],
+        "Glove": [
+          0.06,
+          0.062,
+          0.065
+        ]
+      }
+    },
+    {
+      "id": "DesertOps",
+      "displayName": "Desert Ops",
+      "rarity": "rare",
+      "baseColor": "Textures/T_Player_Soldier_DesertOps_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_DesertOps_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 2.5,
+      "lightColor": [
+        1.0,
+        0.7,
+        0.3
+      ],
+      "visorColor": [
+        0.8,
+        0.45,
+        0.1
+      ],
+      "showCrest": false,
+      "slotColors": {
+        "Suit": [
+          0.06,
+          0.05,
+          0.035
+        ],
+        "ArmorA": [
+          0.42,
+          0.32,
+          0.18
+        ],
+        "ArmorB": [
+          0.24,
+          0.19,
+          0.12
+        ],
+        "Frame": [
+          0.07,
+          0.06,
+          0.05
+        ],
+        "Rubber": [
+          0.035,
+          0.03,
+          0.025
+        ],
+        "Visor": [
+          0.45,
+          0.25,
+          0.05
+        ],
+        "Light": [
+          1.0,
+          0.7,
+          0.3
+        ],
+        "Webbing": [
+          0.28,
+          0.22,
+          0.13
+        ],
+        "Trim": [
+          0.24,
+          0.19,
+          0.12
+        ],
+        "Glove": [
+          0.08,
+          0.065,
+          0.045
+        ]
+      }
+    },
+    {
+      "id": "CrimsonVanguard",
+      "displayName": "Crimson Vanguard",
+      "rarity": "epic",
+      "baseColor": "Textures/T_Player_Soldier_CrimsonVanguard_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_CrimsonVanguard_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 5.0,
+      "lightColor": [
+        1.0,
+        0.18,
+        0.05
+      ],
+      "visorColor": [
+        1.0,
+        0.6,
+        0.15
+      ],
+      "showCrest": false,
+      "slotColors": {
+        "Suit": [
+          0.02,
+          0.02,
+          0.022
+        ],
+        "ArmorA": [
+          0.42,
+          0.018,
+          0.02
+        ],
+        "ArmorB": [
+          0.022,
+          0.022,
+          0.025
+        ],
+        "Frame": [
+          0.03,
+          0.03,
+          0.033
+        ],
+        "Rubber": [
+          0.015,
+          0.015,
+          0.015
+        ],
+        "Visor": [
+          0.8,
+          0.55,
+          0.15
+        ],
+        "Light": [
+          1.0,
+          0.18,
+          0.05
+        ],
+        "Webbing": [
+          0.03,
+          0.028,
+          0.028
+        ],
+        "Trim": [
+          0.9,
+          0.62,
+          0.24
+        ],
+        "Glove": [
+          0.025,
+          0.022,
+          0.022
+        ]
+      }
+    },
+    {
+      "id": "NeonCyan",
+      "displayName": "Neon Cyan",
+      "rarity": "epic",
+      "baseColor": "Textures/T_Player_Soldier_NeonCyan_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_NeonCyan_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 8.0,
+      "lightColor": [
+        0.0,
+        0.85,
+        1.0
+      ],
+      "visorColor": [
+        0.0,
+        0.85,
+        1.0
+      ],
+      "showCrest": false,
+      "slotColors": {
+        "Suit": [
+          0.012,
+          0.014,
+          0.018
+        ],
+        "ArmorA": [
+          0.018,
+          0.02,
+          0.026
+        ],
+        "ArmorB": [
+          0.04,
+          0.045,
+          0.055
+        ],
+        "Frame": [
+          0.07,
+          0.08,
+          0.09
+        ],
+        "Rubber": [
+          0.012,
+          0.012,
+          0.014
+        ],
+        "Visor": [
+          0.0,
+          0.75,
+          0.9
+        ],
+        "Light": [
+          0.0,
+          0.85,
+          1.0
+        ],
+        "Webbing": [
+          0.02,
+          0.022,
+          0.028
+        ],
+        "Trim": [
+          0.0,
+          0.7,
+          0.9
+        ],
+        "Glove": [
+          0.015,
+          0.016,
+          0.02
+        ]
+      }
+    },
+    {
+      "id": "ApexWarden",
+      "displayName": "Apex Warden",
+      "rarity": "legendary",
+      "baseColor": "Textures/T_Player_Soldier_ApexWarden_BaseColor.png",
+      "emission": "Textures/T_Player_Soldier_ApexWarden_Emission.png",
+      "maskMap": "Textures/T_Player_Soldier_ApexWarden_MaskMap.png",
+      "normal": "Textures/T_Player_Soldier_Normal.png",
+      "emissionIntensity": 6.0,
+      "lightColor": [
+        1.0,
+        0.72,
+        0.25
+      ],
+      "visorColor": [
+        1.0,
+        0.7,
+        0.2
+      ],
+      "showCrest": true,
+      "slotColors": {
+        "Suit": [
+          0.02,
+          0.021,
+          0.024
+        ],
+        "ArmorA": [
+          0.3,
+          0.31,
+          0.33
+        ],
+        "ArmorB": [
+          0.1,
+          0.105,
+          0.115
+        ],
+        "Frame": [
+          0.06,
+          0.062,
+          0.068
+        ],
+        "Rubber": [
+          0.015,
+          0.015,
+          0.016
+        ],
+        "Visor": [
+          1.0,
+          0.7,
+          0.2
+        ],
+        "Light": [
+          1.0,
+          0.72,
+          0.25
+        ],
+        "Webbing": [
+          0.03,
+          0.03,
+          0.032
+        ],
+        "Trim": [
+          0.95,
+          0.66,
+          0.25
+        ],
+        "Glove": [
+          0.03,
+          0.03,
+          0.034
+        ]
+      }
+    }
+  ]
+}
