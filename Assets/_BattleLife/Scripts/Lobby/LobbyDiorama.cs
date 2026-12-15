@@ -22,6 +22,10 @@ namespace BattleLife.Lobby
         /// Live overrides for the code-driven poses (muscle name -> value), for tuning from the editor.
         /// Testing/preview only: forces the squad's skins instead of the real party.
         public static List<string> SquadOverride;
+        /// Zombies further ahead than this are still off the right edge of the frame.
+        public static float OnScreenZ = 0.9f;
+        /// Crouched walk applied over the clips: muscle offsets and hip drop (knee about 138 degrees).
+        public static float CrouchKnee = -0.42f, CrouchThigh = 0.30f, CrouchFoot = 0.22f, CrouchLean = 0.18f, CrouchDrop = 0.12f;
         public static readonly Dictionary<string, float> SoldierTweaks = new(), ZombieTweaks = new();
         /// Squad slots: leader first, then left/right of him and a step behind.
         static readonly Vector3[] Slots = { new(0, 0, 0), new(-1.5f, 0, -0.9f), new(1.5f, 0, -0.9f), new(-3f, 0, -1.8f) };
@@ -248,7 +252,7 @@ namespace BattleLife.Lobby
             }
         }
 
-        /// Zombies come in from the flanks, between the squad and the fog behind it.
+        /// Zombies come from ahead of the squad, entering on screen right (world -X; the menu covers +X).
         void SpawnZombie()
         {
             if (_a.zombies.Length == 0) return;
@@ -256,8 +260,10 @@ namespace BattleLife.Lobby
             var go = Instantiate(_a.zombies[type], transform);
             if (type < _a.zombieMaterials.Length && _a.zombieMaterials[type])
                 foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = _a.zombieMaterials[type];
-            go.transform.position = new Vector3(-6f + (float)_rng.NextDouble() * 8f, 0, -9f - (float)_rng.NextDouble() * 7f);
-            go.transform.rotation = Quaternion.LookRotation(-go.transform.position);
+            // Just past the right edge of the frame, ahead of the squad: the scrolling ground carries them into view.
+            go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
+            var look = -go.transform.position; look.y = 0;
+            go.transform.rotation = Quaternion.LookRotation(look);
             float speed = go.name.Contains("Runner") ? 2.2f : go.name.Contains("Tank") ? 1.1f : 1.5f;
             _zombies.Add(new Zombie
             {
@@ -273,10 +279,8 @@ namespace BattleLife.Lobby
         void Update()
         {
             float dt = Time.deltaTime;
-            // Walk until a wave shows up behind the squad, halt and turn to fight it, then walk on.
-            bool threat = false;
-            foreach (var z in _zombies) if (!z.dead && (z.actor.root.transform.position - Nearest(z.actor.root.transform.position)).magnitude < 17f) threat = true;
-            _move = Mathf.MoveTowards(_move, threat ? 0f : 1f, dt * 1.2f);
+            // The squad never stops: it shoots on the move at zombies coming from ahead.
+            _move = 1f;
             float shift = WalkSpeed * _move * dt;   // treadmill: the world slides back past the squad
             foreach (var t in _scrolling)
             {
@@ -299,16 +303,14 @@ namespace BattleLife.Lobby
                 var near = Nearest(tr.position);
                 var to = near - tr.position; to.y = 0;
                 if (to.sqrMagnitude > 0.01f) tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(to), dt * 2f);
-                tr.position += tr.forward * z.speed * dt + Vector3.back * shift * 0.6f; // they walk too, slower than the squad
-                if (to.magnitude < 2.2f || tr.position.z < TrackStart + 4f) Kill(z); // never reaches the squad in the backdrop
+                tr.position += tr.forward * z.speed * dt + Vector3.back * shift; // they stand on the scrolling ground
+                if (to.magnitude < 1.5f || tr.position.z < -2.5f) Kill(z); // never reaches or gets past the squad
             }
-            bool anyAlive = _zombies.Exists(z => !z.dead);
-            if (!anyAlive) _spawnTimer -= dt;
-            if (_spawnTimer <= 0)
+            _spawnTimer -= dt;
+            if (_spawnTimer <= 0 && _zombies.FindAll(z => !z.dead).Count < 1 + _squad.Count)
             {
-                int n = 2 + _squad.Count + _rng.Next(2);
-                for (int i = 0; i < n; i++) SpawnZombie();
-                _spawnTimer = 5f + (float)_rng.NextDouble() * 3f;   // walking time before the next wave
+                SpawnZombie();
+                _spawnTimer = 1.4f + (float)_rng.NextDouble() * 1.6f;
             }
 
             foreach (var t in _squad) TickTrooper(t, dt);
@@ -334,7 +336,7 @@ namespace BattleLife.Lobby
                 float best = 14f;
                 foreach (var z in _zombies)
                 {
-                    if (z.dead) continue;
+                    if (z.dead || z.actor.root.transform.position.z > OnScreenZ) continue;   // only shoot what the camera sees
                     float d = (z.actor.root.transform.position - t.slot).magnitude;
                     if (d < best) { best = d; t.target = z; }
                 }
@@ -344,7 +346,7 @@ namespace BattleLife.Lobby
             if (t.target != null)
             {
                 var dir = t.target.chest.position - root.position; dir.y = 0;
-                float lim = Mathf.Lerp(170f, 60f, _move);   // halted: turn all the way round
+                const float lim = 80f;   // targets are always ahead
                 yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.forward, dir, Vector3.up), -lim, lim);
             }
             root.rotation = Quaternion.RotateTowards(root.rotation, Quaternion.Euler(0, yaw, 0), dt * 220f);
@@ -459,6 +461,7 @@ namespace BattleLife.Lobby
             AnimationLayerMixerPlayable _mixer;
             readonly AnimationClip _death;
             readonly HumanPoseHandler _pose;
+            readonly HumanPoseHandler _crouch;   // soldier with clips: crouch layered on top
             HumanPose _hp;
             Vector3 _bodyPos;
             Quaternion _bodyRot;
@@ -497,6 +500,11 @@ namespace BattleLife.Lobby
                     }
                     output.SetSourcePlayable(_mixer);
                     _graph.Play();
+                    if (soldier && _anim.avatar && _anim.avatar.isHuman)
+                    {
+                        _crouch = new HumanPoseHandler(_anim.avatar, _anim.transform);
+                        for (int i = 0; i < HumanTrait.MuscleCount; i++) _m[HumanTrait.MuscleName[i]] = i;
+                    }
                 }
                 else if (_anim && _anim.avatar && _anim.avatar.isHuman)
                 {
@@ -549,6 +557,21 @@ namespace BattleLife.Lobby
 
             public void LatePose(float deadTime = -1f)
             {
+                if (_crouch != null)
+                {
+                    _crouch.GetHumanPose(ref _hp);
+                    void Add(string n, float v) { if (_m.TryGetValue(n, out var i)) _hp.muscles[i] = Mathf.Clamp(_hp.muscles[i] + v, -1f, 1f); }
+                    foreach (var side in new[] { "Left ", "Right " })
+                    {
+                        Add(side + "Upper Leg Front-Back", CrouchThigh);
+                        Add(side + "Lower Leg Stretch", CrouchKnee);
+                        Add(side + "Foot Up-Down", CrouchFoot);
+                    }
+                    Add("Spine Front-Back", CrouchLean);
+                    Add("Head Nod Down-Up", -CrouchLean * 0.8f);   // eyes stay level
+                    _hp.bodyPosition += Vector3.down * CrouchDrop;
+                    _crouch.SetHumanPose(ref _hp);
+                }
                 if (_pose == null)
                 {
                     if (!clipDriven || _death || deadTime < 0) return;
@@ -630,6 +653,7 @@ namespace BattleLife.Lobby
             {
                 if (_graph.IsValid()) _graph.Destroy();
                 _pose?.Dispose();
+                _crouch?.Dispose();
             }
         }
     }
