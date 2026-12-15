@@ -8,7 +8,7 @@ namespace BattleLife.BattleRoyale
 {
     /// <summary>Graybox Battle for Life bot: roams inside the zone, fights enemies it can see,
     /// and spends its team's points on better guns like a player would.</summary>
-    [RequireComponent(typeof(NavMeshAgent), typeof(Health), typeof(Combatant))]
+    [RequireComponent(typeof(NavMeshAgent))]
     public class BotSoldier : MonoBehaviour
     {
         public float sightRange = 26f;
@@ -32,6 +32,13 @@ namespace BattleLife.BattleRoyale
         {
             var root = new GameObject("Bot_" + name);
             root.transform.position = pos;
+            return Build(root, team, name, weapon, true);
+        }
+
+        /// Builds a bot on any GameObject. withBrain = false: visual + hittable copy only (network clients).
+        public static BotSoldier Build(GameObject root, int team, string name, WeaponStats weapon, bool withBrain)
+        {
+            root.name = "Bot_" + name;
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Body";
             body.transform.SetParent(root.transform, false);
@@ -52,13 +59,15 @@ namespace BattleLife.BattleRoyale
             visor.transform.localScale = new Vector3(0.7f, 0.25f, 0.2f);
             visor.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.6f, 0.1f), 3f);
 
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = 0.35f; agent.height = 2f; agent.speed = 5.5f; agent.angularSpeed = 720f; agent.acceleration = 25f;
-            var hp = root.AddComponent<Health>();
+            var hp = root.GetOrAdd<Health>();
             hp.ResetHealth(100f);
             hp.regenPerSecond = 5f;
-            var c = root.AddComponent<Combatant>();
+            var c = root.GetOrAdd<Combatant>();
             c.team = team; c.displayName = name; c.isBot = true;
+            if (!withBrain) return null;
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.35f; agent.height = 2f; agent.speed = 5.5f; agent.angularSpeed = 720f; agent.acceleration = 25f;
             var bot = root.AddComponent<BotSoldier>();
             bot.SetWeapon(weapon);
             return bot;

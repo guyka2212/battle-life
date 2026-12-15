@@ -7,6 +7,9 @@ namespace BattleLife.BattleRoyale
     /// <summary>Press E to open: gives a random weapon (tier 1-3), refills ammo and gives the team points.</summary>
     public class LootCrate : MonoBehaviour, IInteractable
     {
+        /// Every crate in creation order. The map is built from the same seed on every peer, so the index identifies a crate.
+        public static readonly System.Collections.Generic.List<LootCrate> All = new();
+        public int Index { get; private set; }
         bool _opened;
         WeaponStats _contents;
         static readonly Color Closed = new(0.2f, 0.75f, 1f);
@@ -32,6 +35,8 @@ namespace BattleLife.BattleRoyale
             WeaponStats pick;
             do { pick = pool[rng.Next(pool.Count)]; } while (pick.tier > 3 || pick.tier < 1);
             crate._contents = pick;
+            crate.Index = All.Count;
+            All.Add(crate);
             return crate;
         }
 
@@ -40,12 +45,43 @@ namespace BattleLife.BattleRoyale
         public void Interact(GameObject who)
         {
             if (_opened) return;
-            _opened = true;
-            who.GetComponent<WeaponHolder>()?.Give(_contents);
+            if (Network.NetBootstrap.IsRunning && !Network.NetBootstrap.IsServer)
+            {
+                // Ask the host; it opens the crate for everyone and sends us the gun.
+                Network.NetPlayer.Local?.RequestCrateRpc(Index);
+                return;
+            }
+            Open(who);
+        }
+
+        /// Host (or offline): opens the crate, gives the gun and the team points, tells clients.
+        void Open(GameObject who)
+        {
+            if (_opened) return;
+            MarkOpened(Index);
+            var np = who.GetComponent<Network.NetPlayer>();
+            if (np && !np.IsOwner) np.GiveWeaponRpc(_contents.id);
+            else if (who.TryGetComponent<WeaponHolder>(out var holder)) holder.Give(_contents);
             var c = who.GetComponent<Combatant>();
             if (c && BattleMode.Instance) BattleMode.Instance.AddPoints(c.team, BattleRules.PointsPerLootCrate);
-            foreach (var r in GetComponentsInChildren<Renderer>())
-                if (r.gameObject != gameObject) r.enabled = false;
+            if (Network.NetMatchState.Instance) Network.NetMatchState.Instance.CrateOpenedRpc(Index);
+        }
+
+        public static void ServerOpen(int index, GameObject who)
+        {
+            if (index < 0 || index >= All.Count || !All[index]) return;
+            var crate = All[index];
+            if (Vector3.Distance(crate.transform.position, who.transform.position) > 4f) return; // must be next to it
+            crate.Open(who);
+        }
+
+        public static void MarkOpened(int index)
+        {
+            if (index < 0 || index >= All.Count || !All[index]) return;
+            var crate = All[index];
+            crate._opened = true;
+            foreach (var r in crate.GetComponentsInChildren<Renderer>())
+                if (r.gameObject != crate.gameObject) r.enabled = false;
         }
     }
 }

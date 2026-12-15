@@ -37,6 +37,13 @@ namespace BattleLife.EditorTools
                 go.AddComponent<BattleLife.Network.NetHealth>();
                 go.AddComponent<BattleLife.Network.NetZombie>();
             });
+            SavePrefab("NetBot", go =>
+            {
+                go.AddComponent<Unity.Netcode.NetworkObject>();
+                AddTransform(go, Unity.Netcode.Components.NetworkTransform.AuthorityModes.Server);
+                go.AddComponent<BattleLife.Network.NetHealth>();
+                go.AddComponent<BattleLife.Network.NetBot>();
+            });
             SavePrefab("NetMatchState", go =>
             {
                 go.AddComponent<Unity.Netcode.NetworkObject>();

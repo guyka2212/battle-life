@@ -2,7 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BattleLife.Core;
+using BattleLife.Network;
 using BattleLife.Weapons;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace BattleLife.BattleRoyale
@@ -28,13 +30,19 @@ namespace BattleLife.BattleRoyale
         /// First seconds of the match: nobody can be damaged, so everyone can loot and spread out.
         public float gracePeriod = 20f;
         float _startTime;
-        public bool InGracePeriod => Time.time - _startTime < gracePeriod;
-        public float GraceRemaining => Mathf.Max(0f, gracePeriod - (Time.time - _startTime));
+        public bool InGracePeriod => Replica ? St.GraceLeft.Value > 0f : _started && Time.time - _startTime < gracePeriod;
+        public float GraceRemaining => Replica ? St.GraceLeft.Value : Mathf.Max(0f, gracePeriod - (Time.time - _startTime));
         public int TotalPlayers { get; private set; }
         public int WinningTeam { get; private set; } = -1;
 
-        public int AliveCount => Combatants.Count(c => c && !c.Health.IsDead);
-        public int TeamsAlive => Combatants.Where(c => c && !c.Health.IsDead).Select(c => c.team).Distinct().Count();
+        public int AliveCount => Replica ? St.Alive.Value : Combatants.Count(c => c && !c.Health.IsDead);
+        public int TeamsAlive => Replica ? St.TeamsAlive.Value : Combatants.Where(c => c && !c.Health.IsDead).Select(c => c.team).Distinct().Count();
+
+        /// Network client: shows the host's match, runs no rules of its own.
+        public bool Replica { get; private set; }
+        static NetMatchState St => NetMatchState.Instance;
+        bool _started;
+        NetMatchState _hostState;
 
         public System.Action<Combatant, int, int> LocalPlayerOut; // (player, placement, playersLeft)
         public System.Action<string> KillFeed;
@@ -52,20 +60,37 @@ namespace BattleLife.BattleRoyale
             NextZoneCenter = BattleRules.NextCenter(ZoneCenter, ZoneRadius, NextZoneRadius, _rng);
             TotalPlayers = Combatants.Count;
             _startTime = Time.time;
-            foreach (var c in Combatants) c.Health.Invulnerable = () => InGracePeriod;
+            _started = true;
             BuildZoneVisual();
             StartCoroutine(ZoneLoop());
+            if (NetBootstrap.IsRunning)
+            {
+                _hostState = Object.Instantiate(NetBootstrap.Prefab("NetMatchState")).GetComponent<NetMatchState>();
+                _hostState.NetworkObject.Spawn(true);
+            }
+        }
+
+        /// Network clients: zone visuals only, everything else comes from the host.
+        public void BeginReplica()
+        {
+            Replica = true;
+            BuildZoneVisual();
         }
 
         public void Register(Combatant c)
         {
             Combatants.Add(c);
             _teamPoints.TryAdd(c.team, 0);
+            c.Health.Invulnerable = () => InGracePeriod;
             c.Health.DamagedBy += (amount, src) => OnDamaged(c, amount, src);
             c.Health.Died += killer => OnDied(c, killer);
         }
 
-        public int TeamPoints(int team) => _teamPoints.TryGetValue(team, out var p) ? p : 0;
+        public int TeamPoints(int team)
+        {
+            if (Replica) return NetPlayer.Local ? NetPlayer.Local.TeamPoints.Value : 0;
+            return _teamPoints.TryGetValue(team, out var p) ? p : 0;
+        }
         public void AddPoints(int team, int points) { if (!MatchOver) _teamPoints[team] = TeamPoints(team) + points; }
 
         public bool TrySpend(int team, int points)
@@ -90,15 +115,18 @@ namespace BattleLife.BattleRoyale
             if (k && k.team != victim.team) AddPoints(k.team, BattleRules.PointsPerKill);
             Debug.Log($"[BattleLife] {victim.displayName} died t={Time.time - _startTime:0}s killer={(k ? k.displayName : killer ? killer.name : "zone")} " +
                       $"dist={(killer ? Vector3.Distance(killer.transform.position, victim.transform.position) : -1):0}m inZone={InsideZone(victim.transform.position)}");
-            KillFeed?.Invoke(k ? $"{k.displayName}  ⟶  {victim.displayName}" : $"{victim.displayName} was lost to the zone");
+            string feed = k ? $"{k.displayName}  >  {victim.displayName}" : $"{victim.displayName} was lost to the zone";
+            KillFeed?.Invoke(feed);
+            if (_hostState) _hostState.KillFeedRpc(feed);
 
             int playersLeft = AliveCount;
             bool teamWiped = Combatants.Where(c => c.team == victim.team).All(c => c.Health.IsDead);
             if (teamWiped && !_teamPlacement.ContainsKey(victim.team))
                 _teamPlacement[victim.team] = BattleRules.PlacementOnElimination(TeamsAlive);
 
-            if (victim.isLocalPlayer)
-                LocalPlayerOut?.Invoke(victim, _teamPlacement.TryGetValue(victim.team, out var pl) ? pl : TeamsAlive, playersLeft);
+            int placement = _teamPlacement.TryGetValue(victim.team, out var pl) ? pl : TeamsAlive;
+            if (victim.isLocalPlayer) LocalPlayerOut?.Invoke(victim, placement, playersLeft);
+            else if (victim.TryGetComponent<NetPlayer>(out var np)) np.EliminatedRpc(placement, playersLeft);
 
             if (TeamsAlive <= 1 && !MatchOver)
             {
@@ -106,8 +134,11 @@ namespace BattleLife.BattleRoyale
                 var winner = Combatants.FirstOrDefault(c => !c.Health.IsDead);
                 WinningTeam = winner ? winner.team : -1;
                 if (winner) _teamPlacement[winner.team] = 1;
-                var local = Combatants.FirstOrDefault(c => c.isLocalPlayer && !c.Health.IsDead);
-                if (local) LocalPlayerOut?.Invoke(local, 1, 1);
+                foreach (var alive in Combatants.Where(c => c && !c.Health.IsDead))
+                {
+                    if (alive.isLocalPlayer) LocalPlayerOut?.Invoke(alive, 1, AliveCount);
+                    else if (alive.TryGetComponent<NetPlayer>(out var wnp)) wnp.EliminatedRpc(1, AliveCount);
+                }
             }
         }
 
@@ -147,13 +178,41 @@ namespace BattleLife.BattleRoyale
 
         void Update()
         {
+            if (Replica)
+            {
+                if (St)
+                {
+                    ZoneCenter = St.ZoneCenter.Value; ZoneRadius = St.ZoneRadius.Value;
+                    NextZoneCenter = St.NextCenter.Value; NextZoneRadius = St.NextRadius.Value;
+                    Phase = St.Phase.Value; Shrinking = St.Shrinking.Value; PhaseTimer = St.PhaseTimer.Value;
+                    TotalPlayers = St.TotalPlayers.Value; MatchOver = St.MatchOver.Value;
+                }
+                UpdateZoneVisual();
+                return;
+            }
+            if (_hostState) PushState();
             UpdateZoneVisual();
-            if (MatchOver) return; // the winner never dies to the zone after the match is decided
+            if (MatchOver || !_started) return; // the winner never dies to the zone after the match is decided
             // Zone damage (attributed to nobody)
             float dps = ZoneDps;
             foreach (var c in Combatants)
                 if (c && !c.Health.IsDead && !InsideZone(c.transform.position))
                     c.Health.TakeDamage(dps * Time.deltaTime, null);
+        }
+
+        void PushState()
+        {
+            var st = _hostState;
+            st.ZoneCenter.Value = ZoneCenter; st.ZoneRadius.Value = ZoneRadius;
+            st.NextCenter.Value = NextZoneCenter; st.NextRadius.Value = NextZoneRadius;
+            st.Phase.Value = Phase; st.Shrinking.Value = Shrinking;
+            if (Mathf.Abs(st.PhaseTimer.Value - PhaseTimer) > 0.25f) st.PhaseTimer.Value = PhaseTimer;
+            st.Alive.Value = AliveCount; st.TeamsAlive.Value = TeamsAlive; st.TotalPlayers.Value = TotalPlayers;
+            float grace = GraceRemaining;
+            if (Mathf.Abs(st.GraceLeft.Value - grace) > 0.25f || grace == 0f) st.GraceLeft.Value = grace;
+            st.MatchOver.Value = MatchOver;
+            foreach (var c in Combatants)
+                if (c && c.TryGetComponent<NetPlayer>(out var np)) np.TeamPoints.Value = TeamPoints(c.team);
         }
 
         void BuildZoneVisual()
@@ -191,9 +250,17 @@ namespace BattleLife.BattleRoyale
         /// Battle "G" menu: buy one of the offered guns with team points.
         public bool TryBuyOffer(Combatant buyer, WeaponStats stats)
         {
+            if (Replica)
+            {
+                // Ask the host; it spends the team points and sends the gun back.
+                if (TeamPoints(buyer.team) < stats.matchPrice || !NetPlayer.Local) return false;
+                NetPlayer.Local.BuyOfferRpc(stats.id);
+                return true;
+            }
             if (!TrySpend(buyer.team, stats.matchPrice)) return false;
-            buyer.GetComponent<WeaponHolder>()?.Give(stats);
-            buyer.GetComponent<BotSoldier>()?.SetWeapon(stats);
+            if (buyer.TryGetComponent<NetPlayer>(out var np) && !np.IsOwner) np.GiveWeaponRpc(stats.id);
+            else if (buyer.TryGetComponent<WeaponHolder>(out var holder)) holder.Give(stats);
+            if (buyer.TryGetComponent<BotSoldier>(out var bot)) bot.SetWeapon(stats);
             return true;
         }
     }

@@ -1,4 +1,6 @@
 using BattleLife.Core;
+using BattleLife.Network;
+using Unity.Netcode;
 using BattleLife.Player;
 using BattleLife.UI;
 using BattleLife.Weapons;
@@ -25,6 +27,8 @@ namespace BattleLife.BattleRoyale
         {
             GameInput.Enable();
             GrayboxBuilder.Buildings.Clear();
+            LootCrate.All.Clear();
+            teamSize = MatchConfig.TeamSize; totalPlayers = MatchConfig.TotalPlayers; seed = MatchConfig.Seed;
             foreach (var cam in FindObjectsByType<Camera>()) cam.gameObject.SetActive(false);
 
             var rng = new System.Random(seed);
@@ -87,27 +91,48 @@ namespace BattleLife.BattleRoyale
                 spots.Add(best);
             }
             GameObject player = null;
-            int nameIdx = 0;
-            for (int t = 0; t < teams; t++)
+            if (!NetBootstrap.IsRunning)
             {
-                for (int m = 0; m < teamSize; m++)
-                {
-                    var pos = FindSpawn(spots[t] + new Vector3(m * 2f, 0, 0));
-                    Combatant c;
-                    if (t == 0 && m == 0)
+                int nameIdx = 0;
+                for (int t = 0; t < teams; t++)
+                    for (int m = 0; m < teamSize; m++)
                     {
-                        player = GrayboxBuilder.CreatePlayer(pos + Vector3.up * 0.1f, 0, "You");
-                        player.GetComponent<PlayerCameraRig>().SetYaw(Quaternion.LookRotation(-spots[t].normalized).eulerAngles.y);
-                        c = player.GetComponent<Combatant>();
+                        var pos = FindSpawn(spots[t] + new Vector3(m * 2f, 0, 0));
+                        Combatant c;
+                        if (t == 0 && m == 0)
+                        {
+                            player = GrayboxBuilder.CreatePlayer(pos + Vector3.up * 0.1f, 0, "You");
+                            player.GetComponent<PlayerCameraRig>().SetYaw(Quaternion.LookRotation(-spots[t].normalized).eulerAngles.y);
+                            c = player.GetComponent<Combatant>();
+                        }
+                        else c = BotSoldier.Create(pos, t, BotNames[nameIdx++ % BotNames.Length], pistol).GetComponent<Combatant>();
+                        mode.Register(c);
                     }
-                    else
-                    {
-                        c = BotSoldier.Create(pos, t, BotNames[nameIdx++ % BotNames.Length], pistol).GetComponent<Combatant>();
-                    }
-                    mode.Register(c);
-                }
+                mode.Begin(Vector2.zero, h * 1.45f, seed);
             }
-            mode.Begin(Vector2.zero, h * 1.45f, seed);
+            else if (NetworkManager.Singleton.IsServer)
+            {
+                // Party: all humans are one squad (team 0); bots fill the other teams.
+                NetSpawner.WhenSceneLoaded(gameObject.scene.name, () =>
+                {
+                    int humans = NetworkManager.Singleton.ConnectedClientsIds.Count;
+                    int squad = Mathf.Max(teamSize, humans);
+                    int teamCount = Mathf.Max(2, Mathf.Min(spots.Count, Mathf.CeilToInt(totalPlayers / (float)squad)));
+                    NetSpawner.SpawnPlayers(i => FindSpawn(spots[0] + new Vector3(i * 2f, 0, 0)) + Vector3.up * 0.1f, _ => 0);
+                    int nameIdx = 0;
+                    for (int t = 0; t < teamCount; t++)
+                        for (int m = t == 0 ? humans : 0; m < squad; m++)
+                        {
+                            var go = Instantiate(NetBootstrap.Prefab("NetBot"), FindSpawn(spots[t] + new Vector3(m * 2f, 0, 0)), Quaternion.identity);
+                            var nb = go.GetComponent<NetBot>();
+                            nb.Team.Value = t;
+                            nb.BotName.Value = BotNames[nameIdx++ % BotNames.Length];
+                            nb.NetworkObject.Spawn(true);
+                        }
+                    mode.Begin(Vector2.zero, h * 1.45f, seed);
+                });
+            }
+            else mode.BeginReplica();
 
             var ui = new GameObject("UI");
             ui.AddComponent<GameHud>().player = player;

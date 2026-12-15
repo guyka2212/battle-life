@@ -1,3 +1,4 @@
+using System.Linq;
 using BattleLife.BattleRoyale;
 using BattleLife.Core;
 using BattleLife.UI;
@@ -87,14 +88,14 @@ namespace BattleLife.Network
         [Rpc(SendTo.Server)]
         public void BuyOfferRpc(FixedString32Bytes weaponId)
         {
-            var stats = WeaponCatalog.All.Find(w => w.id == weaponId.ToString());
+            var stats = WeaponCatalog.All.FirstOrDefault(w => w.id == weaponId.ToString());
             if (stats != null) BattleMode.Instance?.TryBuyOffer(Combatant, stats);
         }
 
         [Rpc(SendTo.Owner)]
         public void GiveWeaponRpc(FixedString32Bytes weaponId)
         {
-            var stats = WeaponCatalog.All.Find(w => w.id == weaponId.ToString());
+            var stats = WeaponCatalog.All.FirstOrDefault(w => w.id == weaponId.ToString());
             if (stats != null && TryGetComponent<WeaponHolder>(out var holder)) holder.Give(stats);
         }
 

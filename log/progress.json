@@ -17,7 +17,7 @@
       "id": "player",
       "name": "Player controller (move/sprint/sneak/jump/roll/camera modes)",
       "weight": 6,
-      "done": false
+      "done": true
     },
     {
       "id": "teleport",
@@ -29,19 +29,19 @@
       "id": "weapons",
       "name": "Weapons, reload, recoil, upgrades",
       "weight": 8,
-      "done": false
+      "done": true
     },
     {
       "id": "tools",
       "name": "F2 screenshot, F3 debug overlay, update checker",
       "weight": 3,
-      "done": false
+      "done": true
     },
     {
       "id": "zombies",
       "name": "Zombies mode (waves, AI, money, STOP payout)",
       "weight": 10,
-      "done": false
+      "done": true
     },
     {
       "id": "backend",
@@ -57,7 +57,7 @@
     },
     {
       "id": "lobby",
-      "name": "Friend lobby (Lobby + Relay) in every mode",
+      "name": "Friend lobby (Lobby + Relay) in every mode - LAN co-op tested; Relay needs Unity Cloud link",
       "weight": 8,
       "done": false
     },
@@ -65,7 +65,7 @@
       "id": "br",
       "name": "Battle for Life mode (zone, loot, G upgrades, placement XP)",
       "weight": 12,
-      "done": false
+      "done": true
     },
     {
       "id": "ui",
