@@ -1,0 +1,124 @@
+# md: shared weapon framework (loaded after _bl_common.py by every wpn_*.py script).
+# Axis: barrel points along Blender -Y (= Unity +Z after export), up = +Z, origin = top of the pistol grip (hand point).
+# Material slots are shared by every weapon so a skin is just a set of values for the 5 slots:
+#   0 M_Wpn_Body, 1 M_Wpn_Metal, 2 M_Wpn_Grip, 3 M_Wpn_Accent, 4 M_Wpn_Glow
+# The FBX carries the Gunmetal values; all skins are written to Weapons/WeaponSkins.json and rendered.
+BODY, METAL, GRIP, ACCENT, GLOW = range(5)
+SLOT_NAMES = ["M_Wpn_Body", "M_Wpn_Metal", "M_Wpn_Grip", "M_Wpn_Accent", "M_Wpn_Glow"]
+
+# slot: (base colour rgb, metallic, roughness, emission rgb or None, emission strength)
+SKINS = {
+    "Gunmetal": {
+        "M_Wpn_Body": ((0.17, 0.18, 0.2), 0.7, 0.36, None, 0),
+        "M_Wpn_Metal": ((0.06, 0.062, 0.068), 0.9, 0.3, None, 0),
+        "M_Wpn_Grip": ((0.03, 0.03, 0.032), 0.0, 0.75, None, 0),
+        "M_Wpn_Accent": ((0.5, 0.52, 0.55), 0.9, 0.25, None, 0),
+        "M_Wpn_Glow": ((1.0, 0.42, 0.06), 0.0, 0.3, (1.0, 0.4, 0.05), 6.0),
+    },
+    "Spartan": {   # Halo-style olive drab with orange accents and blue-white optics
+        "M_Wpn_Body": ((0.11, 0.17, 0.07), 0.25, 0.45, None, 0),
+        "M_Wpn_Metal": ((0.05, 0.05, 0.055), 0.85, 0.32, None, 0),
+        "M_Wpn_Grip": ((0.035, 0.035, 0.03), 0.0, 0.75, None, 0),
+        "M_Wpn_Accent": ((0.95, 0.32, 0.02), 0.1, 0.4, None, 0),
+        "M_Wpn_Glow": ((0.25, 0.65, 1.0), 0.0, 0.3, (0.2, 0.6, 1.0), 6.0),
+    },
+    "NeonCyan": {  # gloss black shell, emissive cyan trims
+        "M_Wpn_Body": ((0.015, 0.018, 0.024), 0.5, 0.22, None, 0),
+        "M_Wpn_Metal": ((0.07, 0.08, 0.09), 0.9, 0.25, None, 0),
+        "M_Wpn_Grip": ((0.018, 0.02, 0.026), 0.0, 0.6, None, 0),
+        "M_Wpn_Accent": ((0.0, 0.8, 1.0), 0.0, 0.3, (0.0, 0.85, 1.0), 8.0),
+        "M_Wpn_Glow": ((0.0, 1.0, 0.85), 0.0, 0.3, (0.0, 1.0, 0.85), 10.0),
+    },
+}
+
+
+def apply_skin(skin):
+    mats = []
+    for n in SLOT_NAMES:
+        c, m, r, e, s = SKINS[skin][n]
+        mats.append(mat(n, c, m, r, emit=e, strength=s))
+    return mats
+
+
+WMATS = apply_skin("Gunmetal")
+
+
+def write_skins_json():
+    out = {}
+    for skin, slots in SKINS.items():
+        out[skin] = {n: {"baseColor": list(v[0]), "metallic": v[1], "smoothness": round(1 - v[2], 3),
+                         "emission": (list(v[3]) if v[3] else [0, 0, 0]), "emissionIntensity": v[4]}
+                     for n, v in slots.items()}
+    p = ART + "/Weapons/WeaponSkins.json"
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump({"note": "Material slot values per weapon skin (linear colour, HDRP Lit). Slots are shared by all SM_Wpn_* meshes.",
+                   "skins": out}, f, indent=2)
+    return p
+
+
+def side(mb, pts, w, mi, bevel=0.003, seg=1, x=0.0):
+    """Side-profile part: pts are (y, z), extruded symmetric along X (width w)."""
+    return mb.profile(pts, x - w / 2, x + w / 2, mi, bevel=bevel, seg=seg, plane='YZ')
+
+
+def empty(name, loc, coll, parent=None, size=0.03):
+    e = bpy.data.objects.new(name, None)
+    e.empty_display_type = 'ARROWS'
+    e.empty_display_size = size
+    e.location = loc
+    coll.objects.link(e)
+    if parent is not None:
+        e.parent = parent
+    return e
+
+
+def make_weapon(name, body_mb, mag_mb, mag_pivot, sockets, coll, scale=1.0):
+    """body + separate magazine object (origin at the magazine top, parented to the body) + socket empties.
+    scale lets a design drawn in round numbers be brought to its real-world length."""
+    if scale != 1.0:
+        for mb_ in (body_mb, mag_mb):
+            bmesh.ops.scale(mb_.bm, vec=(scale, scale, scale), verts=mb_.bm.verts)
+        mag_pivot = Vector(mag_pivot) * scale
+        sockets = {k: Vector(v) * scale for k, v in sockets.items()}
+    body = finish(name, body_mb, WMATS, coll, smooth_angle=40, uv_scale=8.0)
+    mag = finish(name + "_Mag", mag_mb, WMATS, coll, smooth_angle=40, uv_scale=8.0)
+    mag.data.transform(Matrix.Translation(-Vector(mag_pivot)))
+    mag.location = mag_pivot
+    mag.parent = body
+    objs = [body, mag]
+    for sn, loc in sockets.items():
+        objs.append(empty(sn, loc, coll, parent=body))
+    return body, mag, objs
+
+
+def render_and_export(name, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6):
+    out = {}
+    meshes = [body, mag]
+    st = Stage(name, coll, meshes)
+    st.shoot(LOG_BLENDER + "/" + name + ".png", yaw_deg=yaw, pitch_deg=pitch, zoom=zoom)
+    tiles = []
+    for i, skin in enumerate(SKINS):
+        apply_skin(skin)
+        p = LOG_BLENDER + "/" + name + "_skin%d.png" % i
+        st.shoot(p, yaw_deg=yaw, pitch_deg=pitch, res=(640, 360), zoom=zoom)
+        tiles.append(p)
+    apply_skin("Gunmetal")
+    # reload check: magazine pulled out 7 cm along its own down axis
+    z0 = mag.location.copy()
+    mag.location = z0 + Vector((0, 0, -0.07))
+    p = LOG_BLENDER + "/" + name + "_magout.png"
+    st.targets = meshes
+    st.shoot(p, yaw_deg=yaw + 25, pitch_deg=pitch, res=(640, 360), zoom=zoom * 1.1)
+    tiles.append(p)
+    mag.location = z0
+    stitch(tiles, LOG_BLENDER + "/" + name + "_skins.png", cols=2)
+    for p in tiles:
+        os.remove(p)
+    st.cleanup()
+    fbx = export_fbx(objs, ART + "/Weapons/" + name + ".fbx")
+    lo, hi = bbox_world(meshes)
+    out = {"fbx": rel(fbx), "tris_body": tris(body), "tris_mag": tris(mag),
+           "length_m": round(hi.y - lo.y, 3), "height_m": round(hi.z - lo.z, 3),
+           "render": rel(LOG_BLENDER + "/" + name + ".png"), "skins_sheet": rel(LOG_BLENDER + "/" + name + "_skins.png")}
+    return out

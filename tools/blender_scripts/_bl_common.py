@@ -69,15 +69,17 @@ def mat_vcol(name, color, metal=0.0, rough=0.6, attr="Col", mix_color=None):
     nt = m.node_tree
     b = nt.nodes.get("Principled BSDF")
     for n in list(nt.nodes):
-        if n.bl_idname in ("ShaderNodeVertexColor", "ShaderNodeMix"):
+        if n.bl_idname in ("ShaderNodeVertexColor", "ShaderNodeMix", "ShaderNodeSeparateColor"):
             nt.nodes.remove(n)
     vc = nt.nodes.new("ShaderNodeVertexColor")
     vc.layer_name = attr
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(vc.outputs["Color"], sep.inputs[0])
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = 'RGBA'
     mix.inputs["A"].default_value = (*color, 1)
     mix.inputs["B"].default_value = (*(mix_color or color), 1)
-    nt.links.new(vc.outputs["Color"], mix.inputs["Factor"])
+    nt.links.new(sep.outputs[0], mix.inputs["Factor"])   # R channel only
     nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
     return m
 
@@ -253,6 +255,7 @@ def _setup_render(scene, res):
     scene.render.film_transparent = False
     scene.render.image_settings.file_format = 'PNG'
     scene.view_settings.view_transform = 'AgX'
+    scene.view_settings.exposure = -1.3
     try:
         scene.view_settings.look = 'AgX - Punchy'
     except TypeError:
@@ -280,6 +283,7 @@ class Stage:
         self.center = (self.lo + self.hi) / 2
         self.radius = max((self.hi - self.lo).length / 2, 0.05)
         self.helpers = []
+        self.rig = []
         R = self.radius
         fz = self.lo.z if floor_z is None else floor_z
         def light(kind, energy, loc, size=1.0, color=(1, 1, 1)):
@@ -290,6 +294,7 @@ class Stage:
                 ld.size = size
             lo = bpy.data.objects.new(ld.name, ld)
             lo.location = loc
+            self.rig.append((lo, Vector(loc) - self.center))
             d = self.center - Vector(loc)
             lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
             coll.objects.link(lo)
@@ -318,19 +323,25 @@ class Stage:
         self.cam = bpy.data.objects.new(cd.name, cd)
         coll.objects.link(self.cam); self.helpers.append(self.cam)
 
-    def shoot(self, path, yaw_deg=-35, pitch_deg=18, dist=None, res=(1280, 720), target=None, lens=50):
+    def shoot(self, path, yaw_deg=-35, pitch_deg=18, dist=None, res=(1280, 720), target=None, lens=50, zoom=1.0):
         scene = bpy.context.scene
         _setup_render(scene, res)
         self.cam.data.lens = lens
         R = self.radius
         aspect = res[0] / res[1]
         vfov = 2 * math.atan((18 / aspect) / lens) if aspect >= 1 else 2 * math.atan(18 / lens)
-        d = dist or (R / math.sin(vfov / 2)) * 1.02
+        d = dist or (R / math.sin(vfov / 2)) * 1.02 * zoom
         t = Vector(target) if target is not None else self.center
         yaw, pitch = math.radians(yaw_deg), math.radians(pitch_deg)
         off = Vector((math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), math.sin(pitch))) * d
+        # lights follow the camera around (rig was authored for yaw -35)
+        rz = Matrix.Rotation(yaw - math.radians(-35), 3, 'Z')
+        for lo, base in self.rig:
+            lo.location = self.center + rz @ base
+            lo.rotation_euler = (self.center - lo.location).to_track_quat('-Z', 'Y').to_euler()
         self.cam.location = t + off
         self.cam.rotation_euler = (t - self.cam.location).to_track_quat('-Z', 'Y').to_euler()
+        bpy.context.view_layer.update()
         keep = set(self.targets) | set(self.helpers)
         hidden = []
         for o in scene.objects:
@@ -350,6 +361,7 @@ class Stage:
         return path
 
     def turntable(self, path, views=(-35, 55, 145, 235), pitch=15, res=(640, 360), **kw):
+        bpy.context.view_layer.update()
         """Four angles stitched into one 2x2 sheet."""
         tmp = []
         for i, y in enumerate(views):

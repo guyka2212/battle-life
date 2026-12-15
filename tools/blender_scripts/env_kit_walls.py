@@ -182,7 +182,7 @@ for n, o in pieces.items():
 
 # kit line-up shot (temporarily offset copies, then removed)
 lineup = []
-xs = [-6.5, -3.3, 0.6, 5.0, 8.0]
+xs = [-8.0, -4.6, 0.0, 4.6, 7.8]
 for (n, o), x in zip(pieces.items(), xs):
     c = o.copy(); c.location.x = x; coll.objects.link(c); lineup.append(c)
 st = Stage("KitLineup", coll, lineup)
