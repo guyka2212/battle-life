@@ -95,15 +95,15 @@ pts, rad, edges = [], [], []
 def P(co, r):
     r = r if isinstance(r, tuple) else (r, r)
     pts.append(Vector(co)); rad.append((r[0] * K, r[1] * K)); return len(pts) - 1
-pel = P(T((0, 0.0, 0.95)), (0.15, 0.11)); bel = P(T((0, 0.0, 1.1)), (0.14, 0.1))
-che = P(T((0, 0.0, 1.3)), (0.178, 0.12)); upc = P(T((0, 0.012, 1.44)), (0.135, 0.098))
-nek = P(T((0, 0.015, 1.54)), 0.052); hed = P(HEADP((0, 0.0, 0.06)), 0.07)
+pel = P(T((0, 0.0, 0.95)), (0.162, 0.118)); bel = P(T((0, 0.0, 1.1)), (0.158, 0.112))
+che = P(T((0, 0.0, 1.3)), (0.2, 0.138)); upc = P(T((0, 0.014, 1.44)), (0.165, 0.116))
+nek = P(T((0, 0.015, 1.54)), 0.06); hed = P(HEADP((0, 0.0, 0.06)), 0.07)
 edges += [(pel, bel), (bel, che), (che, upc), (upc, nek), (nek, hed)]
 fingertips = []
 for s in (1, -1):
-    sh = P(T((s * 0.17, 0.03, 1.45)), 0.066); bi = P(T((s * 0.29, 0.03, 1.34)), 0.056)
-    el = P(T((s * 0.416, 0.03, 1.224)), 0.044); fa = P(T((s * 0.49, 0.02, 1.15)), 0.049)
-    wpos = T((s * 0.628, 0.0, 1.012)); wr = P(wpos, 0.03)
+    sh = P(T((s * 0.17, 0.03, 1.45)), 0.076); bi = P(T((s * 0.29, 0.03, 1.34)), 0.067)
+    el = P(T((s * 0.416, 0.03, 1.224)), 0.05); fa = P(T((s * 0.49, 0.02, 1.15)), 0.058)
+    wpos = T((s * 0.628, 0.0, 1.012)); wr = P(wpos, 0.034)
     edges += [(upc, sh), (sh, bi), (bi, el), (el, fa), (fa, wr)]
     fpos = T((s * 0.77, -0.02, 0.87))
     d = (fpos - wpos).normalized()
@@ -124,12 +124,12 @@ for s in (1, -1):
     t2 = t1 + (d * 0.8 - side * 0.25 + inward * 0.35).normalized() * 0.032 * K
     j0 = P(tb, 0.013); j1 = P(t1, 0.0112); j2 = P(t2, 0.0088)
     edges += [(wr, j0), (j0, j1), (j1, j2)]
-    hp = P(T((s * 0.1, 0.0, 0.9)), 0.092); th_ = P(T((s * 0.105, -0.005, 0.72)), 0.078)
-    kn = P(T((s * 0.11, -0.012, 0.52)), 0.053); ca = P(T((s * 0.115, 0.012, 0.34)), 0.06)
-    apos = T((s * 0.12, 0.02, 0.1)); an = P(apos, 0.04)
+    hp = P(T((s * 0.1, 0.0, 0.9)), 0.1); th_ = P(T((s * 0.108, -0.005, 0.72)), 0.088)
+    kn = P(T((s * 0.11, -0.012, 0.52)), 0.058); ca = P(T((s * 0.115, 0.012, 0.34)), 0.067)
+    apos = T((s * 0.12, 0.02, 0.1)); an = P(apos, 0.046)
     edges += [(pel, hp), (hp, th_), (th_, kn), (kn, ca), (ca, an)]
-    heel = P(apos + Vector((0, 0.03, -0.055)) * K, 0.034); mid = P(apos + Vector((0, -0.05, -0.055)) * K, (0.04, 0.03))
-    ball = P(apos + Vector((0, -0.11, -0.065)) * K, 0.036); toe = P(apos + Vector((0, -0.165, -0.068)) * K, 0.034)
+    heel = P(apos + Vector((0, 0.032, -0.05)) * K, 0.04); mid = P(apos + Vector((0, -0.05, -0.05)) * K, (0.047, 0.036))
+    ball = P(apos + Vector((0, -0.115, -0.058)) * K, (0.044, 0.038)); toe = P(apos + Vector((0, -0.172, -0.06)) * K, (0.04, 0.034))
     edges += [(an, heel), (an, mid), (mid, ball), (ball, toe)]
 sk_me = bpy.data.meshes.new(NAME + "_skel")
 sk_me.from_pydata([tuple(p) for p in pts], edges, [])
@@ -271,30 +271,34 @@ def wrap(bone, t0, t1, a0, a1, nt, na, gap, th, slot, bulge=0.0, cham=0.006, tri
 
 
 A_, B_ = ARM_A, ARM_B
-wrap("Chest", -0.3, 1.05, -84, 84, 6, 8, 0.008, 0.022, A_, bulge=0.022, trim=True)
-wrap("Chest", -0.25, 1.0, 108, 252, 5, 7, 0.008, 0.018, A_, bulge=0.012)
-wrap("Spine", 0.08, 0.8, 128, 232, 3, 6, 0.006, 0.013, B_, bulge=0.006)                  # lower back plate
-wrap("Spine", 0.05, 0.42, -58, 58, 2, 6, 0.006, 0.012, B_, bulge=0.004)
-wrap("Spine", 0.5, 0.82, -62, 62, 2, 6, 0.006, 0.012, B_, bulge=0.004)
-wrap("Neck", -0.15, 0.3, -180, 180, 1, 12, 0.004, 0.012, FRAME)
-wrap("Hips", -0.2, 0.15, -180, 180, 1, 16, 0.003, 0.012, WEB)                          # belt
+wrap("Chest", -0.32, 1.08, -88, 88, 6, 8, 0.012, 0.03, A_, bulge=0.034, trim=True)              # chest plate
+wrap("Chest", -0.28, 1.04, 104, 256, 5, 7, 0.012, 0.026, A_, bulge=0.022)                      # upper back plate
+wrap("Spine", 0.06, 0.82, 124, 236, 3, 6, 0.008, 0.018, B_, bulge=0.01)                        # lower back plate
+wrap("Spine", 0.04, 0.43, -62, 62, 2, 6, 0.008, 0.016, B_, bulge=0.008)                        # ab bands
+wrap("Spine", 0.49, 0.84, -66, 66, 2, 6, 0.008, 0.016, B_, bulge=0.008)
+wrap("Neck", -0.15, 0.3, -180, 180, 1, 12, 0.006, 0.016, FRAME)                                # collar
+wrap("Hips", -0.32, 0.2, -180, 180, 2, 18, 0.005, 0.02, WEB, bulge=0.004)                      # heavy belt
 for sd, n in ((1, "Left"), (-1, "Right")):
-    wrap(n + "UpperArm", -0.18, 0.44, -125, 125, 5, 8, 0.016, 0.026, A_, bulge=0.024, trim=True)   # pauldron
-    wrap(n + "UpperArm", 0.3, 0.56, -95, 95, 2, 6, 0.01, 0.014, B_, bulge=0.006)                     # lower pauldron layer
-    wrap(n + "LowerArm", 0.22, 0.93, -45, 160, 5, 7, 0.006, 0.015, A_, bulge=0.007, trim=True)      # forearm guard
-    wrap(n + "LowerArm", -0.1, 0.12, 120, 240, 2, 4, 0.008, 0.012, FRAME, bulge=0.006)               # elbow cap
-    pass  # (knuckle plate removed: read as a blade on the hand edge)                                   # knuckle plate
-    wrap(n + "UpperLeg", -0.05, 0.24, 15, 115, 2, 5, 0.012, 0.013, B_, bulge=0.006)                   # tasset
-    wrap(n + "UpperLeg", 0.24, 0.82, -82, 92, 5, 7, 0.009, 0.019, A_, bulge=0.016, trim=True)       # thigh
-    wrap(n + "LowerLeg", -0.1, 0.13, -58, 58, 3, 5, 0.012, 0.024, FRAME, bulge=0.014)                # knee pad
-    wrap(n + "LowerLeg", 0.16, 0.76, -86, 86, 5, 7, 0.009, 0.019, A_, bulge=0.014, trim=True)       # shin
-    wrap(n + "LowerLeg", 0.74, 1.04, -180, 180, 2, 12, 0.006, 0.013, RUBBER)                         # boot cuff
-    wrap(n + "Foot", -0.4, 1.08, -180, 180, 5, 12, 0.005, 0.013, RUBBER)                             # boot
-    wrap(n + "Toes", -0.15, 1.05, -125, 125, 3, 8, 0.004, 0.013, FRAME, bulge=0.004)                 # toe cap
+    wrap(n + "UpperArm", -0.22, 0.47, -132, 132, 5, 9, 0.022, 0.034, A_, bulge=0.036, trim=True)   # pauldron
+    wrap(n + "UpperArm", 0.3, 0.58, -100, 100, 2, 6, 0.016, 0.018, B_, bulge=0.01)                   # lower pauldron layer
+    wrap(n + "UpperArm", 0.6, 0.9, -70, 115, 2, 5, 0.008, 0.015, B_, bulge=0.008)                    # bicep plate
+    wrap(n + "LowerArm", 0.2, 0.93, -60, 175, 5, 8, 0.01, 0.02, A_, bulge=0.012, trim=True)         # forearm guard
+    wrap(n + "LowerArm", -0.12, 0.14, 115, 245, 2, 4, 0.01, 0.016, FRAME, bulge=0.008)               # elbow cap
+    wrap(n + "UpperLeg", -0.06, 0.26, 10, 120, 2, 5, 0.016, 0.016, B_, bulge=0.008)                  # tasset
+    wrap(n + "UpperLeg", -0.04, 0.22, 150, 250, 2, 4, 0.014, 0.014, B_, bulge=0.006)                 # rear tasset
+    wrap(n + "UpperLeg", 0.24, 0.82, -90, 98, 5, 7, 0.012, 0.022, A_, bulge=0.022, trim=True)       # thigh
+    wrap(n + "UpperLeg", 0.28, 0.8, 120, 240, 4, 5, 0.01, 0.018, B_, bulge=0.012)                    # rear thigh plate
+    wrap(n + "LowerLeg", -0.12, 0.15, -62, 62, 3, 5, 0.014, 0.028, FRAME, bulge=0.016)               # knee pad
+    wrap(n + "LowerLeg", 0.16, 0.76, -90, 90, 5, 7, 0.012, 0.022, A_, bulge=0.018, trim=True)       # shin
+    wrap(n + "LowerLeg", 0.2, 0.7, 118, 242, 4, 5, 0.01, 0.018, B_, bulge=0.012)                     # calf plate
+    wrap(n + "LowerLeg", 0.72, 1.04, -180, 180, 2, 12, 0.008, 0.018, RUBBER)                         # boot cuff
+    wrap(n + "Foot", -0.45, 1.1, -180, 180, 5, 12, 0.008, 0.018, RUBBER)                             # boot
+    wrap(n + "Toes", -0.15, 1.08, -128, 128, 3, 8, 0.006, 0.016, FRAME, bulge=0.006)                 # toe cap
 arm.normal_update()
 arm_bvh = BVHTree.FromBMesh(arm)
 # light strips on top of the armor (snap to armor surface from outside)
 for n in ("Left", "Right"):
+    wrap(n + "Foot", 0.05, 0.45, -70, 70, 2, 4, 0.002, 0.008, WEB, target="armor")   # instep strap
     wrap(n + "LowerArm", 0.35, 0.8, 58, 66, 3, 1, 0.0006, 0.004, LIGHT, cham=0.002, target="armor")
     wrap(n + "UpperLeg", 0.4, 0.72, 62, 70, 3, 1, 0.0006, 0.004, LIGHT, cham=0.002, target="armor")
 for a in (-40, 40):
@@ -339,14 +343,14 @@ def surf_frame(bone, t, a, ref=None, bvh=None, out=0.0):
     return p + d * out, X, d, Z
 
 
-for a, sz in ((-62, (0.06, 0.035, 0.075)), (-100, (0.05, 0.035, 0.065)), (62, (0.06, 0.035, 0.075)), (100, (0.05, 0.035, 0.065)),
-              (160, (0.075, 0.04, 0.07)), (200, (0.075, 0.04, 0.07))):
+for a, sz in ((-62, (0.07, 0.042, 0.085)), (-100, (0.06, 0.042, 0.075)), (62, (0.07, 0.042, 0.085)), (100, (0.06, 0.042, 0.075)),
+              (160, (0.085, 0.046, 0.08)), (200, (0.085, 0.046, 0.08))):
     p, X, Y, Z = surf_frame("Hips", 0.0, a)
     box(p + Y * sz[1] * 0.5 + Z * -0.012, X, Y, Z, sz, WEB, "Hips", bevel=0.007)
     box(p + Y * sz[1] * 1.0 + Z * (sz[2] * 0.33 - 0.012), X, Y, Z, (sz[0] * 1.04, 0.008, sz[2] * 0.32), WEB, "Hips", bevel=0.003)  # flap
 p, X, Y, Z = surf_frame("Hips", 0.0, 0)
-box(p + Y * 0.008, X, Y, Z, (0.07, 0.016, 0.045), FRAME, "Hips", bevel=0.004)                           # buckle
-box(p + Y * 0.017, X, Y, Z, (0.03, 0.004, 0.012), LIGHT, "Hips", bevel=0.0)
+box(p + Y * 0.01, X, Y, Z, (0.085, 0.02, 0.055), FRAME, "Hips", bevel=0.004)                           # buckle
+box(p + Y * 0.021, X, Y, Z, (0.036, 0.004, 0.014), LIGHT, "Hips", bevel=0.0)
 # backpack / power pack on the chest back plate
 p, X, Y, Z = surf_frame("Chest", 0.45, 180)
 bc = p + Y * 0.055
@@ -361,12 +365,23 @@ box(bc + Z * 0.17 + Y * -0.005, X, Y, Z, (0.18, 0.07, 0.04), FRAME, "Chest", bev
 for k in range(3):
     box(bc + Y * 0.062 + Z * (0.06 - k * 0.04), X, Y, Z, (0.11, 0.006, 0.012), LIGHT if k == 1 else FRAME, "Chest", bevel=0.0)
 BACK_SOCKET = (bc + Y * 0.08, X, Y, Z)
-# boot soles (sized from the skeleton so they stay under the boot)
+# rugged boot soles: midsole + transverse tread lugs + heel block (sized from the skeleton)
 for sx_, n in ((1, "Left"), (-1, "Right")):
     apos = T((sx_ * 0.12, 0.02, 0.1))
-    y0, y1 = apos.y + 0.072 * K, apos.y - 0.212 * K
-    box(Vector((apos.x, (y0 + y1) / 2, 0.016)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)),
-        (0.094 * K, (y0 - y1) * 0.94, 0.032), RUBBER, n + "Foot", bevel=0.008)
+    y0, y1 = apos.y + 0.085 * K, apos.y - 0.235 * K
+    wdt = 0.112 * K
+    X3, Y3, Z3 = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+    box(Vector((apos.x, (y0 + y1) / 2, 0.026)), X3, Y3, Z3, (wdt, (y0 - y1), 0.03), RUBBER, n + "Foot", bevel=0.008)
+    box(Vector((apos.x, (y0 + y1) / 2, 0.042)), X3, Y3, Z3, (wdt + 0.006, (y0 - y1) + 0.004, 0.008), FRAME, n + "Foot", bevel=0.002)  # welt
+    nl = 9
+    for k in range(nl):
+        yy = y1 + 0.02 + (y0 - y1 - 0.04) * k / (nl - 1)
+        if 0.38 < k / (nl - 1) < 0.6:
+            continue                                                  # arch gap
+        box(Vector((apos.x, yy, 0.0055)), X3, Y3, Z3, (wdt - 0.008, 0.016, 0.011), RUBBER, n + "Foot", bevel=0.0)
+    for sx2 in (-1, 1):                                               # side lugs
+        box(Vector((apos.x + sx2 * (wdt / 2 - 0.004), (y0 + y1) / 2, 0.014)), X3, Y3, Z3, (0.01, (y0 - y1) * 0.8, 0.012), RUBBER,
+            n + "Foot", bevel=0.0)
 arm.normal_update()
 
 # ------------------------------------------------------------------ helmet
@@ -393,6 +408,22 @@ def shell_t(d):
         return 0.08 * K
     m = max(acc)
     return m + math.log(sum(math.exp(kk * (t - m)) for t in acc)) / kk
+shell_s = shell_t
+FACETS = []
+for nrm, fr in (((0, 0, 1), 0.95), ((0, -0.62, 0.78), 0.955), ((0, 0.6, 0.8), 0.955), ((1, 0, 0.12), 0.95), ((-1, 0, 0.12), 0.95),
+                ((0.72, 0, 0.7), 0.955), ((-0.72, 0, 0.7), 0.955), ((0.62, -0.62, 0.45), 0.955), ((-0.62, -0.62, 0.45), 0.955),
+                ((0.75, -0.55, -0.35), 0.95), ((-0.75, -0.55, -0.35), 0.95), ((0, -1, -0.3), 0.955), ((0.6, -0.8, -0.05), 0.96),
+                ((-0.6, -0.8, -0.05), 0.96), ((0, 1, 0), 0.96), ((0.7, 0.7, 0.1), 0.955), ((-0.7, 0.7, 0.1), 0.955),
+                ((0.45, -0.55, -0.7), 0.95), ((-0.45, -0.55, -0.7), 0.95)):
+    nv_ = Vector(nrm).normalized()
+    FACETS.append((nv_, shell_s(nv_) * fr))
+def shell_t(d):
+    r = shell_s(d)
+    for nv_, o in FACETS:
+        c_ = d.dot(nv_)
+        if c_ > 0.05:
+            r = min(r, o / c_)
+    return r
 res = bmesh.ops.create_icosphere(hel, subdivisions=5, radius=1.0)
 for v in res["verts"]:
     d = v.co.normalized()
