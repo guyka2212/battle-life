@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BattleLife.Lobby
+{
+    /// <summary>Everything the main-menu diorama needs, collected by the editor menu
+    /// "Battle Life/Build Lobby Assets" into Resources/LobbyAssets.asset. Clips that md hasn't
+    /// delivered yet stay null and the diorama falls back to code-driven poses.</summary>
+    public class LobbyAssets : ScriptableObject
+    {
+        [Serializable]
+        public class Skin
+        {
+            public string itemId;          // e.g. skin_char_recruit
+            public Material material;
+            public bool showCrest;
+            public Color lightColor = Color.white;
+        }
+
+        public GameObject soldier, rifle, floorTile;
+        public GameObject[] zombies = Array.Empty<GameObject>();
+        public Material[] zombieMaterials = Array.Empty<Material>();
+        public GameObject[] props = Array.Empty<GameObject>();
+        public List<Skin> skins = new();
+
+        public AnimationClip soldierIdle, soldierWalk, soldierFire, zombieWalk, zombieDeath;
+
+        static LobbyAssets _loaded;
+        public static LobbyAssets Load() => _loaded ? _loaded : _loaded = Resources.Load<LobbyAssets>("LobbyAssets");
+
+        public Skin SkinFor(string itemId) =>
+            skins.Find(s => s.itemId == itemId) ?? skins.Find(s => s.itemId == "skin_char_recruit") ?? (skins.Count > 0 ? skins[0] : null);
+    }
+}

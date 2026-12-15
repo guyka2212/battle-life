@@ -5,7 +5,9 @@
         "BattleLife.Runtime",
         "Unity.Recorder",
         "Unity.Recorder.Editor",
-        "Unity.Netcode.Runtime"
+        "Unity.Netcode.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
     ],
     "includePlatforms": [
         "Editor"
