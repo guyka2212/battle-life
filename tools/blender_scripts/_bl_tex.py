@@ -38,12 +38,13 @@ def sstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def cracks(n, seed, freq=6.0, width=0.035, density=0.35):
+def cracks(n, seed, freq=6.0, width=0.035, density=0.35, detail=True):
     """network of thin cracks (0..1), from ridged band-passed noise, masked to make them sparse."""
     r = 1 - np.abs(fbm(n, 2.2, seed, lo=freq * 0.6, hi=freq * 2.5))
     line = sstep(1 - width, 1 - width * 0.25, r)
     det = 1 - np.abs(fbm(n, 1.6, seed + 1, lo=freq * 2, hi=freq * 8))
-    line = np.maximum(line, 0.6 * sstep(1 - width * 0.6, 1 - width * 0.15, det) * sstep(0.2, 0.6, line + blur(line, 6) * 4))
+    if detail:
+        line = np.maximum(line, 0.6 * sstep(1 - width * 0.6, 1 - width * 0.15, det) * sstep(0.2, 0.6, line + blur(line, 6) * 4))
     mask = sstep(density - 0.15, density + 0.15, fbm(n, 2.5, seed + 2, lo=1, hi=8) * 0.5 + 0.5)
     return np.clip(line * mask, 0, 1)
 

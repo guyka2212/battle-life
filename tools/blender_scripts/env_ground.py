@@ -31,7 +31,7 @@ joint = np.maximum(sstep(4.0, 1.5, edge)[None, :], sstep(4.0, 1.5, edge)[:, None
 
 # cracked concrete
 v1 = fbm(N, 2.2, 1, lo=1, hi=18); v2 = fbm(N, 1.0, 2, lo=60)
-cr = cracks(N, 3, freq=5, width=0.03, density=0.5)
+cr = cracks(N, 3, freq=3.2, width=0.018, density=0.68, detail=False)
 stain = sstep(0.55, 0.85, fbm(N, 2.6, 4, lo=1, hi=6) * 0.5 + 0.5)
 sp, sid = stamps(N, 2500, 1.2, 3.2, 5)
 pits = sstep(0.72, 0.9, fbm(N, 0.8, 6, lo=80) * 0.5 + 0.5)
@@ -48,8 +48,8 @@ v1 = fbm(N, 2.4, 11, lo=1, hi=20); v2 = fbm(N, 1.2, 12, lo=50); clod = fbm(N, 1.
 gm = sstep(-0.35, 0.3, fbm(N, 2.4, 14, lo=1, hi=8))
 gh, gid = stamps(N, 4200, 2.5, 10.0, 15)
 rng = np.random.default_rng(16)
-pal = np.concatenate([[[0, 0, 0]], np.array([(0.42, 0.4, 0.37), (0.55, 0.52, 0.46), (0.33, 0.31, 0.3), (0.5, 0.44, 0.36),
-                                              (0.62, 0.6, 0.56)])[rng.integers(0, 5, 4200)] * rng.uniform(0.8, 1.15, (4200, 1))])
+pal = np.concatenate([[[0, 0, 0]], np.array([(0.34, 0.32, 0.3), (0.42, 0.39, 0.34), (0.27, 0.26, 0.25), (0.4, 0.35, 0.28),
+                                              (0.46, 0.44, 0.41)])[rng.integers(0, 5, 4200)] * rng.uniform(0.8, 1.15, (4200, 1))])
 keep = (gm > rng.uniform(0, 1, 4201)[gid]) & (gid > 0)
 gh = gh * keep
 dirt = col((0.33, 0.255, 0.18), N) * (1 + 0.16 * v1 + 0.07 * v2 + 0.1 * clod)[..., None]
@@ -69,9 +69,9 @@ dry = sstep(0.2, 0.7, fbm(N, 2.5, 28, lo=2, hi=12) * 0.5 + 0.5)
 gh2, gid2 = stamps(N, 700, 2.0, 7.0, 29)
 dirt = col((0.36, 0.28, 0.19), N) * (1 + 0.15 * v1 + 0.06 * v2)[..., None]
 dirt = mix(dirt, col((0.5, 0.48, 0.44), N) * (0.8 + 0.3 * gh2)[..., None], sstep(0.02, 0.1, gh2) * (1 - g))
-grass = mix(col((0.13, 0.2, 0.05), N), col((0.28, 0.34, 0.11), N), np.clip(bl * 0.9 + 0.5, 0, 1))
+grass = mix(col((0.08, 0.14, 0.03), N), col((0.32, 0.38, 0.12), N), np.clip(bl * 1.6 + 0.5, 0, 1))
 grass = mix(grass, col((0.42, 0.38, 0.17), N) * (0.85 + 0.3 * bl)[..., None], dry * 0.7)
-cov = np.clip(g * (0.75 + 0.5 * bl), 0, 1)
+cov = np.clip(g * (0.7 + 0.9 * bl) + 0.25 * sstep(0.3, 0.6, bl) * sstep(0.1, 0.4, g + 0.2), 0, 1)
 c = mix(dirt, grass, cov)
 h = 0.2 * v1 + 0.5 * cov * (bl * 0.5 + 0.5) + 0.6 * gh2 * (1 - g)
 M_GRASS = write_set("Ground_GrassDirt", c, h, np.zeros((N, N)), 0.14 + 0.12 * cov, 2.2)
