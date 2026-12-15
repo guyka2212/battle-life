@@ -23,9 +23,9 @@ namespace BattleLife.Lobby
         /// Testing/preview only: forces the squad's skins instead of the real party.
         public static List<string> SquadOverride;
         /// Zombies further ahead than this are still off the right edge of the frame.
-        public static float OnScreenZ = 0.9f;
+        public static float OnScreenZ = 1.6f;
         /// Crouched walk applied over the clips: muscle offsets and hip drop (knee about 138 degrees).
-        public static float CrouchKnee = -0.42f, CrouchThigh = 0.30f, CrouchFoot = 0.22f, CrouchLean = 0.18f, CrouchDrop = 0.12f;
+        public static float CrouchKnee = -0.26f, CrouchThigh = 0.20f, CrouchFoot = 0.22f, CrouchLean = 0.18f, CrouchDrop = 0.07f;   // measured: planted knee 138-140
         public static readonly Dictionary<string, float> SoldierTweaks = new(), ZombieTweaks = new();
         /// Squad slots: leader first, then left/right of him and a step behind.
         static readonly Vector3[] Slots = { new(0, 0, 0), new(-1.5f, 0, -0.9f), new(1.5f, 0, -0.9f), new(-3f, 0, -1.8f) };
@@ -269,7 +269,7 @@ namespace BattleLife.Lobby
             {
                 actor = new Actor(go, _a.zombieWalk, _a.zombieDeath, false) { phase = (float)_rng.NextDouble() * 6f },
                 speed = speed,
-                hp = go.name.Contains("Tank") ? 9 : 3,
+                hp = go.name.Contains("Tank") ? 4 : 2,
                 chest = FindDeep(go.transform, "Chest") ?? go.transform,
             });
         }
@@ -330,28 +330,33 @@ namespace BattleLife.Lobby
 
         void TickTrooper(Trooper t, float dt)
         {
-            if (t.target == null || t.target.dead || (t.target.chest.position - t.slot).magnitude > 14f)
+            if (t.target == null || t.target.dead || (t.target.chest.position - t.slot).magnitude > 14f || t.target.chest.position.z < t.slot.z + 0.2f)
             {
                 t.target = null;
                 float best = 14f;
                 foreach (var z in _zombies)
                 {
-                    if (z.dead || z.actor.root.transform.position.z > OnScreenZ) continue;   // only shoot what the camera sees
+                    var zp = z.actor.root.transform.position;
+                    if (z.dead || zp.z > OnScreenZ || zp.z < t.slot.z + 0.4f) continue;   // only what the camera sees, and only ahead
                     float d = (z.actor.root.transform.position - t.slot).magnitude;
                     if (d < best) { best = d; t.target = z; }
                 }
             }
             var root = t.actor.root.transform;
-            float yaw = 0;
-            if (t.target != null)
+            // Feet keep walking straight at the camera; only the upper body, head and rifle turn to the target.
+            // Steer by the barrel itself, which also cancels the angle the clip holds the rifle at.
+            root.rotation = Quaternion.identity;
+            float err = 0f;
+            if (t.target != null && t.muzzle && t.rifle)
             {
-                var dir = t.target.chest.position - root.position; dir.y = 0;
-                const float lim = 80f;   // targets are always ahead
-                yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.forward, dir, Vector3.up), -lim, lim);
+                var to = t.target.chest.position - t.muzzle.position; to.y = 0;
+                var barrel = t.rifle.forward; barrel.y = 0;
+                err = Vector3.SignedAngle(barrel, to, Vector3.up);
+                t.actor.twist = Mathf.Clamp(t.actor.twist + Mathf.Clamp(err, -200f * dt, 200f * dt), -85f, 85f);
             }
-            root.rotation = Quaternion.RotateTowards(root.rotation, Quaternion.Euler(0, yaw, 0), dt * 220f);
+            else t.actor.twist = Mathf.MoveTowards(t.actor.twist, 0f, dt * 120f);
             t.actor.moving = _move;
-            bool onTarget = t.target != null && Mathf.Abs(Mathf.DeltaAngle(root.eulerAngles.y, yaw)) < 8f;
+            bool onTarget = t.target != null && Mathf.Abs(err) < 8f;
             t.actor.aim = Mathf.MoveTowards(t.actor.aim, t.target != null ? 1f : 0f, dt * 3f);
 
             t.cooldown -= dt;
@@ -454,6 +459,7 @@ namespace BattleLife.Lobby
             public readonly GameObject root;
             public readonly bool clipDriven;
             public float phase, aim, kick, moving = 1f;
+            public float twist;   // degrees the upper body turns away from the walking direction (same sign as root yaw)
             AnimationMixerPlayable _legs;   // soldier: walk / idle blend
             readonly bool _soldier;
             readonly Animator _anim;
@@ -559,6 +565,11 @@ namespace BattleLife.Lobby
             {
                 if (_crouch != null)
                 {
+                    // Get/SetHumanPose disagree about the root's own rotation (the turn got applied twice),
+                    // so pose the crouch with the root briefly unrotated and put it back after.
+                    var at = _anim.transform;
+                    var keep = at.rotation;
+                    at.rotation = Quaternion.identity;
                     _crouch.GetHumanPose(ref _hp);
                     void Add(string n, float v) { if (_m.TryGetValue(n, out var i)) _hp.muscles[i] = Mathf.Clamp(_hp.muscles[i] + v, -1f, 1f); }
                     foreach (var side in new[] { "Left ", "Right " })
@@ -568,9 +579,21 @@ namespace BattleLife.Lobby
                         Add(side + "Foot Up-Down", CrouchFoot);
                     }
                     Add("Spine Front-Back", CrouchLean);
+
                     Add("Head Nod Down-Up", -CrouchLean * 0.8f);   // eyes stay level
                     _hp.bodyPosition += Vector3.down * CrouchDrop;
                     _crouch.SetHumanPose(ref _hp);
+                    at.rotation = keep;
+                    // Upper-body aim: turn spine and chest about the vertical (arms and rifle follow), head a bit more.
+                    if (Mathf.Abs(twist) > 0.1f)
+                    {
+                        var spine = _anim.GetBoneTransform(HumanBodyBones.Spine);
+                        var chest = _anim.GetBoneTransform(HumanBodyBones.Chest);
+                        var head = _anim.GetBoneTransform(HumanBodyBones.Head);
+                        if (spine) spine.rotation = Quaternion.AngleAxis(twist * 0.5f, Vector3.up) * spine.rotation;
+                        if (chest) chest.rotation = Quaternion.AngleAxis(twist * 0.5f, Vector3.up) * chest.rotation;
+                        if (head) head.rotation = Quaternion.AngleAxis(twist * 0.15f, Vector3.up) * head.rotation;
+                    }
                 }
                 if (_pose == null)
                 {

@@ -20,6 +20,48 @@ namespace BattleLife.EditorTools
         const string MatDir = Root + "/Materials/Characters";
         const string AnimDir = Root + "/Animations";
         const string AssetPath = "Assets/_BattleLife/Resources/LobbyAssets.asset";
+        const string WeaponViewsPath = "Assets/_BattleLife/Resources/WeaponViews.asset";
+
+        /// Lowest height (2.5 mm steps, centre line) where a ray along the barrel passes the whole gun unblocked.
+        static float ClearLine(GameObject prefab)
+        {
+            if (!prefab) return 0.15f;
+            var go = UnityEngine.Object.Instantiate(prefab, new Vector3(500, 500, 500), Quaternion.identity);
+            try
+            {
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                Physics.SyncTransforms();
+                float clearFrom = 0.3f;
+                for (float y = 0.3f; y >= 0f; y -= 0.0025f)
+                {
+                    var o = go.transform.TransformPoint(new Vector3(0, y, -1f));
+                    bool hit = false;
+                    foreach (var h in Physics.RaycastAll(o, go.transform.forward, 3f))
+                        if (h.collider.transform.IsChildOf(go.transform)) { hit = true; break; }
+                    if (hit) break;
+                    clearFrom = y;
+                }
+                return clearFrom;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        /// md's four gun models for the first-person view / aim down sights.
+        public static void BuildWeaponViews()
+        {
+            var v = AssetDatabase.LoadAssetAtPath<BattleLife.Weapons.WeaponViews>(WeaponViewsPath);
+            if (!v)
+            {
+                v = ScriptableObject.CreateInstance<BattleLife.Weapons.WeaponViews>();
+                AssetDatabase.CreateAsset(v, WeaponViewsPath);
+            }
+            GameObject W(string n) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Weapons/SM_Wpn_{n}.fbx");
+            v.pistol = W("Pistol"); v.smg = W("SMG"); v.shotgun = W("Shotgun"); v.rifle = W("AssaultRifle");
+            v.pistolClear = ClearLine(v.pistol); v.smgClear = ClearLine(v.smg);
+            v.shotgunClear = ClearLine(v.shotgun); v.rifleClear = ClearLine(v.rifle);
+            EditorUtility.SetDirty(v);
+            AssetDatabase.SaveAssets();
+        }
 
         [Serializable] class SkinJson { public string id, baseColor, emission, maskMap, normal; public float emissionIntensity = 1; public float[] lightColor; public bool showCrest; }
         [Serializable] class SkinsFile { public string mesh; public SkinJson[] skins; }
@@ -27,6 +69,7 @@ namespace BattleLife.EditorTools
         [MenuItem("Battle Life/Build Lobby Assets")]
         public static void Build()
         {
+            BuildWeaponViews();
             FixTextures(Chars + "/Textures");
             FixTextures(Root + "/Textures");
             var soldierPath = Chars + "/SK_Player_Soldier.fbx";

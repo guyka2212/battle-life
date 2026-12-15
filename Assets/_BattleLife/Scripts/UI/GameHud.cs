@@ -108,7 +108,8 @@ namespace BattleLife.UI
             if (_hurtFlash > 0 || low > 0) UiStyle.Vignette(new Color(1f, 0.08f, 0.1f, Mathf.Max(_hurtFlash * 0.7f, low * 0.75f)));
 
             // ---- crosshair ----
-            if (_rig.Mode != ViewMode.SecondPerson && !_health.IsDead)
+            var view = _rig.GetComponent<BattleLife.Weapons.ViewModel>();
+            if (_rig.Mode != ViewMode.SecondPerson && !_health.IsDead && !(view && view.Aiming))   // aiming: you use the sight instead
             {
                 var c = new Vector2(w / 2f, h / 2f);
                 float gap = 5 + (_weapons.IsReloading ? 6 : 0);

@@ -136,6 +136,7 @@ namespace BattleLife.Core
             c.team = team; c.displayName = name; c.isLocalPlayer = true;
             p.AddComponent<BlinkTeleport>();
             p.AddComponent<WeaponHolder>();
+            p.AddComponent<ViewModel>();
             p.AddComponent<Interactor>();
         }
 

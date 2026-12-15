@@ -17,11 +17,13 @@ namespace BattleLife.Weapons
         public int Kills { get; set; }
 
         PlayerCameraRig _rig;
+        ViewModel _view;
         float _nextShot, _reloadEnd;
 
         void Awake()
         {
             _rig = GetComponent<PlayerCameraRig>();
+            _view = GetComponent<ViewModel>();
             if (Slots.Count == 0) Give(WeaponCatalog.Get("wpn_pistol_m9"));
         }
 
@@ -79,9 +81,11 @@ namespace BattleLife.Weapons
             var w = Active;
             w.Ammo--;
             _nextShot = Time.time + w.FireInterval;
-            bool aiming = GameInput.Aim.IsPressed();
+            if (!_view) _view = GetComponent<ViewModel>();
+            bool aiming = _view ? _view.Aiming : GameInput.Aim.IsPressed();
             var cam = _rig.Cam.transform;
-            var tracerStart = cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
+            var tracerStart = _view ? _view.MuzzlePosition : cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
+            if (_view) _view.Kick();
             int k = WeaponFire.Fire(w, _rig.AimRay, gameObject, aiming ? 0.4f : 1f, tracerStart);
             Kills += k;
             _rig.AddRecoil(w.Stats.recoil * (aiming ? 0.6f : 1f));

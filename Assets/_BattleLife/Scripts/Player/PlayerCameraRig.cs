@@ -18,6 +18,11 @@ namespace BattleLife.Player
         public ViewMode Mode { get; private set; } = ViewMode.FirstPerson;
         public Transform Eye { get; private set; }
         public float Pitch => _pitch;
+        /// Aiming down sights in third person borrows the first-person view while the button is held.
+        public bool ForceFirstPerson { get; set; }
+        public ViewMode EffectiveMode => ForceFirstPerson ? ViewMode.FirstPerson : Mode;
+        /// Lower while aiming so the zoomed view isn't twitchy.
+        public float SensitivityScale { get; set; } = 1f;
 
         /// Ray used for shooting and teleport: always from the eyes, in the look direction,
         /// so second-person view (camera facing you) still aims where the character looks.
@@ -53,7 +58,7 @@ namespace BattleLife.Player
         {
             if (!GameInput.UiOpen)
             {
-                var d = GameInput.Look.ReadValue<Vector2>() * sensitivity;
+                var d = GameInput.Look.ReadValue<Vector2>() * sensitivity * SensitivityScale;
                 _yaw += d.x;
                 _pitch = Mathf.Clamp(_pitch - d.y, -85f, 85f);
                 if (GameInput.CameraView.WasPressedThisFrame())
@@ -74,7 +79,7 @@ namespace BattleLife.Player
             Eye.localRotation = Quaternion.Euler(_pitch, 0, 0);
 
             var ct = Cam.transform;
-            switch (Mode)
+            switch (EffectiveMode)
             {
                 case ViewMode.FirstPerson:
                     ct.SetPositionAndRotation(Eye.position, Eye.rotation);
@@ -94,7 +99,7 @@ namespace BattleLife.Player
                 }
             }
             foreach (var r in hideInFirstPerson)
-                if (r) r.shadowCastingMode = Mode == ViewMode.FirstPerson
+                if (r) r.shadowCastingMode = EffectiveMode == ViewMode.FirstPerson
                     ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
                     : UnityEngine.Rendering.ShadowCastingMode.On;
         }

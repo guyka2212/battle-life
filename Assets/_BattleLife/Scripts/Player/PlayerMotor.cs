@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace BattleLife.Player
 {
-    public enum MoveState { Idle, Walk, Sprint, Sneak, Air, Roll }
+    public enum MoveState { Idle, Walk, Sprint, Sneak, Air, Roll, Slide }
 
-    /// <summary>WASD movement, Shift sprint, Ctrl sneak, double-Ctrl roll, Space jump.</summary>
+    /// <summary>WASD movement, Shift sprint, Ctrl sneak (Ctrl while walking/sprinting = slide), double-Ctrl roll, Space jump.</summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerMotor : MonoBehaviour
     {
@@ -24,6 +24,12 @@ namespace BattleLife.Player
         public float rollSpeed = 11f;
         public float rollDuration = 0.45f;
         public float rollCooldown = 0.6f;
+        [Header("Slide (Ctrl while moving)")]
+        public float slideBoost = 1.25f;      // entry speed = current speed x boost (at least sprint speed)
+        public float slideFriction = 7f;      // m/s lost per second
+        public float slideMaxTime = 1.1f;
+        public float slideCooldown = 0.5f;
+        public float slideHeight = 0.9f;
 
         CharacterController _cc;
         Vector3 _velocity;          // horizontal + vertical
@@ -31,10 +37,14 @@ namespace BattleLife.Player
         Cooldown _rollCd;
         float _rollEnd;
         Vector3 _rollDir;
+        bool _sliding;
+        Vector3 _slideVel;
+        float _slideEnd, _nextSlide;
 
         public MoveState State { get; private set; }
         public Vector3 Velocity => _velocity;
         public bool IsGrounded => _cc.isGrounded;
+        public bool IsSliding => _sliding;
         public float SpeedMultiplier { get; set; } = 1f;
 
         void Awake()
@@ -53,9 +63,32 @@ namespace BattleLife.Player
             bool sprintHeld = !GameInput.UiOpen && GameInput.Sprint.IsPressed();
             bool sneakHeld = !GameInput.UiOpen && GameInput.Sneak.IsPressed();
 
-            // Double Ctrl = roll
-            if (!GameInput.UiOpen && GameInput.Sneak.WasPressedThisFrame() && _ctrlTap.Press(Time.time)
-                && _rollCd.IsReady(Time.time) && _cc.isGrounded)
+            var flat = new Vector3(_velocity.x, 0, _velocity.z);
+            bool ctrlDown = !GameInput.UiOpen && GameInput.Sneak.WasPressedThisFrame();
+            bool doubleTap = ctrlDown && _ctrlTap.Press(Time.time);
+
+            // Ctrl while walking or sprinting = slide (keeps sliding while Ctrl is held, ends into a sneak)
+            if (ctrlDown && !doubleTap && !_sliding && _cc.isGrounded && Time.time >= _nextSlide
+                && input.sqrMagnitude > 0.01f && flat.magnitude > walkSpeed * 0.7f)
+            {
+                _sliding = true;
+                _slideVel = flat.normalized * Mathf.Max(flat.magnitude * slideBoost, sprintSpeed);
+                _slideEnd = Time.time + slideMaxTime;
+            }
+            if (_sliding)
+            {
+                _slideVel = Vector3.MoveTowards(_slideVel, Vector3.zero, slideFriction * dt);
+                bool jumped = GameInput.Jump.WasPressedThisFrame() && !GameInput.UiOpen;
+                if (!sneakHeld || jumped || Time.time > _slideEnd || _slideVel.magnitude < sneakSpeed || !_cc.isGrounded)
+                {
+                    _sliding = false;
+                    _nextSlide = Time.time + slideCooldown;
+                }
+            }
+
+            // Double Ctrl = roll (wins over a slide that the first tap started)
+            if (doubleTap) _sliding = false;
+            if (doubleTap && _rollCd.IsReady(Time.time) && _cc.isGrounded)
             {
                 var wish = transform.TransformDirection(new Vector3(input.x, 0, input.y));
                 _rollDir = wish.sqrMagnitude > 0.01f ? wish.normalized : transform.forward;
@@ -64,13 +97,22 @@ namespace BattleLife.Player
             }
 
             bool rolling = Time.time < _rollEnd;
-            SetHeight(rolling || sneakHeld ? sneakHeight : standHeight, dt);
+            SetHeight(_sliding ? slideHeight : rolling || sneakHeld ? sneakHeight : standHeight, dt * (_sliding ? 2.5f : 1f));
 
             Vector3 horizontal;
             if (rolling)
             {
                 horizontal = _rollDir * rollSpeed;
                 State = MoveState.Roll;
+            }
+            else if (_sliding)
+            {
+                // a little steering, no extra speed
+                var wish = transform.TransformDirection(new Vector3(input.x, 0, input.y));
+                if (wish.sqrMagnitude > 0.01f)
+                    _slideVel = Vector3.RotateTowards(_slideVel, wish.normalized * _slideVel.magnitude, 0.6f * dt, 0f);
+                horizontal = _slideVel;
+                State = MoveState.Slide;
             }
             else
             {
