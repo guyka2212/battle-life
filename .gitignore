@@ -39,3 +39,6 @@ backend/cloudcode/**/obj/
 backend/cloudcode/dist/
 backend/cloudcode/**/TestResults/
 tools/__pycache__/
+# Unity's rules above ignore *.csproj / *.sln; the Cloud Code module needs its own.
+!backend/cloudcode/**/*.csproj
+!backend/cloudcode/**/*.sln

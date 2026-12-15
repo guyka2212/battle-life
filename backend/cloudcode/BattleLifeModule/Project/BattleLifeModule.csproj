@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>BattleLifeModule</AssemblyName>
+    <RootNamespace>BattleLife.CloudCode</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Com.Unity.Services.CloudCode.Core" Version="0.0.*" />
+    <PackageReference Include="Com.Unity.Services.CloudCode.Apis" Version="0.0.*" />
+  </ItemGroup>
+</Project>
