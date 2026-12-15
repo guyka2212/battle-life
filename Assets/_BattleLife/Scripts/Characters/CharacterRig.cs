@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using BattleLife.Lobby;
+using UnityEngine;
+
+namespace BattleLife.Characters
+{
+    /// <summary>Helpers shared by the in-match <see cref="CharacterAnimator"/> and the main-menu diorama:
+    /// bone lookup, the upper-body mask the fire layer uses, skins on md's soldier and the crouch posed
+    /// over the clips through the humanoid muscles.</summary>
+    public static class CharacterRig
+    {
+        public static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var f = FindDeep(c, name); if (f) return f; }
+            return null;
+        }
+
+        /// md's rifle mount: the exact placement the clips were solved with.
+        public static Transform RifleSocket(Transform model) =>
+            FindDeep(model, "Socket_Weapon_R_Rifle") ?? FindDeep(model, "Socket_Weapon_R");
+
+        static AvatarMask _upper;
+        /// Everything above the hips: the fire layer moves arms, spine and head while the legs keep walking.
+        public static AvatarMask UpperBodyMask()
+        {
+            if (_upper) return _upper;
+            _upper = new AvatarMask();
+            for (var p = AvatarMaskBodyPart.Root; p < AvatarMaskBodyPart.LastBodyPart; p++)
+                _upper.SetHumanoidBodyPartActive(p, p is not (AvatarMaskBodyPart.Root or AvatarMaskBodyPart.LeftLeg or AvatarMaskBodyPart.RightLeg
+                    or AvatarMaskBodyPart.LeftFootIK or AvatarMaskBodyPart.RightFootIK));
+            return _upper;
+        }
+
+        /// Puts a character skin on md's soldier. lodsOnly0: just LOD0 (+ crest) active, as in the lobby
+        /// close-up; otherwise every LOD keeps its renderer for a LODGroup to pick from.
+        public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only)
+        {
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                bool crest = r.name.EndsWith("Crest");
+                bool lod = r.name.Contains("_LOD");
+                bool on = crest ? skin != null && skin.showCrest : !lod0Only || !lod || r.name.EndsWith("LOD0");
+                r.gameObject.SetActive(on);
+                if (skin?.material) r.sharedMaterial = skin.material;
+            }
+        }
+
+        static Dictionary<string, int> _muscles;
+        public static int Muscle(string name)
+        {
+            if (_muscles == null)
+            {
+                _muscles = new Dictionary<string, int>();
+                for (int i = 0; i < HumanTrait.MuscleCount; i++) _muscles[HumanTrait.MuscleName[i]] = i;
+            }
+            return _muscles.TryGetValue(name, out var m) ? m : -1;
+        }
+
+        /// Muscle offsets layered over a clip, and how far the hips drop.
+        public struct PoseOffset
+        {
+            public float thigh, knee, foot, lean, drop;
+            public static PoseOffset Lerp(PoseOffset a, PoseOffset b, float t) => new()
+            {
+                thigh = Mathf.Lerp(a.thigh, b.thigh, t), knee = Mathf.Lerp(a.knee, b.knee, t), foot = Mathf.Lerp(a.foot, b.foot, t),
+                lean = Mathf.Lerp(a.lean, b.lean, t), drop = Mathf.Lerp(a.drop, b.drop, t),
+            };
+            public static PoseOffset operator *(PoseOffset a, float w) => Lerp(default, a, w);
+        }
+
+        /// Adds `o` to the pose the clips produced this frame. Call from LateUpdate.
+        /// Get/SetHumanPose disagree about the animator transform's own rotation (the yaw got applied
+        /// twice), so the pose is read and written with that transform briefly unrotated.
+        public static void ApplyPoseOffset(HumanPoseHandler h, ref HumanPose hp, Transform animatorTransform, in PoseOffset o)
+        {
+            var keep = animatorTransform.rotation;
+            animatorTransform.rotation = Quaternion.identity;
+            h.GetHumanPose(ref hp);
+            var m = hp.muscles;
+            void Add(string n, float v) { int i = Muscle(n); if (i >= 0 && i < m.Length) m[i] = Mathf.Clamp(m[i] + v, -1f, 1f); }
+            foreach (var side in new[] { "Left ", "Right " })
+            {
+                Add(side + "Upper Leg Front-Back", o.thigh);
+                Add(side + "Lower Leg Stretch", o.knee);
+                Add(side + "Foot Up-Down", o.foot);
+            }
+            Add("Spine Front-Back", o.lean);
+            Add("Head Nod Down-Up", -o.lean * 0.8f);   // eyes stay level
+            hp.bodyPosition += Vector3.down * o.drop;
+            h.SetHumanPose(ref hp);
+            animatorTransform.rotation = keep;
+        }
+
+        /// Turns spine and chest (arms and rifle follow) and a little of the head about `axis`.
+        public static void TurnUpperBody(Animator anim, Vector3 axis, float degrees)
+        {
+            if (!anim || Mathf.Abs(degrees) < 0.1f) return;
+            var spine = anim.GetBoneTransform(HumanBodyBones.Spine);
+            var chest = anim.GetBoneTransform(HumanBodyBones.Chest);
+            var head = anim.GetBoneTransform(HumanBodyBones.Head);
+            if (spine) spine.rotation = Quaternion.AngleAxis(degrees * 0.5f, axis) * spine.rotation;
+            if (chest) chest.rotation = Quaternion.AngleAxis(degrees * 0.5f, axis) * chest.rotation;
+            if (head) head.rotation = Quaternion.AngleAxis(degrees * 0.15f, axis) * head.rotation;
+        }
+
+        /// Destroy that also works when called outside Play Mode (EditMode tests, editor tools).
+        public static void SafeDestroy(Object o)
+        {
+            if (!o) return;
+            if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
+        }
+    }
+}

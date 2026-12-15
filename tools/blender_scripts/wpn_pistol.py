@@ -32,10 +32,8 @@ b.box((0, -0.03, -0.046), (0.01, 0.068, 0.006), METAL, bevel=0.0015)
 b.box((0, -0.063, -0.032), (0.01, 0.006, 0.03), METAL, bevel=0.0015)
 b.box((0, -0.025, -0.03), (0.005, 0.006, 0.022), METAL, rot=Matrix.Rotation(math.radians(-12), 3, 'X').to_euler())
 # sights with glowing dots
-b.box((0, 0.03, 0.048), (0.022, 0.008, 0.01), METAL, bevel=0.001)
-b.box((0, -0.155, 0.047), (0.006, 0.01, 0.009), METAL)
-for sx in (-1, 1):
-    b.box((sx * 0.006, 0.0255, 0.05), (0.003, 0.002, 0.003), GLOW)
+ADS = open_sight(b, yc=0.018, depth=0.03, base_z=0.042, zb=0.048, w=0.02, h=0.017, t=0.003)       # slide-mounted mini red dot
+b.box((0, -0.155, 0.047), (0.006, 0.01, 0.009), METAL)                                               # front post (below the dot line)
 b.box((0, -0.1595, 0.05), (0.003, 0.002, 0.003), GLOW)
 # hammer
 b.box((0, 0.043, 0.028), (0.01, 0.01, 0.014), METAL, bevel=0.002)
@@ -47,5 +45,5 @@ side(m, [(0.017, -0.112), (0.05, -0.112), (0.052, -0.124), (0.014, -0.124)], 0.0
 MAG_PIVOT = (0, 0.021, -0.014)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.176, 0.02), "Socket_ADS": (0, 0.03, 0.051), "Socket_Eject": (0.017, -0.04, 0.035)}, coll)
+    "Socket_Muzzle": (0, -0.176, 0.02), "Socket_ADS": ADS, "Socket_Eject": (0.017, -0.04, 0.035)}, coll)
 result = render_and_export(NAME, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.8)

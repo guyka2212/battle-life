@@ -38,9 +38,7 @@ side(b, [(0.215, 0.06), (0.235, 0.06), (0.235, -0.025), (0.215, -0.025)], 0.05, 
 b.box((0, -0.04, 0.082), (0.022, 0.2, 0.01), METAL, bevel=0.0015)
 for k in range(8):
     b.box((0, 0.05 - k * 0.022, 0.089), (0.024, 0.01, 0.005), METAL)
-side(b, [(-0.02, 0.092), (-0.075, 0.092), (-0.075, 0.13), (-0.06, 0.135), (-0.03, 0.135), (-0.02, 0.122)], 0.032, BODY, bevel=0.003)
-b.box((0, -0.035, 0.115), (0.022, 0.004, 0.026), GLOW)
-b.box((0, -0.045, 0.115), (0.024, 0.016, 0.026), METAL)
+ADS = open_sight(b, yc=-0.048, depth=0.05, base_z=0.0915, zb=0.1, w=0.026, h=0.027, t=0.0045)    # open mini reflex
 # ejection port right side
 b.box((W / 2 + 0.001, -0.05, 0.035), (0.004, 0.05, 0.02), GRIP)
 
@@ -53,6 +51,6 @@ for sx in (-1, 1):
 MAG_PIVOT = (0, 0.02, -0.01)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.356, 0.035), "Socket_ADS": (0, -0.035, 0.115), "Socket_LeftHand": (0, -0.15, -0.08),
+    "Socket_Muzzle": (0, -0.356, 0.035), "Socket_ADS": ADS, "Socket_LeftHand": (0, -0.15, -0.08),
     "Socket_Eject": (W / 2 + 0.01, -0.05, 0.035)}, coll)
 result = render_and_export(NAME, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6)

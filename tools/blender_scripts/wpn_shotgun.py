@@ -42,8 +42,7 @@ b.box((0, -0.04, -0.072), (0.012, 0.085, 0.008), METAL, bevel=0.002)
 b.box((0, -0.08, -0.055), (0.012, 0.008, 0.035), METAL, bevel=0.002)
 b.box((0, -0.035, -0.05), (0.006, 0.008, 0.03), METAL, rot=Matrix.Rotation(math.radians(-15), 3, 'X').to_euler())
 # ghost-ring rear sight + glowing front blade
-b.box((0, 0.08, 0.112), (0.03, 0.02, 0.02), METAL, bevel=0.003)
-b.cyl((0, 0.08, 0.13), 0.012, 0.006, axis='Y', mi=METAL, seg=12)
+ADS = open_sight(b, yc=0.07, depth=0.045, base_z=0.1, zb=0.112, w=0.028, h=0.027, t=0.0045)      # open reflex sight
 b.box((0, -0.6, 0.1), (0.006, 0.014, 0.018), METAL)
 b.box((0, -0.6, 0.111), (0.004, 0.006, 0.005), GLOW)
 # shell-count glow strip on the left side of the receiver
@@ -62,6 +61,6 @@ for sx in (-1, 1):   # shell-window slots
 MAG_PIVOT = (0, -0.152, -0.03)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.715, 0.06), "Socket_ADS": (0, 0.08, 0.13), "Socket_LeftHand": (0, -0.42, 0.0),
+    "Socket_Muzzle": (0, -0.715, 0.06), "Socket_ADS": ADS, "Socket_LeftHand": (0, -0.42, 0.0),
     "Socket_Eject": (W / 2 + 0.01, -0.1, 0.045)}, coll, scale=0.85)   # 1.165 m design -> ~0.99 m
 result = render_and_export(NAME, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6)

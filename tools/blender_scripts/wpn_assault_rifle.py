@@ -47,9 +47,7 @@ for k in range(14):
     b.box((0, 0.08 - k * 0.025, 0.106), (0.026, 0.012, 0.006), METAL)
 # holo sight: base, hood, lens with glowing reticle
 b.box((0, -0.11, 0.118), (0.034, 0.07, 0.016), METAL, bevel=0.003)
-side(b, [(-0.075, 0.126), (-0.145, 0.126), (-0.145, 0.176), (-0.125, 0.186), (-0.085, 0.186), (-0.075, 0.172)], 0.038, BODY, bevel=0.003)
-b.box((0, -0.1, 0.152), (0.026, 0.004, 0.034), GLOW)                     # reticle glass (emissive)
-b.box((0, -0.11, 0.152), (0.03, 0.03, 0.03), METAL)                       # hollow look: dark inner block
+ADS = open_sight(b, yc=-0.112, depth=0.064, base_z=0.126, zb=0.136, w=0.034, h=0.036, t=0.0055)   # open holo sight
 # ammo counter display on the back of the upper, tilted toward the player
 b.box((0, 0.095, 0.098), (0.036, 0.045, 0.006), GLOW, rot=Matrix.Rotation(math.radians(-12), 3, 'X').to_euler())
 b.box((0, 0.095, 0.094), (0.044, 0.053, 0.006), METAL, bevel=0.002, rot=Matrix.Rotation(math.radians(-12), 3, 'X').to_euler())
@@ -66,7 +64,7 @@ for sx in (-1, 1):
 MAG_PIVOT = (0, -0.195, -0.012)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.755, 0.025), "Muzzle": (0, -0.755, 0.025), "Socket_ADS": (0, -0.11, 0.152), "Socket_LeftHand": (0, -0.43, -0.02),
+    "Socket_Muzzle": (0, -0.755, 0.025), "Muzzle": (0, -0.755, 0.025), "Socket_ADS": ADS, "Socket_LeftHand": (0, -0.43, -0.02),
     "Socket_Eject": (W / 2 + 0.01, -0.08, 0.045)}, coll, scale=0.82)   # 1.18 m design -> ~0.97 m
 res = render_and_export(NAME, body, mag, objs, coll)
 res["skins_json"] = rel(write_skins_json())

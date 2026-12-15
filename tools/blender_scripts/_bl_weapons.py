@@ -3,7 +3,8 @@
 # Material slots are shared by every weapon so a skin is just a set of values for the 5 slots:
 #   0 M_Wpn_Body, 1 M_Wpn_Metal, 2 M_Wpn_Grip, 3 M_Wpn_Accent, 4 M_Wpn_Glow
 # The FBX carries the Gunmetal values; all skins are written to Weapons/WeaponSkins.json and rendered.
-BODY, METAL, GRIP, ACCENT, GLOW = range(5)
+BODY, METAL, GRIP, ACCENT, GLOW, GLASS = range(6)
+# slot 5 "Glass": thin sight pane, kept out of the skins so the game can make it transparent
 SLOT_NAMES = ["M_Wpn_Body", "M_Wpn_Metal", "M_Wpn_Grip", "M_Wpn_Accent", "M_Wpn_Glow"]
 
 # slot: (base colour rgb, metallic, roughness, emission rgb or None, emission strength)
@@ -40,7 +41,35 @@ def apply_skin(skin):
     return mats
 
 
-WMATS = apply_skin("Gunmetal")
+def glass_mat():
+    m = mat("Glass", (0.55, 0.8, 0.85), 0.0, 0.04)
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Alpha"].default_value = 0.14
+    try:
+        m.surface_render_method = 'BLENDED'
+    except Exception:
+        pass
+    m.diffuse_color = (0.55, 0.8, 0.85, 0.14)
+    return m
+
+
+WMATS = apply_skin("Gunmetal") + [glass_mat()]
+
+
+def open_sight(b, yc, depth, base_z, zb, w, h, t, glass_back=0.25):
+    """open reflex/holo sight: mount column, two side walls, top bar - a window open front and back (see-through along
+    Blender -Y = Unity +Z), a thin Glass pane and a tiny emissive dot. zb/w/h = window bottom/width/height (inner).
+    Returns the window centre (Socket_ADS)."""
+    zc = zb + h / 2
+    ow = w + 2 * t
+    b.box((0, yc, (base_z + zb) / 2), (ow, depth, zb - base_z), METAL, bevel=min(0.0015, (zb - base_z) * 0.3))
+    for sx in (-1, 1):
+        b.box((sx * (w / 2 + t / 2), yc, zc + t / 4), (t, depth, h + t / 2), BODY, bevel=t * 0.25)
+    b.box((0, yc - depth * 0.08, zb + h + t / 2), (ow, depth * 1.16, t), BODY, bevel=t * 0.25)      # hood, slight overhang
+    gy = yc - depth / 2 + depth * glass_back
+    b.box((0, gy, zc), (w + 0.0006, 0.0012, h + 0.0006), GLASS)
+    b.box((0, gy - 0.0008, zc), (0.0014, 0.0004, 0.0014), GLOW)
+    return (0, yc, zc)
 
 
 def write_skins_json():
@@ -116,6 +145,13 @@ def render_and_export(name, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6):
     for p in tiles:
         os.remove(p)
     st.cleanup()
+    for o in objs:                       # exact names in the FBX (other weapons hold the same socket names)
+        if "." in o.name:
+            base = o.name.split(".")[0]
+            other = bpy.data.objects.get(base)
+            if other is not None and other is not o:
+                other.name = base + "_prev"
+            o.name = base
     fbx = export_fbx(objs, ART + "/Weapons/" + name + ".fbx")
     lo, hi = bbox_world(meshes)
     out = {"fbx": rel(fbx), "tris_body": tris(body), "tris_mag": tris(mag),
