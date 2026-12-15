@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c101f5a7fbcf76b40858898efb242bfc, type: 3}
+  m_Name: LobbyAssets
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Lobby.LobbyAssets
+  soldier: {fileID: 919132149155446097, guid: 4c9f91742e0a61740a0b6121b6b45983, type: 3}
+  rifle: {fileID: 919132149155446097, guid: 1e25e4915998c5a469d8bb0094a0621e, type: 3}
+  floorTile: {fileID: 919132149155446097, guid: 23f3497e30a5b424898b94d321cf6cae, type: 3}
+  zombies:
+  - {fileID: 919132149155446097, guid: 796137d3e9c1ce6409d4ceaf1cc290b4, type: 3}
+  - {fileID: 919132149155446097, guid: 5807fd65a207796448b6126efeb04b5b, type: 3}
+  - {fileID: 919132149155446097, guid: 93398fe0d56b7f5478c2570af2abb1cf, type: 3}
+  zombieMaterials:
+  - {fileID: 2100000, guid: e1fc271f53424aa4cbb0e789ecef2381, type: 2}
+  - {fileID: 2100000, guid: f3ca6d1ecb332b24d86cb79104739250, type: 2}
+  - {fileID: 2100000, guid: cc331abe5a7881943bdf1040e25202f5, type: 2}
+  props:
+  - {fileID: 919132149155446097, guid: f7dee459ca52e7f4f8a43469d9dcdf07, type: 3}
+  - {fileID: 919132149155446097, guid: 1479b9d497e0e4a4e852314e7a7a56bd, type: 3}
+  - {fileID: 919132149155446097, guid: 4d0aefad776a7a548b0440fe64bfc103, type: 3}
+  - {fileID: 919132149155446097, guid: 2f4879b84edc17444b9fdf07e79265fc, type: 3}
+  - {fileID: 919132149155446097, guid: 88d6e73c07cc26d4487f554b501945f3, type: 3}
+  - {fileID: 919132149155446097, guid: 7ca52b6e29370df498a6f0ce52ed396c, type: 3}
+  skins:
+  - itemId: skin_char_recruit
+    material: {fileID: 2100000, guid: cd6620034e17fbb469b1275cf65df54a, type: 2}
+    showCrest: 0
+    lightColor: {r: 1, g: 0.6, b: 0.2, a: 1}
+  - itemId: skin_char_arctic
+    material: {fileID: 2100000, guid: 457de0c1e45ff7748a48612754e02b0d, type: 2}
+    showCrest: 0
+    lightColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+  - itemId: skin_char_desertops
+    material: {fileID: 2100000, guid: b52aa8cc72d0fe140a34fed44a2e50f5, type: 2}
+    showCrest: 0
+    lightColor: {r: 1, g: 0.7, b: 0.3, a: 1}
+  - itemId: skin_char_crimsonvanguard
+    material: {fileID: 2100000, guid: ce5576c87d4318b4e87101356c0f4071, type: 2}
+    showCrest: 0
+    lightColor: {r: 1, g: 0.18, b: 0.05, a: 1}
+  - itemId: skin_char_neoncyan
+    material: {fileID: 2100000, guid: 9228d3640591f7e4db2dbaf68f0f9952, type: 2}
+    showCrest: 0
+    lightColor: {r: 0, g: 0.85, b: 1, a: 1}
+  - itemId: skin_char_apexwarden
+    material: {fileID: 2100000, guid: 7118d36887cd52b499c6e6092e034607, type: 2}
+    showCrest: 1
+    lightColor: {r: 1, g: 0.72, b: 0.25, a: 1}
+  soldierIdle: {fileID: -1945146162664842672, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  soldierWalk: {fileID: 9181424389512401907, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  soldierFire: {fileID: 4655243411919257395, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  zombieWalk: {fileID: -188705504250173210, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
+  zombieDeath: {fileID: -4371200880837045087, guid: 828183a384f8bff45a57db033431a3b6, type: 3}

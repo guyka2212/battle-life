@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BattleLife.Lobby;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace BattleLife.EditorTools
+{
+    /// <summary>Battle Life/Build Lobby Assets: turns md's exports into game-ready assets.
+    /// Normal/mask texture import types, humanoid avatars for the soldier and zombies (so md's
+    /// clips retarget across both), HDRP Lit materials per character skin from CharacterSkins.json,
+    /// and Resources/LobbyAssets.asset for the main-menu diorama. Safe to re-run after md re-exports.</summary>
+    public static class LobbyAssetBuilder
+    {
+        const string Root = "Assets/_BattleLife/Art";
+        const string Chars = Root + "/Models/Characters";
+        const string MatDir = Root + "/Materials/Characters";
+        const string AnimDir = Root + "/Animations";
+        const string AssetPath = "Assets/_BattleLife/Resources/LobbyAssets.asset";
+
+        [Serializable] class SkinJson { public string id, baseColor, emission, maskMap, normal; public float emissionIntensity = 1; public float[] lightColor; public bool showCrest; }
+        [Serializable] class SkinsFile { public string mesh; public SkinJson[] skins; }
+
+        [MenuItem("Battle Life/Build Lobby Assets")]
+        public static void Build()
+        {
+            FixTextures(Chars + "/Textures");
+            FixTextures(Root + "/Textures");
+            var soldierPath = Chars + "/SK_Player_Soldier.fbx";
+            var soldierAvatar = MakeHumanoid(soldierPath, null);
+            var zombiePaths = new[] { "Walker", "Runner", "Tank" }.Select(t => $"{Chars}/SK_Zombie_{t}.fbx").Where(File.Exists).ToArray();
+            foreach (var z in zombiePaths) MakeHumanoid(z, null);
+
+            var a = AssetDatabase.LoadAssetAtPath<LobbyAssets>(AssetPath);
+            if (!a)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(AssetPath)!);
+                a = ScriptableObject.CreateInstance<LobbyAssets>();
+                AssetDatabase.CreateAsset(a, AssetPath);
+            }
+            a.soldier = AssetDatabase.LoadAssetAtPath<GameObject>(soldierPath);
+            a.rifle = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Weapons/SM_Wpn_AssaultRifle.fbx");
+            a.floorTile = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Environment/SM_Kit_Floor_4x4.fbx");
+            a.props = new[]
+            {
+                "Environment/Props/SM_Prop_Barrier_2m", "Environment/Props/SM_Prop_Crate_Cover", "Environment/Nature/SM_Rock_Large_01",
+                "Environment/SM_Wall_SciFi_4m", "Environment/SM_Kit_Pillar_Corner", "Environment/Nature/SM_Grass_Clump_01",
+            }.Select(p => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/{p}.fbx")).Where(g => g).ToArray();
+            a.zombies = zombiePaths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
+            a.zombieMaterials = zombiePaths.Select(p => ZombieMaterial(Path.GetFileNameWithoutExtension(p).Replace("SK_Zombie_", ""))).ToArray();
+            a.skins = SkinMaterials();
+
+            // md's clips, when delivered (Assets/_BattleLife/Art/Animations/*.fbx).
+            a.soldierIdle = a.soldierWalk = a.soldierFire = a.zombieWalk = a.zombieDeath = null;
+            if (Directory.Exists(AnimDir))
+                foreach (var fbx in Directory.GetFiles(AnimDir, "*.fbx"))
+                {
+                    var p = fbx.Replace('\\', '/');
+                    bool soldier = p.Contains("Soldier");
+                    MakeHumanoid(p, soldier ? soldierAvatar : null, loop: n => !n.Contains("Death"));
+                    foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
+                    {
+                        var n = clip.name;
+                        if (n.EndsWith("RifleIdle")) a.soldierIdle = clip;
+                        else if (n.EndsWith("RifleWalk")) a.soldierWalk = clip;
+                        else if (n.EndsWith("RifleFire")) a.soldierFire = clip;
+                        else if (n.EndsWith("Zombie_Walk") && !a.zombieWalk) a.zombieWalk = clip;
+                        else if (n.EndsWith("Zombie_Death") && !a.zombieDeath) a.zombieDeath = clip;
+                    }
+                }
+            EditorUtility.SetDirty(a);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Lobby] assets: {a.skins.Count} skins, {a.zombies.Length} zombies, {a.props.Length} props, clips walk={(bool)a.soldierWalk} fire={(bool)a.soldierFire} zombieWalk={(bool)a.zombieWalk}");
+        }
+
+        static void FixTextures(string dir)
+        {
+            if (!Directory.Exists(dir)) return;
+            foreach (var f in Directory.GetFiles(dir, "*.png"))
+            {
+                if (AssetImporter.GetAtPath(f.Replace('\\', '/')) is not TextureImporter ti) continue;
+                bool normal = f.EndsWith("_Normal.png"), mask = f.EndsWith("_MaskMap.png");
+                bool changed = false;
+                if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; changed = true; }
+                if (mask && ti.sRGBTexture) { ti.sRGBTexture = false; changed = true; }
+                if (changed) ti.SaveAndReimport();
+            }
+        }
+
+        /// Imports the model as Humanoid. Falls back to Generic when Unity can't map the bones.
+        static Avatar MakeHumanoid(string path, Avatar source, Func<string, bool> loop = null)
+        {
+            if (AssetImporter.GetAtPath(path) is not ModelImporter mi) return null;
+            bool dirty = false;
+            if (mi.animationType != ModelImporterAnimationType.Human) { mi.animationType = ModelImporterAnimationType.Human; dirty = true; }
+            var setup = source ? ModelImporterAvatarSetup.CopyFromOther : ModelImporterAvatarSetup.CreateFromThisModel;
+            if (mi.avatarSetup != setup || mi.sourceAvatar != source) { mi.avatarSetup = setup; mi.sourceAvatar = source; dirty = true; }
+            if (loop != null)
+            {
+                var clips = (mi.clipAnimations.Length > 0 ? mi.clipAnimations : mi.defaultClipAnimations).ToArray();
+                foreach (var c in clips)
+                {
+                    bool l = loop(c.name);
+                    if (c.loopTime != l || c.lockRootRotation != true) { c.loopTime = l; c.lockRootRotation = true; c.lockRootHeightY = true; c.lockRootPositionXZ = true; dirty = true; }
+                }
+                mi.clipAnimations = clips;
+            }
+            if (dirty) mi.SaveAndReimport();
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
+            if (source == null && (avatar == null || !avatar.isHuman || !avatar.isValid))
+            {
+                Debug.LogWarning($"[Lobby] {path}: humanoid mapping failed, using Generic");
+                mi.animationType = ModelImporterAnimationType.Generic;
+                mi.SaveAndReimport();
+                return null;
+            }
+            return avatar;
+        }
+
+        static List<LobbyAssets.Skin> SkinMaterials()
+        {
+            var list = new List<LobbyAssets.Skin>();
+            var file = JsonUtility.FromJson<SkinsFile>(File.ReadAllText(Chars + "/CharacterSkins.json"));
+            foreach (var s in file.skins)
+            {
+                var col = s.lightColor is { Length: >= 3 } c ? new Color(c[0], c[1], c[2]) : Color.white;
+                var mat = Lit($"M_Soldier_{s.id}", Chars + "/" + s.baseColor, Chars + "/" + s.maskMap, Chars + "/" + s.normal,
+                    Chars + "/" + s.emission, s.emissionIntensity * 40f);
+                list.Add(new LobbyAssets.Skin { itemId = "skin_char_" + s.id.ToLowerInvariant(), material = mat, showCrest = s.showCrest, lightColor = col });
+            }
+            return list;
+        }
+
+        static Material ZombieMaterial(string type)
+        {
+            string t(string k) => $"{Chars}/Textures/T_Zombie_{type}_{k}.png";
+            return Lit($"M_Zombie_{type}", t("BaseColor"), t("MaskMap"), t("Normal"), t("Emission"), 8f);
+        }
+
+        /// HDRP Lit material from md's texture set. Emission is in nits, scaled for the lobby's night exposure.
+        static Material Lit(string name, string baseColor, string mask, string normal, string emission, float emissionIntensity)
+        {
+            Directory.CreateDirectory(MatDir);
+            var path = $"{MatDir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.shader = Shader.Find("HDRP/Lit");
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(baseColor));
+            var maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mask);
+            m.SetTexture("_MaskMap", maskTex);
+            m.SetFloat("_MetallicRemapMax", 1f);
+            m.SetFloat("_SmoothnessRemapMax", 1f);
+            m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normal));
+            var em = AssetDatabase.LoadAssetAtPath<Texture2D>(emission);
+            m.SetTexture("_EmissiveColorMap", em);
+            m.SetColor("_EmissiveColor", em ? Color.white * emissionIntensity : Color.black);
+            m.SetColor("_EmissiveColorLDR", em ? Color.white : Color.black);
+            m.SetFloat("_EmissiveIntensity", emissionIntensity);
+            HDMaterial.ValidateMaterial(m);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+    }
+}

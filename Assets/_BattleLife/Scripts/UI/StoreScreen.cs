@@ -48,6 +48,7 @@ namespace BattleLife.UI
                 _profile = await profile;
                 _shop = await shop;
                 _pass = await pass;
+                Network.NetBootstrap.SetLocalSkin(_profile.EquippedSkin);
             }
             catch (Exception e)
             {

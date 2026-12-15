@@ -69,6 +69,7 @@ namespace BattleLife.Network
                     {
                         ["mode"] = new SessionProperty(MatchConfig.Mode.ToString()),
                     },
+                    PlayerProperties = SkinProperty(),
                 }.WithRelayNetwork();
                 Session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 Status = "party code: " + Session.Code;
@@ -89,7 +90,8 @@ namespace BattleLife.Network
                 Status = "joining " + code + "...";
                 await BackendService.InitAsync();
                 Manager.GetType();
-                Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant());
+                Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(),
+                    new JoinSessionOptions { PlayerProperties = SkinProperty() });
                 if (Session.Properties.TryGetValue("mode", out var m) && Enum.TryParse<GameMode>(m.Value, out var mode))
                     MatchConfig.Mode = mode;
                 Status = "in party " + Session.Code + " - waiting for host";
@@ -136,6 +138,44 @@ namespace BattleLife.Network
             if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
             Status = "";
             UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+
+        /// The local player's equipped character skin, shared with the party so the lobby shows everyone's look.
+        public static string LocalSkin { get; private set; } = "skin_char_recruit";
+        const string SkinKey = "skin";
+
+        static Dictionary<string, PlayerProperty> SkinProperty() =>
+            new() { [SkinKey] = new PlayerProperty(LocalSkin, VisibilityPropertyOptions.Member) };
+
+        public static async void SetLocalSkin(string skin)
+        {
+            if (string.IsNullOrEmpty(skin) || skin == LocalSkin) return;
+            LocalSkin = skin;
+            try
+            {
+                if (Session?.CurrentPlayer == null) return;
+                Session.CurrentPlayer.SetProperty(SkinKey, new PlayerProperty(skin, VisibilityPropertyOptions.Member));
+                await Session.SaveCurrentPlayerDataAsync();
+            }
+            catch (Exception e) { Debug.LogWarning("[Net] could not share skin: " + e.Message); }
+        }
+
+        /// Skins of everyone in the party, local player first. Without a session (solo / LAN) the
+        /// other players' skins aren't known, so they show the default.
+        public static List<string> PartySkins()
+        {
+            var list = new List<string> { LocalSkin };
+            if (Session?.Players != null)
+            {
+                foreach (var p in Session.Players)
+                {
+                    if (p.Id == Session.CurrentPlayer?.Id) continue;
+                    list.Add(p.Properties != null && p.Properties.TryGetValue(SkinKey, out var v) && !string.IsNullOrEmpty(v.Value) ? v.Value : "skin_char_recruit");
+                }
+                return list;
+            }
+            for (int i = 1; i < PartyCount; i++) list.Add("skin_char_recruit");
+            return list;
         }
 
         public static int PartyCount => NetworkManager.Singleton && NetworkManager.Singleton.IsServer

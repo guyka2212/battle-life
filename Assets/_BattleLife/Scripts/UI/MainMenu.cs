@@ -1,4 +1,5 @@
 using BattleLife.Core;
+using BattleLife.Lobby;
 using BattleLife.Network;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,6 +12,32 @@ namespace BattleLife.UI
     {
         enum Screen { Home, Party, Join, Lan, Store }
         readonly StoreScreen _store = new();
+        LobbyDiorama _diorama;
+        static Texture2D _leftShade;
+
+        /// Puts the player's equipped skin on the lobby soldier (stays Recruit when offline).
+        async void ShowEquippedSkin()
+        {
+            try
+            {
+                var p = await Backend.BackendService.GetProfile();
+                if (p != null) NetBootstrap.SetLocalSkin(p.EquippedSkin);
+            }
+            catch (System.Exception) { /* offline: keep the default skin */ }
+        }
+
+        /// Darkens the left side so the menu reads over the 3D lobby, leaving the soldier clear.
+        static void LobbyShade()
+        {
+            if (!_leftShade)
+            {
+                _leftShade = new Texture2D(256, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int x = 0; x < 256; x++) { float t = x / 255f; _leftShade.SetPixel(x, 0, new Color(0.01f, 0.02f, 0.04f, Mathf.Lerp(0.9f, 0f, Mathf.SmoothStep(0.25f, 0.7f, t)))); }
+                _leftShade.Apply();
+            }
+            GUI.DrawTexture(new Rect(0, 0, UnityEngine.Screen.width, UnityEngine.Screen.height), _leftShade);
+            UiStyle.Scanlines(0.35f);
+        }
         Screen _screen = Screen.Home;
         string _code = "", _ip = "127.0.0.1";
         bool _busy;
@@ -20,6 +47,8 @@ namespace BattleLife.UI
             Time.timeScale = 1f;
             GameInput.UiOpen = true;
             GameInput.SetCursorLocked(false);
+            _diorama = LobbyDiorama.TryCreate("skin_char_recruit");
+            if (_diorama) ShowEquippedSkin();
             if (!FindAnyObjectByType<Camera>())
             {
                 var cam = new GameObject("MenuCamera").AddComponent<Camera>();
@@ -37,18 +66,15 @@ namespace BattleLife.UI
             }
         }
 
-        static readonly string[] ZombieInfo =
+        float _squadCheck;
+
+        void Update()
         {
-            "Hold the line against endless stages of the infected.",
-            "Earn cash per kill, buy and upgrade guns with [G].",
-            "Press STOP in the pause menu to cash out - the deeper the stage, the bigger the payout.",
-        };
-        static readonly string[] BattleInfo =
-        {
-            "16 fighters drop in. One team walks out.",
-            "Loot crates, earn points from kills, damage and zones.",
-            "Press [G] to pick one of 3 upgraded guns your points can afford.",
-        };
+            // Keep the lobby squad in step with the party (and the leader's skin with the locker).
+            if (!_diorama || (_squadCheck -= Time.unscaledDeltaTime) > 0) return;
+            _squadCheck = 0.5f;
+            _diorama.SetSquad(LobbyDiorama.SquadOverride ?? NetBootstrap.PartySkins());
+        }
 
         void OnGUI()
         {
@@ -59,7 +85,7 @@ namespace BattleLife.UI
                 if (_store.Draw()) _screen = Screen.Home;
                 return;
             }
-            UiStyle.Background();
+            if (_diorama) LobbyShade(); else UiStyle.Background();
 
             // ---- Title block (top-left) ----
             float lx = Mathf.Max(48, w * 0.06f);
@@ -67,7 +93,6 @@ namespace BattleLife.UI
             UiStyle.Fill(new Rect(lx, h * 0.07f + 8, 6, titleStyle.fontSize * 1.05f), UiStyle.Accent2);
             UiStyle.GlowText(new Rect(lx + 22, h * 0.07f, w, titleStyle.fontSize * 1.3f), "BATTLE LIFE", titleStyle, UiStyle.Accent, 2.5f);
             float ty = h * 0.07f + titleStyle.fontSize * 1.25f;
-            GUI.Label(new Rect(lx + 24, ty, 600, 20), "TACTICAL SURVIVAL  //  CO-OP  //  BATTLE ROYALE", UiStyle.Tiny);
 
             // ---- Left column: mode tabs + menu ----
             float colW = Mathf.Clamp(w * 0.28f, 320, 420);
@@ -89,9 +114,14 @@ namespace BattleLife.UI
                     if (Btn(ref y, col, "HOST PARTY", "02")) HostParty();
                     if (Btn(ref y, col, "JOIN PARTY", "03")) _screen = Screen.Join;
                     if (Btn(ref y, col, "LAN", "04")) _screen = Screen.Lan;
-                    if (Btn(ref y, col, "SHOP", "05")) OpenStore(StoreScreen.Tab.Shop);
-                    if (Btn(ref y, col, "FIGHT PASS", "06")) OpenStore(StoreScreen.Tab.FightPass);
-                    if (Btn(ref y, col, "LOCKER", "07")) OpenStore(StoreScreen.Tab.Locker);
+                    {
+                        float bw = (colW - 16) / 3f;
+                        var small = new GUIStyle(UiStyle.Button) { fontSize = Mathf.Min(UiStyle.Button.fontSize, 15) };
+                        if (GUI.Button(new Rect(lx, y, bw, 46), "SHOP", small)) OpenStore(StoreScreen.Tab.Shop);
+                        if (GUI.Button(new Rect(lx + bw + 8, y, bw, 46), "FIGHT PASS", small)) OpenStore(StoreScreen.Tab.FightPass);
+                        if (GUI.Button(new Rect(lx + 2 * (bw + 8), y, bw, 46), "LOCKER", small)) OpenStore(StoreScreen.Tab.Locker);
+                        y += 56;
+                    }
                     y += 10;
                     if (Btn(ref y, col, "QUIT", "--")) Application.Quit();
                     break;
@@ -130,23 +160,6 @@ namespace BattleLife.UI
                     break;
             }
             GUI.enabled = true;
-
-            // ---- Right: mode briefing card ----
-            float cw = Mathf.Clamp(w * 0.32f, 340, 520);
-            if (w > lx + colW + cw + 80)
-            {
-                var card = new Rect(w - cw - Mathf.Max(48, w * 0.05f), h * 0.3f, cw, 300);
-                bool z = MatchConfig.Mode == GameMode.Zombies;
-                var c = UiStyle.Frame(card, z ? "ZOMBIES" : "BATTLE FOR LIFE", z ? "PvE  1-4" : "BR  16");
-                float iy = c.y;
-                foreach (var line in z ? ZombieInfo : BattleInfo)
-                {
-                    UiStyle.Fill(new Rect(c.x, iy + 9, 6, 6), UiStyle.Accent);
-                    GUI.Label(new Rect(c.x + 16, iy, c.width - 16, 50), line, UiStyle.Body);
-                    iy += 52;
-                }
-                GUI.Label(new Rect(c.x, card.yMax - 44, c.width, 18), "SHIFT x2 TELEPORT   CTRL x2 ROLL   F5 VIEW   TAB INVENTORY", UiStyle.Tiny);
-            }
 
             // ---- Footer ----
             UiStyle.Fill(new Rect(0, h - 34, w, 34), new Color(0, 0, 0, 0.45f));
