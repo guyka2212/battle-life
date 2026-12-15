@@ -102,12 +102,13 @@ namespace BattleLife.Weapons
             // its own Socket_ADS. Older solid optics get an open holo frame mounted on top instead.
             bool realSight = _ads && System.Array.Exists(go.GetComponentsInChildren<Renderer>(true),
                 r => System.Array.Exists(r.sharedMaterials, m => m && m.name.Contains("Glass")));
-            if (realSight)
-            {
-                _sight = _ads.localPosition;
-                return;
-            }
-            float clear = views.ClearFor(prefab);
+            if (realSight) _sight = _ads.localPosition;
+            else BuildHoloFrame(views.ClearFor(prefab), adsZ);
+            AddRedDot();
+        }
+
+        void BuildHoloFrame(float clear, float adsZ)
+        {
             const float w = 0.036f, h = 0.028f, bar = 0.0018f, depth = 0.005f;
             float z = adsZ + 0.03f;
             _sight = new Vector3(0, clear + 0.002f + bar + h / 2f, z);
@@ -129,14 +130,17 @@ namespace BattleLife.Weapons
             Box("Holo_Top", new Vector3(0, _sight.y + h / 2f + bar / 2f, z), new Vector3(w + 2 * bar, bar, depth * 2f), frameMat);
             Box("Holo_Left", new Vector3(-w / 2f - bar / 2f, _sight.y, z), new Vector3(bar, h, depth), frameMat);
             Box("Holo_Right", new Vector3(w / 2f + bar / 2f, _sight.y, z), new Vector3(bar, h, depth), frameMat);
+        }
 
+        void AddRedDot()
+        {
             // The red dot sits in the window, on the sight line.
             var dot = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(dot.GetComponent<Collider>());
             dot.name = "RedDot";
             dot.layer = 2;
             dot.transform.SetParent(_gun, false);
-            dot.transform.localPosition = _sight;
+            dot.transform.localPosition = _sight + new Vector3(0, 0, -0.003f);   // just behind the glass, no z-fighting
             dot.transform.localScale = Vector3.one * 0.0012f;
             var mr = dot.GetComponent<MeshRenderer>();
             mr.sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.12f, 0.08f), 14f);
