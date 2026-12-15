@@ -9,12 +9,15 @@ namespace BattleLife.CloudCode;
 /// Supports a stream (baton) so several statements can share one transaction.</summary>
 public sealed class TursoClient
 {
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+    readonly HttpClient _http;
     readonly string _pipelineUrl;
     readonly string _token;
 
-    public TursoClient(string dbUrl, string token)
+    /// <param name="http">Optional, for tests; production uses one shared client.</param>
+    public TursoClient(string dbUrl, string token, HttpClient? http = null)
     {
+        _http = http ?? SharedHttp;
         // Accept libsql://name.turso.io or https://name.turso.io
         var baseUrl = dbUrl.Replace("libsql://", "https://").TrimEnd('/');
         _pipelineUrl = baseUrl + "/v2/pipeline";
@@ -71,7 +74,7 @@ public sealed class TursoClient
                 Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
             };
             msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _c._token);
-            using var res = await Http.SendAsync(msg);
+            using var res = await _c._http.SendAsync(msg);
             var text = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode) throw new Exception($"Turso HTTP {(int)res.StatusCode}");
 
@@ -94,7 +97,7 @@ public sealed class TursoClient
             {
                 var dict = new Dictionary<string, JsonNode?>();
                 var cells = row!.AsArray();
-                for (int i = 0; i < cols.Count; i++) dict[cols[i]] = cells[i]?["value"]?.DeepClone();
+                for (int i = 0; i < cols.Count; i++) dict[cols[i]] = cells[i]?["value"] is { } v ? JsonNode.Parse(v.ToJsonString()) : null;
                 result.Rows.Add(dict);
             }
             return result;

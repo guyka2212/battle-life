@@ -47,7 +47,9 @@
       "id": "backend",
       "name": "Turso schema + Cloud Code + client service",
       "weight": 6,
-      "done": false
+      "done": true,
+      "evidence": "Module builds (0 warnings); 21 xUnit tests pass against the real schema/seed via a Turso-protocol SQLite stand-in; Unity compiles, 25 EditMode tests pass. 2026-12-15",
+      "pending_owner": "Run schema.sql + seed.sql in Turso, add TURSO_DATABASE_URL / TURSO_AUTH_TOKEN Cloud Code secrets, upload BattleLifeModule.ccm"
     },
     {
       "id": "shop_pass",

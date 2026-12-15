@@ -67,5 +67,18 @@ CREATE TABLE IF NOT EXISTS match_results (
   played_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- One row per match the server handed out. Rewards are only paid against an open run,
+-- once, and are capped by how long the run actually lasted (anti-farming).
+-- Starting a new run closes any run the player left open, so only one can be live at a time.
+CREATE TABLE IF NOT EXISTS match_runs (
+  id         TEXT PRIMARY KEY,                 -- random token returned to the client
+  player_id  INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  mode       TEXT NOT NULL,                    -- zombies | battle_for_life
+  started_at INTEGER NOT NULL,                 -- unix seconds (server clock)
+  ended_at   INTEGER,                          -- NULL while open
+  voided     INTEGER NOT NULL DEFAULT 0        -- 1 = closed without reward
+);
+
 CREATE INDEX IF NOT EXISTS idx_match_results_player ON match_results(player_id, played_at);
+CREATE INDEX IF NOT EXISTS idx_match_runs_open ON match_runs(player_id, ended_at);
 CREATE INDEX IF NOT EXISTS idx_items_shop ON items(in_shop, kind);

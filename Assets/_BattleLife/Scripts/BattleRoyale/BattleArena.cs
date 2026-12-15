@@ -138,7 +138,7 @@ namespace BattleLife.BattleRoyale
             ui.AddComponent<GameHud>().player = player;
             ui.AddComponent<DebugTools.DebugTools>();
             ui.AddComponent<UpdateChecker>();
-            _ = Backend.BackendService.InitAsync();
+            _ = Backend.BackendService.BeginMatch(Backend.BackendService.BattleForLifeMode);
         }
 
         static Vector3 FindSpawn(Vector3 near)

@@ -311,7 +311,9 @@ namespace BattleLife.UI
             try
             {
                 var r = await BackendService.EndZombiesRun(zm.Stage, zm.Kills);
-                _summary = $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\n+${r.MoneyAwarded}   +{r.XpAwarded} Fight Pass XP\nTotal money: ${r.Money}";
+                _summary = r.Success
+                    ? $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\n+${r.MoneyAwarded}   +{r.XpAwarded} Fight Pass XP\nTotal money: ${r.Money}"
+                    : $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\nNo reward: {r.Message}";
             }
             catch
             {
@@ -331,7 +333,7 @@ namespace BattleLife.UI
             try
             {
                 var r = await BackendService.EndBattleMatch(placement, bm.TotalPlayers, _me.kills, playersLeft);
-                _summary = stats + $"\n\n+{r.XpAwarded} Fight Pass XP   +${r.MoneyAwarded}";
+                _summary = stats + (r.Success ? $"\n\n+{r.XpAwarded} Fight Pass XP   +${r.MoneyAwarded}" : $"\n\nNo reward: {r.Message}");
             }
             catch
             {

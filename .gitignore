@@ -32,3 +32,10 @@ sysinfo.txt
 *.env
 .env*
 backend/cloudcode/**/secrets*.json
+
+# Cloud Code module build output (rebuild with dotnet publish; see backend/cloudcode/README.md)
+backend/cloudcode/**/bin/
+backend/cloudcode/**/obj/
+backend/cloudcode/dist/
+backend/cloudcode/**/TestResults/
+tools/__pycache__/
