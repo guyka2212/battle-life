@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using BattleLife.Backend;
+using BattleLife.BattleRoyale;
 using BattleLife.Core;
 using BattleLife.Player;
 using BattleLife.Weapons;
@@ -18,7 +20,12 @@ namespace BattleLife.UI
         Panel _panel;
         Health _health; WeaponHolder _weapons; BlinkTeleport _tp; PlayerCameraRig _rig;
         string _summary = "";
+        string _summaryTitle = "";
         Vector2 _scroll;
+        Combatant _me;
+        Interactor _interactor;
+        List<WeaponStats> _offers = new();
+        readonly List<(string text, float until)> _feed = new();
 
         void Start()
         {
@@ -26,7 +33,15 @@ namespace BattleLife.UI
             _weapons = player.GetComponent<WeaponHolder>();
             _tp = player.GetComponent<BlinkTeleport>();
             _rig = player.GetComponent<PlayerCameraRig>();
-            _health.Died += _ => ShowRunSummary();
+            _me = player.GetComponent<Combatant>();
+            _interactor = player.GetComponent<Interactor>();
+            if (ZombiesMode.Instance) _health.Died += _ => ShowRunSummary();
+            var bm = BattleMode.Instance;
+            if (bm)
+            {
+                bm.LocalPlayerOut += (c, placement, left) => ShowBattleSummary(placement, left);
+                bm.KillFeed += t => { _feed.Add((t, Time.time + 6f)); if (_feed.Count > 5) _feed.RemoveAt(0); };
+            }
         }
 
         void Update()
@@ -42,6 +57,9 @@ namespace BattleLife.UI
         {
             if (_panel == Panel.RunSummary) return;
             _panel = _panel == p ? Panel.None : p;
+            if (_panel == Panel.Upgrade && BattleMode.Instance && _me)
+                _offers = WeaponCatalog.BattleOffers(BattleMode.Instance.TeamPoints(_me.team),
+                    _weapons.Active?.Stats.tier ?? 0, new System.Random(Time.frameCount));
             bool open = _panel != Panel.None;
             GameInput.UiOpen = open;
             GameInput.SetCursorLocked(!open);
@@ -99,6 +117,26 @@ namespace BattleLife.UI
                 GUI.Label(new Rect(w - 260, 20, 240, 40), $"$ {zm.Money}", UiStyle.Big);
                 GUI.Label(new Rect(w - 260, 56, 240, 24), $"kills {zm.Kills}   [G] upgrades", UiStyle.Small);
             }
+            var bm = BattleMode.Instance;
+            if (bm && _me)
+            {
+                GUI.Label(new Rect(w / 2f - 200, 14, 400, 40), $"ALIVE {bm.AliveCount}   TEAMS {bm.TeamsAlive}", UiStyle.Title);
+                string zone = bm.InGracePeriod ? $"GRACE PERIOD  {bm.GraceRemaining:0}s  - loot up!" : bm.Phase >= BattleRules.Phases.Length ? "FINAL ZONE"
+                    : bm.Shrinking ? $"ZONE CLOSING  {bm.PhaseTimer:0}s" : $"ZONE SHRINKS IN  {bm.PhaseTimer:0}s";
+                GUI.Label(new Rect(w / 2f - 200, 56, 400, 24), zone, UiStyle.BodyCenter);
+                if (!bm.InsideZone(player.transform.position))
+                    GUI.Label(new Rect(w / 2f - 200, 84, 400, 24), "OUTSIDE THE ZONE - GET IN!", UiStyle.BodyCenter);
+                GUI.Label(new Rect(w - 280, 20, 260, 40), $"{bm.TeamPoints(_me.team)} PTS", UiStyle.Big);
+                GUI.Label(new Rect(w - 280, 56, 260, 24), $"kills {_me.kills}   [G] upgrade gun", UiStyle.Small);
+                float y = 90;
+                foreach (var f in _feed.Where(f => f.until > Time.time))
+                {
+                    GUI.Label(new Rect(w - 360, y, 340, 22), f.text, UiStyle.Small);
+                    y += 22;
+                }
+            }
+            if (_interactor && _interactor.Current != null && _panel == Panel.None)
+                GUI.Label(new Rect(w / 2f - 200, h / 2f + 40, 400, 28), _interactor.Current.Prompt, UiStyle.BodyCenter);
         }
 
         void DrawPause()
@@ -149,12 +187,32 @@ namespace BattleLife.UI
             }
         }
 
+        async void ShowBattleSummary(int placement, int playersLeft)
+        {
+            var bm = BattleMode.Instance;
+            if (_panel == Panel.RunSummary) return;
+            _panel = Panel.RunSummary;
+            GameInput.UiOpen = true; GameInput.SetCursorLocked(false);
+            _summaryTitle = placement == 1 ? "VICTORY" : $"#{placement} OF {bm.TotalPlayers}";
+            string stats = $"Placement: #{placement}\nKills: {_me.kills}\nDamage: {_me.damageDealt:0}\nPlayers left: {playersLeft}";
+            _summary = stats + "\n\nSending results to the server...";
+            try
+            {
+                var r = await BackendService.EndBattleMatch(placement, bm.TotalPlayers, _me.kills, playersLeft);
+                _summary = stats + $"\n\n+{r.XpAwarded} Fight Pass XP   +${r.MoneyAwarded}";
+            }
+            catch
+            {
+                _summary = stats + "\n\n(offline - XP not saved: link Unity services to save rewards)";
+            }
+        }
+
         void DrawSummary()
         {
             UiStyle.Dim();
-            var r = UiStyle.CenterRect(480, 340);
+            var r = UiStyle.CenterRect(480, 380);
             GUI.Box(r, GUIContent.none, UiStyle.Panel);
-            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), _health.IsDead ? "YOU DIED" : "RUN COMPLETE", UiStyle.Title);
+            GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : _health.IsDead ? "YOU DIED" : "RUN COMPLETE", UiStyle.Title);
             GUI.Label(new Rect(r.x + 40, r.y + 80, r.width - 80, 180), _summary, UiStyle.BodyCenter);
             if (GUI.Button(new Rect(r.x + 90, r.yMax - 70, 300, 48), "PLAY AGAIN", UiStyle.Button))
             {
@@ -188,7 +246,27 @@ namespace BattleLife.UI
             var r = UiStyle.CenterRect(640, 520);
             GUI.Box(r, GUIContent.none, UiStyle.Panel);
             GUI.Label(new Rect(r.x, r.y + 16, r.width, 50), "UPGRADES", UiStyle.Title);
-            if (!zm) { GUI.Label(new Rect(r.x, r.y + 100, r.width, 30), "Battle for Life upgrades arrive with that mode.", UiStyle.BodyCenter); return; }
+            var bmode = BattleMode.Instance;
+            if (bmode && _me)
+            {
+                int pts = bmode.TeamPoints(_me.team);
+                GUI.Label(new Rect(r.x, r.y + 64, r.width, 24), $"team points {pts}   -   pick one of {_offers.Count} guns", UiStyle.BodyCenter);
+                if (_offers.Count == 0)
+                    GUI.Label(new Rect(r.x + 40, r.y + 140, r.width - 80, 60), "No better gun you can afford yet.\nGet kills, deal damage, open crates and survive zones to earn points.", UiStyle.BodyCenter);
+                float oy = r.y + 110;
+                foreach (var o in _offers.ToList())
+                {
+                    GUI.enabled = pts >= o.matchPrice;
+                    if (GUI.Button(new Rect(r.x + 40, oy, r.width - 80, 90),
+                        $"{o.name}   (tier {o.tier})\n{o.damage:0} dmg   {o.roundsPerMinute:0} rpm   {o.magazine} mag\n{o.matchPrice} points", UiStyle.Button)
+                        && bmode.TryBuyOffer(_me, o))
+                    { _offers.Clear(); Toggle(Panel.Upgrade); }
+                    GUI.enabled = true;
+                    oy += 104;
+                }
+                return;
+            }
+            if (!zm) return;
             GUI.Label(new Rect(r.x, r.y + 64, r.width, 24), $"money ${zm.Money}", UiStyle.BodyCenter);
 
             float y = r.y + 100;
@@ -227,7 +305,7 @@ namespace BattleLife.UI
                 r.x + (p.x - bounds.min.x) / bounds.size.x * r.width,
                 r.yMax - (p.z - bounds.min.z) / bounds.size.z * r.height);
 
-            foreach (var b in GrayboxArena.Buildings)
+            foreach (var b in GrayboxBuilder.Buildings)
             {
                 var a = ToMap(b.min); var c = ToMap(b.max);
                 GUI.color = new Color(0.4f, 0.5f, 0.6f, 0.8f);
@@ -238,6 +316,29 @@ namespace BattleLife.UI
             {
                 var p = ToMap(z.transform.position);
                 GUI.DrawTexture(new Rect(p.x - 3, p.y - 3, 6, 6), Texture2D.whiteTexture);
+            }
+            var bm = BattleMode.Instance;
+            if (bm)
+            {
+                void Circle(Vector2 c, float rad, Color col)
+                {
+                    GUI.color = col;
+                    for (int i = 0; i < 120; i++)
+                    {
+                        float a = i / 120f * Mathf.PI * 2f;
+                        var q = ToMap(new Vector3(c.x + Mathf.Cos(a) * rad, 0, c.y + Mathf.Sin(a) * rad));
+                        GUI.DrawTexture(new Rect(q.x - 1.5f, q.y - 1.5f, 3, 3), Texture2D.whiteTexture);
+                    }
+                }
+                Circle(bm.ZoneCenter, bm.ZoneRadius, new Color(0.3f, 0.7f, 1f));
+                if (bm.NextZoneRadius > 0.5f) Circle(bm.NextZoneCenter, bm.NextZoneRadius, Color.white);
+                foreach (var c in bm.Combatants)
+                {
+                    if (!c || c.Health.IsDead || c == _me || c.team != _me.team) continue;
+                    GUI.color = new Color(0.4f, 1f, 0.6f);
+                    var m = ToMap(c.transform.position);
+                    GUI.DrawTexture(new Rect(m.x - 4, m.y - 4, 8, 8), Texture2D.whiteTexture);
+                }
             }
             GUI.color = UiStyle.Accent;
             var pp = ToMap(player.transform.position);

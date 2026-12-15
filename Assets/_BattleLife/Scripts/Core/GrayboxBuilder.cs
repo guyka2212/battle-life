@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using BattleLife.Player;
+using BattleLife.Weapons;
+using UnityEngine;
+
+namespace BattleLife.Core
+{
+    /// <summary>Shared graybox geometry + player creation used by every mode's arena.</summary>
+    public static class GrayboxBuilder
+    {
+        public static readonly List<Bounds> Buildings = new();
+
+        public static readonly Color FloorColor = new(0.32f, 0.34f, 0.36f);
+        public static readonly Color WallColor = new(0.55f, 0.57f, 0.6f);
+        public static readonly Color BuildingColor = new(0.68f, 0.68f, 0.7f);
+        public static readonly Color CoverColor = new(0.85f, 0.55f, 0.2f);
+        public static readonly Color GrassColor = new(0.25f, 0.45f, 0.2f);
+
+        public static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 scale, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.isStatic = true;
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(color);
+            return go;
+        }
+
+        public static void Perimeter(Transform parent, float size, float height = 8f)
+        {
+            float h = size / 2f;
+            Box(parent, "Floor", new Vector3(0, -0.5f, 0), new Vector3(size, 1, size), FloorColor);
+            Box(parent, "Wall_N", new Vector3(0, height / 2, h), new Vector3(size, height, 1), WallColor);
+            Box(parent, "Wall_S", new Vector3(0, height / 2, -h), new Vector3(size, height, 1), WallColor);
+            Box(parent, "Wall_E", new Vector3(h, height / 2, 0), new Vector3(1, height, size), WallColor);
+            Box(parent, "Wall_W", new Vector3(-h, height / 2, 0), new Vector3(1, height, size), WallColor);
+        }
+
+        /// Hollow box with a doorway on one side (0 N, 1 S, 2 E, 3 W).
+        public static void HollowBuilding(Transform parent, Vector3 center, Vector3 sz, int doorSide)
+        {
+            float t = 0.5f, door = 2.4f, doorH = 3f;
+            Buildings.Add(new Bounds(center + Vector3.up * sz.y / 2f, sz));
+            Box(parent, "Roof", center + Vector3.up * (sz.y + t / 2f), new Vector3(sz.x, t, sz.z), BuildingColor);
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                float len = alongX ? sz.x : sz.z;
+                var normal = side switch { 0 => Vector3.forward, 1 => Vector3.back, 2 => Vector3.right, _ => Vector3.left };
+                var wallCenter = center + Vector3.Scale(normal, sz / 2f) + Vector3.up * sz.y / 2f;
+                var along = alongX ? Vector3.right : Vector3.forward;
+                if (side != doorSide)
+                {
+                    Box(parent, "BWall", wallCenter, alongX ? new Vector3(len, sz.y, t) : new Vector3(t, sz.y, len), BuildingColor);
+                    continue;
+                }
+                float seg = (len - door) / 2f;
+                var segSize = alongX ? new Vector3(seg, sz.y, t) : new Vector3(t, sz.y, seg);
+                Box(parent, "BWall", wallCenter - along * (door / 2f + seg / 2f), segSize, BuildingColor);
+                Box(parent, "BWall", wallCenter + along * (door / 2f + seg / 2f), segSize, BuildingColor);
+                var lintel = alongX ? new Vector3(door, sz.y - doorH, t) : new Vector3(t, sz.y - doorH, door);
+                Box(parent, "Lintel", wallCenter + Vector3.up * (doorH / 2f), lintel, BuildingColor);
+            }
+        }
+
+        public static void Cover(Transform parent, System.Random rng, float half, int count, float keepClearRadius)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var pos = new Vector3((float)(rng.NextDouble() * 2 - 1) * (half - 8), 0, (float)(rng.NextDouble() * 2 - 1) * (half - 8));
+                if (pos.magnitude < keepClearRadius || InsideBuilding(pos, 1.5f)) continue;
+                bool longWall = i % 3 == 0;
+                var sz = longWall ? new Vector3(4f, 1.3f, 0.5f) : new Vector3(1.4f, 1.4f, 1.4f);
+                var c = Box(parent, longWall ? "CoverWall" : "Crate", pos + Vector3.up * sz.y / 2f, sz, CoverColor);
+                c.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
+            }
+        }
+
+        public static void Grass(Transform parent, System.Random rng, float half, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var pos = new Vector3((float)(rng.NextDouble() * 2 - 1) * (half - 6), 0.01f, (float)(rng.NextDouble() * 2 - 1) * (half - 6));
+                var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                g.name = "GrassPatch";
+                Object.Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(parent, false);
+                g.transform.SetPositionAndRotation(pos, Quaternion.Euler(90, 0, 0));
+                g.transform.localScale = new Vector3(6, 6, 1);
+                g.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(GrassColor);
+            }
+        }
+
+        public static bool InsideBuilding(Vector3 p, float margin)
+        {
+            foreach (var b in Buildings)
+            {
+                var e = b; e.Expand(margin * 2f);
+                if (e.Contains(new Vector3(p.x, e.center.y, p.z))) return true;
+            }
+            return false;
+        }
+
+        public static GameObject CreatePlayer(Vector3 position, int team = 0, string name = "You")
+        {
+            var p = new GameObject("Player") { tag = "Player", layer = 2 };
+            p.transform.position = position;
+            var cc = p.AddComponent<CharacterController>();
+            cc.radius = 0.35f; cc.stepOffset = 0.4f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body"; body.layer = 2;
+            Object.Destroy(body.GetComponent<Collider>());
+            body.transform.SetParent(p.transform, false);
+            body.transform.localPosition = new Vector3(0, 0.9f, 0);
+            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+            body.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.LitColor(new Color(0.15f, 0.35f, 0.6f));
+
+            p.AddComponent<PlayerMotor>();
+            var rig = p.AddComponent<PlayerCameraRig>();
+            rig.hideInFirstPerson = new[] { body.GetComponent<Renderer>() };
+            var hp = p.AddComponent<Health>();
+            hp.regenPerSecond = 8f;
+            var c = p.AddComponent<Combatant>();
+            c.team = team; c.displayName = name; c.isLocalPlayer = true;
+            p.AddComponent<BlinkTeleport>();
+            p.AddComponent<WeaponHolder>();
+            p.AddComponent<Interactor>();
+            return p;
+        }
+    }
+}

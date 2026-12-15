@@ -17,7 +17,11 @@ namespace BattleLife.Core
         public float Current { get; private set; }
         public bool IsDead { get; private set; }
         public event Action<GameObject> Died;
+        /// When this returns true no damage is taken (e.g. Battle for Life grace period).
+        public Func<bool> Invulnerable;
         public event Action<float> Damaged;
+        /// amount, attacker (may be null)
+        public event Action<float, GameObject> DamagedBy;
 
         float _lastHit;
 
@@ -30,10 +34,15 @@ namespace BattleLife.Core
 
         public void TakeDamage(float amount, GameObject source)
         {
-            if (IsDead || amount <= 0f) return;
+            if (IsDead || amount <= 0f || (Invulnerable != null && Invulnerable())) return;
+            // No friendly fire between team mates.
+            if (source && source != gameObject && TryGetComponent<Combatant>(out var me)
+                && source.TryGetComponent<Combatant>(out var them) && me.team == them.team) return;
+            amount = Mathf.Min(amount, Current);
             Current = Mathf.Max(0f, Current - amount);
             _lastHit = Time.time;
             Damaged?.Invoke(amount);
+            DamagedBy?.Invoke(amount, source);
             if (Current <= 0f) { IsDead = true; Died?.Invoke(source); }
         }
 

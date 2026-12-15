@@ -15,11 +15,9 @@ namespace BattleLife.Weapons
         public bool IsReloading => Time.time < _reloadEnd;
         public float ReloadProgress => IsReloading ? 1f - (_reloadEnd - Time.time) / Active.ReloadSeconds : 1f;
         public int Kills { get; set; }
-        public System.Action<GameObject> OnKill;
 
         PlayerCameraRig _rig;
         float _nextShot, _reloadEnd;
-        static readonly Color TracerColor = new(1f, 0.85f, 0.4f);
 
         void Awake()
         {
@@ -81,29 +79,10 @@ namespace BattleLife.Weapons
             w.Ammo--;
             _nextShot = Time.time + w.FireInterval;
             bool aiming = GameInput.Aim.IsPressed();
-            float spread = w.Stats.spreadDegrees * (aiming ? 0.4f : 1f);
-            var ray = _rig.AimRay;
-
-            for (int p = 0; p < w.Stats.pellets; p++)
-            {
-                var dir = Quaternion.Euler(Random.Range(-spread, spread), Random.Range(-spread, spread), 0) * Vector3.forward;
-                dir = Quaternion.LookRotation(ray.direction) * dir;
-                var end = ray.origin + dir * w.Stats.range;
-                if (Physics.Raycast(ray.origin, dir, out var hit, w.Stats.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    end = hit.point;
-                    var target = hit.collider.GetComponentInParent<IDamageable>();
-                    if (target != null)
-                    {
-                        float dmg = w.Damage * (hit.collider.name == "Head" ? 2f : 1f);
-                        var health = target as Health;
-                        bool wasAlive = health && !health.IsDead;
-                        target.TakeDamage(dmg, gameObject);
-                        if (wasAlive && health.IsDead) { Kills++; OnKill?.Invoke(health.gameObject); }
-                    }
-                }
-                Tracer.Spawn(_rig.Cam.transform.position + _rig.Cam.transform.forward * 0.4f + Vector3.down * 0.12f, end, TracerColor);
-            }
+            var cam = _rig.Cam.transform;
+            var tracerStart = cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
+            int k = WeaponFire.Fire(w, _rig.AimRay, gameObject, aiming ? 0.4f : 1f, tracerStart);
+            Kills += k;
             _rig.AddRecoil(w.Stats.recoil * (aiming ? 0.6f : 1f));
         }
     }

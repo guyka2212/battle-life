@@ -15,19 +15,26 @@ namespace BattleLife.EditorTools
     {
         const string ScenesDir = "Assets/_BattleLife/Scenes";
         const string ZombiesScene = ScenesDir + "/Zombies_Graybox.unity";
+        const string BattleScene = ScenesDir + "/BattleForLife_Graybox.unity";
 
         [MenuItem("Battle Life/Create Graybox Scenes")]
         public static void CreateGrayboxScenes()
         {
             Directory.CreateDirectory(ScenesDir);
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             new GameObject("GrayboxArena").AddComponent<GrayboxArena>();
             EditorSceneManager.SaveScene(scene, ZombiesScene);
 
+            scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("BattleArena").AddComponent<BattleLife.BattleRoyale.BattleArena>();
+            EditorSceneManager.SaveScene(scene, BattleScene);
+
             var list = EditorBuildSettings.scenes.ToList();
-            if (list.All(s => s.path != ZombiesScene)) list.Insert(0, new EditorBuildSettingsScene(ZombiesScene, true));
+            foreach (var path in new[] { BattleScene, ZombiesScene })
+                if (list.All(s => s.path != path)) list.Insert(0, new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = list.ToArray();
-            Debug.Log("[BattleLife] Created " + ZombiesScene);
+            Debug.Log("[BattleLife] Created " + ZombiesScene + " and " + BattleScene);
         }
 
         // ---------------- Logger helpers ----------------
