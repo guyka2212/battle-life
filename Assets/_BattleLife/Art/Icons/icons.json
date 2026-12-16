@@ -1,0 +1,430 @@
+{
+  "note": "Shop/HUD icons by item id (backend/turso/seed.sql). weapon/weapon_skin: 512x256 side view, transparent; character_skin, teleport_effect, banner: 512x512 transparent. *__<skin> entries are base-skin variants of each weapon (not catalogue items). Built by tools/blender_scripts/icons_render.py.",
+  "icons": {
+    "wpn_pistol_m9": {
+      "file": "wpn_pistol_m9.png",
+      "kind": "weapon",
+      "name": "M9 Sidearm",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Pistol",
+      "skin": "Gunmetal"
+    },
+    "wpn_smg_wasp": {
+      "file": "wpn_smg_wasp.png",
+      "kind": "weapon",
+      "name": "Wasp SMG",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "Gunmetal"
+    },
+    "wpn_ar_vanguard": {
+      "file": "wpn_ar_vanguard.png",
+      "kind": "weapon",
+      "name": "Vanguard AR",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "Gunmetal"
+    },
+    "wpn_shotgun_breach": {
+      "file": "wpn_shotgun_breach.png",
+      "kind": "weapon",
+      "name": "Breach Shotgun",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Shotgun",
+      "skin": "Gunmetal"
+    },
+    "wpn_sniper_longbow": {
+      "file": "wpn_sniper_longbow.png",
+      "kind": "weapon",
+      "name": "Longbow Sniper",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Sniper",
+      "skin": "Gunmetal"
+    },
+    "wpn_lmg_bulwark": {
+      "file": "wpn_lmg_bulwark.png",
+      "kind": "weapon",
+      "name": "Bulwark LMG",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_LMG",
+      "skin": "Gunmetal"
+    },
+    "wpn_energy_arc": {
+      "file": "wpn_energy_arc.png",
+      "kind": "weapon",
+      "name": "Arc Energy Rifle",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_EnergyRifle",
+      "skin": "NeonCyan"
+    },
+    "wskin_ar_carbon": {
+      "file": "wskin_ar_carbon.png",
+      "kind": "weapon_skin",
+      "name": "Carbon Weave",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "CarbonWeave"
+    },
+    "wskin_ar_tiger": {
+      "file": "wskin_ar_tiger.png",
+      "kind": "weapon_skin",
+      "name": "Tiger Stripe",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "TigerStripe"
+    },
+    "wskin_smg_neon": {
+      "file": "wskin_smg_neon.png",
+      "kind": "weapon_skin",
+      "name": "Neon Pulse",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "NeonPulse"
+    },
+    "wskin_sniper_arctic": {
+      "file": "wskin_sniper_arctic.png",
+      "kind": "weapon_skin",
+      "name": "Arctic Camo",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Sniper",
+      "skin": "ArcticCamo"
+    },
+    "fp_s1_ar_riftline": {
+      "file": "fp_s1_ar_riftline.png",
+      "kind": "weapon_skin",
+      "name": "Riftline",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "Riftline"
+    },
+    "fp_s1_tp_azure": {
+      "file": "fp_s1_tp_azure.png",
+      "kind": "teleport_effect",
+      "name": "Azure Ripple",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "fp_s1_banner_survivor": {
+      "file": "fp_s1_banner_survivor.png",
+      "kind": "banner",
+      "name": "Survivor Banner",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "fp_s1_smg_ember": {
+      "file": "fp_s1_smg_ember.png",
+      "kind": "weapon_skin",
+      "name": "Ember Wasp",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "EmberWasp"
+    },
+    "skin_char_recruit": {
+      "file": "skin_char_recruit.png",
+      "kind": "character_skin",
+      "name": "Recruit",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "skin_char_arctic": {
+      "file": "skin_char_arctic.png",
+      "kind": "character_skin",
+      "name": "Arctic",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "skin_char_desertops": {
+      "file": "skin_char_desertops.png",
+      "kind": "character_skin",
+      "name": "Desert Ops",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "skin_char_crimsonvanguard": {
+      "file": "skin_char_crimsonvanguard.png",
+      "kind": "character_skin",
+      "name": "Crimson Vanguard",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "skin_char_neoncyan": {
+      "file": "skin_char_neoncyan.png",
+      "kind": "character_skin",
+      "name": "Neon Cyan",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "skin_char_apexwarden": {
+      "file": "skin_char_apexwarden.png",
+      "kind": "character_skin",
+      "name": "Apex Warden",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "wpn_pistol_m9__gunmetal": {
+      "file": "wpn_pistol_m9__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Pistol",
+      "skin": "Gunmetal"
+    },
+    "wpn_pistol_m9__spartan": {
+      "file": "wpn_pistol_m9__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Pistol",
+      "skin": "Spartan"
+    },
+    "wpn_pistol_m9__neoncyan": {
+      "file": "wpn_pistol_m9__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Pistol",
+      "skin": "NeonCyan"
+    },
+    "wpn_smg_wasp__gunmetal": {
+      "file": "wpn_smg_wasp__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "Gunmetal"
+    },
+    "wpn_smg_wasp__spartan": {
+      "file": "wpn_smg_wasp__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "Spartan"
+    },
+    "wpn_smg_wasp__neoncyan": {
+      "file": "wpn_smg_wasp__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_SMG",
+      "skin": "NeonCyan"
+    },
+    "wpn_ar_vanguard__gunmetal": {
+      "file": "wpn_ar_vanguard__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "Gunmetal"
+    },
+    "wpn_ar_vanguard__spartan": {
+      "file": "wpn_ar_vanguard__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "Spartan"
+    },
+    "wpn_ar_vanguard__neoncyan": {
+      "file": "wpn_ar_vanguard__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "NeonCyan"
+    },
+    "wpn_shotgun_breach__gunmetal": {
+      "file": "wpn_shotgun_breach__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Shotgun",
+      "skin": "Gunmetal"
+    },
+    "wpn_shotgun_breach__spartan": {
+      "file": "wpn_shotgun_breach__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Shotgun",
+      "skin": "Spartan"
+    },
+    "wpn_shotgun_breach__neoncyan": {
+      "file": "wpn_shotgun_breach__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Shotgun",
+      "skin": "NeonCyan"
+    },
+    "wpn_sniper_longbow__gunmetal": {
+      "file": "wpn_sniper_longbow__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Sniper",
+      "skin": "Gunmetal"
+    },
+    "wpn_sniper_longbow__spartan": {
+      "file": "wpn_sniper_longbow__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Sniper",
+      "skin": "Spartan"
+    },
+    "wpn_sniper_longbow__neoncyan": {
+      "file": "wpn_sniper_longbow__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_Sniper",
+      "skin": "NeonCyan"
+    },
+    "wpn_lmg_bulwark__gunmetal": {
+      "file": "wpn_lmg_bulwark__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_LMG",
+      "skin": "Gunmetal"
+    },
+    "wpn_lmg_bulwark__spartan": {
+      "file": "wpn_lmg_bulwark__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_LMG",
+      "skin": "Spartan"
+    },
+    "wpn_lmg_bulwark__neoncyan": {
+      "file": "wpn_lmg_bulwark__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_LMG",
+      "skin": "NeonCyan"
+    },
+    "wpn_energy_arc__gunmetal": {
+      "file": "wpn_energy_arc__gunmetal.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_EnergyRifle",
+      "skin": "Gunmetal"
+    },
+    "wpn_energy_arc__spartan": {
+      "file": "wpn_energy_arc__spartan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_EnergyRifle",
+      "skin": "Spartan"
+    },
+    "wpn_energy_arc__neoncyan": {
+      "file": "wpn_energy_arc__neoncyan.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_EnergyRifle",
+      "skin": "NeonCyan"
+    }
+  }
+}
