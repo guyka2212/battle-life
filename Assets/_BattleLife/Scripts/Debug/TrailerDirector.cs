@@ -591,10 +591,20 @@ namespace BattleLife.DebugTools
                 float framed = 0f;
                 foreach (var s in new[] { side, -side })
                     if (Physics.Raycast(start + dir * len * 0.5f + Vector3.up * 2f, s, out var w, 16f, ~0, QueryTriggerInteraction.Ignore) && w.collider.bounds.size.y > 3f) framed += 1f;
-                float score = framed * 10f - (start - near).magnitude * 0.05f;
+                // Actors in the sun at golden hour, not in a wall's shadow.
+                int lit = 0;
+                for (int k = 0; k <= 4; k++) if (Lit(start + dir * (len * 0.6f * k / 4f) + Vector3.up * 1.4f)) lit++;
+                float score = lit * 12f + framed * 10f - (start - near).magnitude * 0.05f;
                 if (score > bestScore) { bestScore = score; best = (start, dir); }
             }
             return best;
+        }
+
+        /// True when sunlight at golden hour reaches `p` (shadow ray towards the sun).
+        bool Lit(Vector3 p)
+        {
+            var toSun = Quaternion.AngleAxis(GoldenHour, Vector3.Cross(Vector3.up, _sun)) * -_sun;
+            return !Physics.Raycast(p, toSun, 400f, ~0, QueryTriggerInteraction.Ignore);
         }
 
         static bool Ground(Vector3 at, out float y)
