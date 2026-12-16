@@ -33,7 +33,7 @@ namespace BattleLife.EditorTools
         // Emission in nits, tuned for the arenas' dusk exposure (EV ~10-12).
         public const float LampNits = 9000f, StripNits = 1400f;
         // Street light: warm sodium-white spot under the lamp head.
-        public const float LampLumen = 9000f, LampRange = 20f, LampAngle = 115f, LampFade = 70f;
+        public const float LampLumen = 90000f, LampRange = 24f, LampAngle = 115f, LampFade = 70f;
         public static readonly Color LampColor = new(1f, 0.78f, 0.52f);
 
         [MenuItem("Battle Life/Build Environment")]

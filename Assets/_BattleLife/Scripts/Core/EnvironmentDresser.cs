@@ -13,6 +13,8 @@ namespace BattleLife.Core
     {
         public const float Storey = 3.5f;
         public const float Tile = 4f;
+        /// Two-story outpost, model space: top of the stairs and the upper floor next to it.
+        public static readonly Vector3 TwoStoryLanding = new(-3.2f, 3.5f, -3.1f), TwoStoryUpper = new(-2.3f, 3.5f, -1.2f);
 
         /// The kit when md's art has been built, else null (pure graybox).
         public static EnvironmentKit Kit => EnvironmentKit.Load();
@@ -321,7 +323,18 @@ namespace BattleLife.Core
         static GameObject AddStructure(Transform level, string id, Vector3 pos, float yaw, Vector3 footprint)
         {
             var go = Place(level, id, pos, yaw);
-            if (go) GrayboxBuilder.Buildings.Add(RotatedBounds(pos, footprint, yaw));
+            if (!go) return null;
+            GrayboxBuilder.Buildings.Add(RotatedBounds(pos, footprint, yaw));
+            if (id == "Outpost_TwoStory")
+            {
+                // The stair landing and the upper floor are split by the railing's end once the NavMesh is
+                // eroded by the agent radius: a short level link lets zombies and bots follow players upstairs.
+                var link = go.AddComponent<Unity.AI.Navigation.NavMeshLink>();
+                link.startPoint = TwoStoryLanding;
+                link.endPoint = TwoStoryUpper;
+                link.width = 1f;
+                link.bidirectional = true;
+            }
             return go;
         }
 
@@ -358,11 +371,11 @@ namespace BattleLife.Core
                     if (rng.NextDouble() < 0.18 && IsFree(c, 1f, 1f)) { Place(grass, rng.NextDouble() < 0.6 ? "Bush_Green" : "Bush_Dry", c, rng.Next(360)); Reserve(c, 1f); }
                 }
 
-            // Street lights along the streets, arms over the road.
+            // Street lights along the streets, arms over the road (the arm is the model's -Z).
             var lights = new (Vector3 p, float yaw)[]
             {
-                (new(7.5f, 0, -30), -90), (new(-7.5f, 0, -22), 90), (new(7.5f, 0, -16), -90), (new(-7.5f, 0, 8), 90),
-                (new(7.5f, 0, 30), -90), (new(-7.5f, 0, 34), 90), (new(-20, 0, 3.5f), 0), (new(22, 0, 3.5f), 0),
+                (new(7.5f, 0, -30), 90), (new(-7.5f, 0, -22), -90), (new(7.5f, 0, -16), 90), (new(-7.5f, 0, 8), -90),
+                (new(7.5f, 0, 30), 90), (new(-7.5f, 0, 34), -90), (new(-20, 0, 3.5f), 0), (new(22, 0, 3.5f), 0),
                 (new(-30, 0, -11.5f), 180), (new(30, 0, -11.5f), 180),
             };
             int li = 0;

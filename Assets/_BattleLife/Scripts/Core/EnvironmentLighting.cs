@@ -4,13 +4,13 @@ using UnityEngine.Rendering.HighDefinition;
 
 namespace BattleLife.Core
 {
-    /// <summary>Arena look: a low golden-hour sun through a physically based sky, haze with volumetric
+    /// <summary>Arena look: a dusk sun just above the horizon through a physically based sky, haze with volumetric
     /// light, ACES and a little bloom (Halo Infinite's crisp sky, Once Human's dusty haze). Cheap by
     /// design: one shadowed light (the sun), street lights unshadowed and faded out with distance.</summary>
     public static class EnvironmentLighting
     {
         // Tunables (lux, degrees, metres).
-        public static float SunLux = 30000f, SunElevation = 15f, SunAzimuth = 236f;
+        public static float SunLux = 30000f, SunElevation = 3f, SunAzimuth = 236f;
         public static float FogMeanFreePath = 420f, ShadowDistance = 140f;
         public static float ExposureCompensation = 0.9f;
 
@@ -70,6 +70,9 @@ namespace BattleLife.Core
 
             var shadows = p.Add<HDShadowSettings>();
             shadows.maxShadowDistance.Override(bigMap ? ShadowDistance * 1.3f : ShadowDistance);
+
+            // Less sky fill so the street lights' pools read at dusk.
+            p.Add<IndirectLightingController>().indirectDiffuseLightingMultiplier.Override(0.65f);
 
             var ao = p.Add<ScreenSpaceAmbientOcclusion>();
             ao.intensity.Override(1.2f);

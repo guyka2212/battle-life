@@ -19,7 +19,7 @@ namespace BattleLife.Lobby
         // Framing (tunable live). The camera walks backwards ahead of the squad, offset so the
         // leader sits right of the menu column (screen right is world -X: the camera looks down -Z).
         public static Vector3 CamPos = new(1.7f, 1.5f, 4.4f), CamLook = new(1.1f, 1.05f, 0f);
-        public static float LensShiftX = 0f, ExposureEV = 7.6f, KeyLux = 6000f, RimLumen = 20000f, LampScale = 0.35f;
+        public static float LensShiftX = 0f, ExposureEV = 7.6f, KeyLux = 6000f, RimLumen = 20000f, LampScale = 0.08f;
         /// Live overrides for the code-driven poses (muscle name -> value), for tuning from the editor.
         /// Testing/preview only: forces the squad's skins instead of the real party.
         public static List<string> SquadOverride;
@@ -162,7 +162,7 @@ namespace BattleLife.Lobby
                     foreach (var side in new[] { -1f, 1f })
                     {
                         var lamp = _a.lamps[(i + (side > 0 ? 1 : 0)) % 3 == 2 && _a.lamps.Length > 1 ? 1 : 0];
-                        AddScrolling(lamp, new Vector3(side * 9.5f, 0, z + (side > 0 ? 7f : 0f)), Quaternion.Euler(0, side > 0 ? -90f : 90f, 0));
+                        AddScrolling(lamp, new Vector3(side * 9.5f, 0, z + (side > 0 ? 7f : 0f)), Quaternion.Euler(0, side > 0 ? 90f : -90f, 0));
                     }
             else
             {
