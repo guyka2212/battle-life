@@ -1,0 +1,47 @@
+{
+  "note": "Material variants per zombie type. Each variant swaps BaseColor + Emission on the zombie's material; MaskMap and Normal stay the base ones (T_Zombie_<Type>_MaskMap / _Normal). Pick one per spawn.",
+  "variants": {
+    "Walker": {
+      "base": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_Emission.png"
+      },
+      "Drowned": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_Drowned_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_Drowned_Emission.png"
+      },
+      "Toxic": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_Toxic_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Walker_Toxic_Emission.png"
+      }
+    },
+    "Runner": {
+      "base": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_Emission.png"
+      },
+      "Burnt": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_Burnt_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_Burnt_Emission.png"
+      },
+      "Frostbitten": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_Frostbitten_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Runner_Frostbitten_Emission.png"
+      }
+    },
+    "Tank": {
+      "base": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_Emission.png"
+      },
+      "Rotten": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_Rotten_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_Rotten_Emission.png"
+      },
+      "Irradiated": {
+        "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_Irradiated_BaseColor.png",
+        "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_Zombie_Tank_Irradiated_Emission.png"
+      }
+    }
+  }
+}
