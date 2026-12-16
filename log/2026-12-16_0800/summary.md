@@ -9,6 +9,7 @@
 4f1cc7f md: walk v2 - contact-method soldier walks (rifle/smg/pistol) and keyed zombie walker limp, runner lurch, tank stomp-drag; foot-planted gait solver
 8efe45a md: first-person arms - SK_FP_Arms (8976 tris, own rig with fingers, Socket_Camera/Socket_Weapon, Prop_Mag), A_FP_{Rifle,SMG,Shotgun,Pistol}_{Idle,Walk,Fire,Reload}, team mask textures; Socket_Grip_R/L on all weapon FBXs
 0b51b1d md: shop icons for all 21 catalogue items (+21 base-skin weapon variants, icons.json), 6 patterned shop weapon skins, soldier team-colour mask + README
+4b3bb40 md: fix SM_Prop_Crate_Wood LODs - hand-built LOD1 (no bevels, 192 tris) and LOD2 (box + label, 24 tris) instead of face-tearing decimation
 ```
 Uncommitted before this log: `log/ui/_overview.png` (ud's UI contact sheet, 1.7 MB) - committed with this log as-is.
 
@@ -17,6 +18,7 @@ In plain words:
 - **Animation (md):** new soldier walk cycles (rifle/SMG/pistol) with planted feet, and distinct zombie gaits (walker limp, runner lurch, tank stomp-drag).
 - **First-person arms (md):** a new rigged FP arms model with fingers, idle/walk/fire/reload clips for rifle, SMG, shotgun and pistol, skin textures, and grip sockets on every weapon FBX. Not yet wired into Unity gameplay.
 - **Shop art (md):** icons for all 21 shop items and 6 patterned weapon skins.
+- **Prop fix (md):** the wooden crate got clean hand-built LODs instead of torn auto-decimated ones.
 
 ## Captures this run
 - `game/zombies_1.jpg`, `zombies_2.jpg` - Zombies_Graybox in Play Mode: new HUD (minimap, compass, stage banner, credits, vitals + blink, ammo card), dusk lighting, outposts.
