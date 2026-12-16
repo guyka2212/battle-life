@@ -70,6 +70,13 @@ namespace BattleLife.UI
         /// Creates a GameObject with a UIDocument showing <paramref name="tree"/> on the shared panel.
         public static UIDocument Spawn(string name, VisualTreeAsset tree, int sortOrder, Transform parent = null)
         {
+            var spawned = SpawnInternal(name, tree, sortOrder, parent);
+            if (spawned) Audio.UiSounds.Attach(spawned.rootVisualElement);   // hover / click on every button
+            return spawned;
+        }
+
+        static UIDocument SpawnInternal(string name, VisualTreeAsset tree, int sortOrder, Transform parent)
+        {
             var go = new GameObject(name);
             go.SetActive(false);
             if (parent) go.transform.SetParent(parent, false);

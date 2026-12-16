@@ -19,8 +19,8 @@ namespace BattleLife.UI
         VisualElement _root;
         Action _onClosed;
         bool _open;
-        Slider _sens, _fov, _volume, _ui;
-        Label _sensV, _fovV, _volumeV, _uiV, _qualityV;
+        Slider _sens, _fov, _volume, _ui, _music, _sfx;
+        Label _sensV, _fovV, _volumeV, _uiV, _qualityV, _musicV, _sfxV;
         Toggle _vsync, _full;
 
         public static void Open(Action onClosed = null)
@@ -50,12 +50,16 @@ namespace BattleLife.UI
             _fov = r.Q<Slider>("fov"); _fovV = r.Q<Label>("fov-value");
             _volume = r.Q<Slider>("volume"); _volumeV = r.Q<Label>("volume-value");
             _ui = r.Q<Slider>("uiscale"); _uiV = r.Q<Label>("uiscale-value");
+            _music = r.Q<Slider>("music"); _musicV = r.Q<Label>("music-value");
+            _sfx = r.Q<Slider>("sfx"); _sfxV = r.Q<Label>("sfx-value");
             _qualityV = r.Q<Label>("quality-value");
             _vsync = r.Q<Toggle>("vsync"); _full = r.Q<Toggle>("fullscreen");
 
             _sens.RegisterValueChangedCallback(e => { GameSettings.Sensitivity = e.newValue; Labels(); });
             _fov.RegisterValueChangedCallback(e => { GameSettings.FieldOfView = Mathf.Round(e.newValue); Labels(); });
-            _volume.RegisterValueChangedCallback(e => { GameSettings.MasterVolume = e.newValue; AudioListener.volume = e.newValue; Labels(); });
+            _volume.RegisterValueChangedCallback(e => { GameSettings.MasterVolume = e.newValue; Labels(); });
+            _music?.RegisterValueChangedCallback(e => { GameSettings.MusicVolume = e.newValue; Labels(); });
+            _sfx?.RegisterValueChangedCallback(e => { GameSettings.SfxVolume = e.newValue; Labels(); });
             // UI scale applies on release so the slider doesn't move under the cursor while dragging.
             _ui.RegisterValueChangedCallback(e => { _uiV.text = Mathf.RoundToInt(e.newValue * 100) + "%"; });
             _ui.RegisterCallback<PointerCaptureOutEvent>(_ => { GameSettings.UiScale = _ui.value; Labels(); });
@@ -80,6 +84,8 @@ namespace BattleLife.UI
             _sens.SetValueWithoutNotify(GameSettings.Sensitivity);
             _fov.SetValueWithoutNotify(GameSettings.FieldOfView);
             _volume.SetValueWithoutNotify(GameSettings.MasterVolume);
+            _music?.SetValueWithoutNotify(GameSettings.MusicVolume);
+            _sfx?.SetValueWithoutNotify(GameSettings.SfxVolume);
             _ui.SetValueWithoutNotify(GameSettings.UiScale);
             _vsync.SetValueWithoutNotify(GameSettings.VSync);
             _full.SetValueWithoutNotify(GameSettings.Fullscreen);
@@ -91,6 +97,8 @@ namespace BattleLife.UI
             _sensV.text = GameSettings.Sensitivity.ToString("0.00");
             _fovV.text = GameSettings.FieldOfView.ToString("0");
             _volumeV.text = Mathf.RoundToInt(GameSettings.MasterVolume * 100) + "%";
+            if (_musicV != null) _musicV.text = Mathf.RoundToInt(GameSettings.MusicVolume * 100) + "%";
+            if (_sfxV != null) _sfxV.text = Mathf.RoundToInt(GameSettings.SfxVolume * 100) + "%";
             _uiV.text = Mathf.RoundToInt(GameSettings.UiScale * 100) + "%";
             var names = QualitySettings.names;
             int q = GameSettings.Quality;

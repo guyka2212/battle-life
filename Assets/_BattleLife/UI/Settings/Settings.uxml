@@ -42,6 +42,16 @@
                 <ui:Slider name="volume" low-value="0" high-value="1" class="bl-slider" />
                 <ui:Label name="volume-value" text="80%" class="settings-value" />
             </ui:VisualElement>
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Music" class="settings-name" />
+                <ui:Slider name="music" low-value="0" high-value="1" class="bl-slider" />
+                <ui:Label name="music-value" text="60%" class="settings-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Effects" class="settings-name" />
+                <ui:Slider name="sfx" low-value="0" high-value="1" class="bl-slider" />
+                <ui:Label name="sfx-value" text="100%" class="settings-value" />
+            </ui:VisualElement>
 
             <ui:Label text="INTERFACE" class="bl-label settings-section" />
             <ui:VisualElement class="bl-row settings-row">

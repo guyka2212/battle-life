@@ -22,6 +22,8 @@ namespace BattleLife.Zombies
         float _nextAttack, _nextRepath;
 
         public static int Alive { get; private set; }
+        /// A zombie swung at its target (host / offline): swipe sound here, forwarded to clients by NetZombie.
+        public static event System.Action<ZombieAI> Attacked;
 
         public static ZombieAI Create(ZombieType type, Vector3 position, float hpScale)
         {
@@ -65,6 +67,7 @@ namespace BattleLife.Zombies
             var hp = root.GetOrAdd<Health>();
             float baseHp = type switch { ZombieType.Runner => 55f, ZombieType.Tank => 450f, _ => 80f };
             hp.ResetHealth(baseHp * hpScale);
+            root.GetOrAdd<Audio.ZombieAudio>().type = type;   // groans, steps, pain, death on every peer
             if (!withBrain) return null;
 
             var agent = root.AddComponent<NavMeshAgent>();
@@ -122,6 +125,7 @@ namespace BattleLife.Zombies
             if (dist <= attackRange && Time.time >= _nextAttack)
             {
                 _nextAttack = Time.time + attackInterval;
+                Attacked?.Invoke(this);
                 _target.GetComponent<IDamageable>()?.TakeDamage(attackDamage, gameObject);
             }
         }

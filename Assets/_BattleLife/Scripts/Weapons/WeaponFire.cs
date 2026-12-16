@@ -12,11 +12,27 @@ namespace BattleLife.Weapons
 
         /// (shooter, start, end) for every pellet: the network layer forwards these so others see the tracers.
         public static event System.Action<GameObject, Vector3, Vector3> Shot;
+        /// Once per trigger pull (all pellets): sound, muzzle flash, shell casing.
+        public static event System.Action<GameObject, WeaponStats, Vector3, Vector3> Discharged;
+        /// Every pellet that hit something solid (sparks, decals, blood, hit marker).
+        public static event System.Action<ImpactInfo> Impacted;
+
+        /// What a pellet hit. Kill is only known at once on the host / offline.
+        public struct ImpactInfo
+        {
+            public GameObject shooter;
+            public WeaponStats weapon;
+            public Vector3 point, normal, from;
+            public Collider collider;
+            public Health target;
+            public bool head, killed;
+        }
 
         /// Returns the number of kills this shot made.
         public static int Fire(WeaponInstance w, Ray aim, GameObject shooter, float spreadMultiplier, Vector3 tracerStart, float damageScale = 1f)
         {
             int kills = 0;
+            Discharged?.Invoke(shooter, w.Stats, tracerStart, aim.direction);
             float spread = w.Stats.spreadDegrees * spreadMultiplier;
 
             for (int p = 0; p < w.Stats.pellets; p++)
@@ -33,13 +49,16 @@ namespace BattleLife.Weapons
                     if (shooter && hit.collider.transform.IsChildOf(shooter.transform)) continue; // own body
                     end = hit.point;
                     var health = hit.collider.GetComponentInParent<Health>();
+                    var info = new ImpactInfo { shooter = shooter, weapon = w.Stats, point = hit.point, normal = hit.normal, from = aim.origin, collider = hit.collider };
                     if (health && !health.IsDead)
                     {
                         float dmg = w.Damage * damageScale * (hit.collider.name == "Head" ? 2f : 1f);
                         bool wasAlive = !health.IsDead;
                         Network.DamageRouter.Apply(health, dmg, shooter);
                         if (wasAlive && health.IsDead) kills++;   // known immediately on the host; clients see it a moment later
+                        info.target = health; info.head = hit.collider.name == "Head"; info.killed = wasAlive && health.IsDead;
                     }
+                    Impacted?.Invoke(info);
                     break; // first solid thing stops the bullet
                 }
                 Tracer.Spawn(tracerStart, end, TracerColor);

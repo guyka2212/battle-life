@@ -24,6 +24,8 @@ namespace BattleLife.Player
         public int TeleportCount { get; private set; }
         public Vector3 LastFrom { get; private set; }
         public Vector3 LastTo { get; private set; }
+        /// (from, to) after every successful blink: sound, dissolve, network.
+        public event System.Action<Vector3, Vector3> Teleported;
 
         void Awake()
         {
@@ -63,6 +65,7 @@ namespace BattleLife.Player
             LastFrom = origin; LastTo = dest; TeleportCount++;
             _cooldown.Trigger(Time.time);
             GetComponent<PlayerMotor>()?.OnTeleported();
+            Teleported?.Invoke(origin, dest);
             return true;
         }
 

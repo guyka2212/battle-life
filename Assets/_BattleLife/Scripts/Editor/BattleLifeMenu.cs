@@ -129,7 +129,15 @@ namespace BattleLife.EditorTools
         static RecorderController _recorder;
 
         [MenuItem("Battle Life/Log/Record 10s Clip (Play Mode)")]
-        public static void RecordClip()
+        public static void RecordClip() => RecordClip(10f, null);
+
+        /// Last clip path (without .mp4) and whether it is still recording, for scripted captures.
+        public static string LastClip { get; private set; }
+        public static bool ClipRecording => _recorder != null && _recorder.IsRecording();
+
+        /// Records the Game view with the game's audio (Recorder audio input = the AudioListener mix).
+        /// folder: absolute output folder (default: the latest log/&lt;date&gt;/game).
+        public static void RecordClip(float seconds, string folder, string fileName = null)
         {
             if (!EditorApplication.isPlaying) { Debug.LogWarning("[BattleLife] Enter Play Mode first."); return; }
             var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
@@ -142,15 +150,17 @@ namespace BattleLife.EditorTools
                 EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Low
             };
             movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1280, OutputHeight = 720 };
-            movie.CaptureAudio = false;
-            movie.OutputFile = Path.Combine(LogFolder(), "game", $"clip_{DateTime.Now:HHmmss}").Replace('\\', '/');
+            movie.CaptureAudio = true;
+            if (folder != null) Directory.CreateDirectory(folder);
+            movie.OutputFile = Path.Combine(folder ?? Path.Combine(LogFolder(), "game"), fileName ?? $"clip_{DateTime.Now:HHmmss}").Replace('\\', '/');
+            LastClip = movie.OutputFile;
             settings.AddRecorderSettings(movie);
             settings.SetRecordModeToManual();
             settings.FrameRate = 30f;
             _recorder = new RecorderController(settings);
             _recorder.PrepareRecording();
             _recorder.StartRecording();
-            double stopAt = EditorApplication.timeSinceStartup + 10.0;
+            double stopAt = EditorApplication.timeSinceStartup + seconds;
             void Tick()
             {
                 if (EditorApplication.isPlaying && EditorApplication.timeSinceStartup < stopAt) return;
@@ -159,7 +169,7 @@ namespace BattleLife.EditorTools
                 Debug.Log("[BattleLife] Clip finished.");
             }
             EditorApplication.update += Tick;
-            Debug.Log("[BattleLife] Recording 10s clip -> " + movie.OutputFile + ".mp4");
+            Debug.Log($"[BattleLife] Recording {seconds:0}s clip (with audio) -> " + movie.OutputFile + ".mp4");
         }
     }
 }

@@ -9,6 +9,23 @@ namespace BattleLife.Characters
     {
         /// Below this ground speed (m/s) a character stands in its idle; full walk weight from WalkFullSpeed.
         public const float IdleSpeed = 0.25f, WalkFullSpeed = 1.2f;
+
+        /// Where md's walk and run cycles plant each foot (normalized phase): left, right.
+        public static readonly float[] FootPlantPhase = { 0.02f, 0.52f };
+
+        /// Which foot planted while the cycle moved from <paramref name="before"/> to <paramref name="after"/>
+        /// (both 0..1, after may have wrapped past 1), or -1.
+        public static int FootPlantCrossed(float before, float after, float[] plants)
+        {
+            if (after < before) after += 1f;   // wrapped
+            for (int i = 0; i < plants.Length; i++)
+            {
+                float p = plants[i];
+                if (p <= before) p += 1f;
+                if (p > before && p <= after) return i;
+            }
+            return -1;
+        }
         /// md's soldier run (A_Soldier_*Run): natural speed (m/s, scale 1) and the walk -> run crossfade band (m/s, world).
         public const float SoldierRunSpeed = 5.0f, RunBlendStart = 2.0f, RunBlendEnd = 3.0f;
 

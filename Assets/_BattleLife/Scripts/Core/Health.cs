@@ -22,6 +22,9 @@ namespace BattleLife.Core
         public event Action<float> Damaged;
         /// amount, attacker (may be null)
         public event Action<float, GameObject> DamagedBy;
+        /// Any Health anywhere took damage / died (host and replicas alike): sound and VFX hooks.
+        public static event Action<Health, float> AnyDamaged;
+        public static event Action<Health> AnyDied;
 
         float _lastHit;
 
@@ -34,8 +37,8 @@ namespace BattleLife.Core
             max = newMax;
             float before = Current;
             Current = current;
-            if (current < before) { _lastHit = Time.time; Damaged?.Invoke(before - current); DamagedBy?.Invoke(before - current, null); }
-            if (dead && !IsDead) { IsDead = true; Died?.Invoke(null); }
+            if (current < before) { _lastHit = Time.time; Damaged?.Invoke(before - current); DamagedBy?.Invoke(before - current, null); AnyDamaged?.Invoke(this, before - current); }
+            if (dead && !IsDead) { IsDead = true; Died?.Invoke(null); AnyDied?.Invoke(this); }
             else if (!dead && IsDead) IsDead = false;
         }
 
@@ -57,7 +60,8 @@ namespace BattleLife.Core
             _lastHit = Time.time;
             Damaged?.Invoke(amount);
             DamagedBy?.Invoke(amount, source);
-            if (Current <= 0f) { IsDead = true; Died?.Invoke(source); }
+            AnyDamaged?.Invoke(this, amount);
+            if (Current <= 0f) { IsDead = true; Died?.Invoke(source); AnyDied?.Invoke(this); }
         }
 
         void Update()

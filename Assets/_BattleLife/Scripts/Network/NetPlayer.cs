@@ -55,6 +55,7 @@ namespace BattleLife.Network
                 _localAnim = GetComponent<LocalPlayerAnimation>();
                 _holder = GetComponent<WeaponHolder>();
                 WeaponFire.Shot += OnLocalShot;
+                if (TryGetComponent<BattleLife.Player.BlinkTeleport>(out var blink)) blink.Teleported += OnLocalTeleport;
                 foreach (var hud in FindObjectsByType<GameHud>()) hud.Bind(gameObject);
                 ZombiesMode.Instance?.BindLocalPlayer(gameObject);
             }
@@ -96,7 +97,11 @@ namespace BattleLife.Network
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner) WeaponFire.Shot -= OnLocalShot;
+            if (IsOwner)
+            {
+                WeaponFire.Shot -= OnLocalShot;
+                if (TryGetComponent<BattleLife.Player.BlinkTeleport>(out var blink)) blink.Teleported -= OnLocalTeleport;
+            }
             if (Local == this) Local = null;
         }
 
@@ -110,7 +115,15 @@ namespace BattleLife.Network
         {
             Tracer.Spawn(a, b, WeaponFire.TracerColor);
             if (_avatar) _avatar.NotifyShot();
+            // Sound, muzzle flash and impact for the others' copy: weapon from WeaponId, impact from the end point.
+            BattleLife.Fx.CombatFx.RemoteShot(gameObject, WeaponId.Value.ToString(), a, b);
         }
+
+        void OnLocalTeleport(Vector3 from, Vector3 to) => TeleportRpc(from, to);
+
+        /// Owner -> others: rings, dissolve and whoosh where the blink started and ended (rare, 24 bytes).
+        [Rpc(SendTo.NotOwner)]
+        void TeleportRpc(Vector3 from, Vector3 to) => BattleLife.Fx.CombatFx.RemoteTeleport(gameObject, from, to);
 
         /// Host -> owner: money / kill credit for a zombie this player killed.
         [Rpc(SendTo.Owner)]

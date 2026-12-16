@@ -69,7 +69,7 @@ namespace BattleLife.UI
                 if (_pause)
                 {
                     _pause.Resume = () => { if (_panel == Panel.Pause) Toggle(Panel.None); };
-                    _pause.Stop = () => { Time.timeScale = 1f; _pause.Hide(); ShowRunSummary(); };
+                    _pause.Stop = () => { Time.timeScale = 1f; _pause.Hide(); Audio.Sfx.UI("ui_cashout"); ShowRunSummary(); };
                     _pause.Leave = LeaveMatch;
                 }
             }
@@ -153,6 +153,27 @@ namespace BattleLife.UI
 
         float _shownHealth = -1, _hurtFlash;
 
+        /// Hit marker: four short diagonal ticks around the crosshair for a moment after you hit something.
+        /// White = hit, yellow = head shot, red and bigger = kill (state from BattleLife.Fx.HitFeedback).
+        void DrawHitMarker(float w, float h)
+        {
+            float a = Fx.HitFeedback.Alpha(Time.unscaledTime);
+            if (a <= 0f || _health.IsDead) return;
+            bool kill = Fx.HitFeedback.KillRecent;
+            var col = kill ? new Color(1f, 0.25f, 0.2f, a) : Fx.HitFeedback.LastHead ? new Color(1f, 0.85f, 0.25f, a) : new Color(1f, 1f, 1f, a);
+            float grow = (1f - a) * 4f;
+            float gap = (kill ? 9f : 7f) + grow, len = kill ? 11f : 8f;
+            var c = new Vector2(w / 2f, h / 2f);
+            var keep = GUI.matrix;
+            for (int i = 0; i < 4; i++)
+            {
+                GUI.matrix = keep;
+                GUIUtility.RotateAroundPivot(45f + 90f * i, c);
+                UiStyle.Fill(new Rect(c.x + gap, c.y - 1f, len, 2.5f), col);
+            }
+            GUI.matrix = keep;
+        }
+
         void DrawHud()
         {
             float w = UiStyle.W, h = UiStyle.H;
@@ -183,6 +204,7 @@ namespace BattleLife.UI
                 UiStyle.Fill(new Rect(c.x - 1, c.y - gap - 8, 2, 8), new Color(cc.r, cc.g, cc.b, 0.5f));
                 UiStyle.Fill(new Rect(c.x - 1, c.y - 1, 2, 2), A);
             }
+            DrawHitMarker(w, h);
 
             DrawCompass(w);
 
@@ -461,7 +483,8 @@ namespace BattleLife.UI
                     StatBar(new Rect(s.x + 290, s.y + 66, 160, 18), "MAG", o.magazine, 100);
                     UiStyle.Text(new Rect(s.xMax - 200, s.y + 30, 180, 40), o.matchPrice.ToString(), UiStyle.BigRight, can ? UiStyle.Accent2 : UiStyle.Danger);
                     UiStyle.Text(new Rect(s.xMax - 200, s.y + 68, 180, 16), can ? "POINTS  -  CLICK TO EQUIP" : "NOT ENOUGH POINTS", new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight }, UiStyle.Muted);
-                    if (click && bmode.TryBuyOffer(_me, o)) { _offers.Clear(); GUI.enabled = true; Toggle(Panel.Upgrade); return; }
+                    if (click && bmode.TryBuyOffer(_me, o)) { Audio.Sfx.UI("ui_purchase"); _offers.Clear(); GUI.enabled = true; Toggle(Panel.Upgrade); return; }
+                    if (click) Audio.Sfx.UI("ui_error");
                     GUI.enabled = true;
                     oy += 130;
                 }
@@ -475,7 +498,7 @@ namespace BattleLife.UI
             {
                 string label = w.Level >= 5 ? $"{w.Stats.name.ToUpper()}  -  MAXED" : $"UPGRADE {w.Stats.name.ToUpper()} TO MK{w.Level + 2}";
                 GUI.enabled = w.Level < 5 && zm.Money >= WeaponCatalog.UpgradeCost(w.Level);
-                if (GUI.Button(new Rect(cz.x, y, cz.width, 54), label, UiStyle.ButtonLeft)) zm.TryUpgrade(w);
+                if (GUI.Button(new Rect(cz.x, y, cz.width, 54), label, UiStyle.ButtonLeft)) Audio.Sfx.UI(zm.TryUpgrade(w) ? "ui_levelup" : "ui_error");
                 if (w.Level < 5) UiStyle.Text(new Rect(cz.x, y, cz.width - 20, 54), "$" + WeaponCatalog.UpgradeCost(w.Level), new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleRight, fontSize = 22 }, GUI.enabled ? UiStyle.Good : UiStyle.Danger);
                 GUI.enabled = true;
                 y += 70;
@@ -489,7 +512,11 @@ namespace BattleLife.UI
                 bool can = zm.Money >= stats.matchPrice;
                 GUI.enabled = can;
                 var s = new Rect(0, yy, cz.width - 4, 50);
-                if (GUI.Button(s, "", UiStyle.Button) && zm.TrySpend(stats.matchPrice)) _weapons.Give(stats);
+                if (GUI.Button(s, "", UiStyle.Button))
+                {
+                    if (zm.TrySpend(stats.matchPrice)) { _weapons.Give(stats); Audio.Sfx.UI("ui_purchase"); }
+                    else Audio.Sfx.UI("ui_error");
+                }
                 UiStyle.Fill(new Rect(s.x + 12, s.y + 12, 3, s.height - 24), UiStyle.TierColor(stats.tier));
                 GUI.Label(new Rect(s.x + 26, s.y, 300, s.height), stats.name.ToUpper(), new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold });
                 UiStyle.Text(new Rect(s.x + 250, s.y, 120, s.height), UiStyle.TierName(stats.tier), new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleLeft }, UiStyle.TierColor(stats.tier));

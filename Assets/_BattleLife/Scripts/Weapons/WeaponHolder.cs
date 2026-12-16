@@ -22,6 +22,8 @@ namespace BattleLife.Weapons
         public event System.Action ReloadStarted;
         /// The gun in hand changed (switch, pick-up, buy).
         public event System.Action WeaponChanged;
+        /// Trigger pulled on an empty magazine (the click before the auto reload).
+        public event System.Action DryFired;
 
         PlayerCameraRig _rig;
         ViewModel _view;
@@ -65,7 +67,7 @@ namespace BattleLife.Weapons
             bool wantsFire = Active.Stats.automatic ? GameInput.Fire.IsPressed() : GameInput.Fire.WasPressedThisFrame();
             if (wantsFire && Time.time >= _nextShot)
             {
-                if (Active.Ammo <= 0) { StartReload(); return; }
+                if (Active.Ammo <= 0) { if (!IsReloading) DryFired?.Invoke(); StartReload(); return; }
                 Shoot();
             }
         }
@@ -103,25 +105,9 @@ namespace BattleLife.Weapons
         }
     }
 
-    public class Tracer : MonoBehaviour
+    /// <summary>Bullet tracer: a pooled streak that flies from the muzzle to the hit (BattleLife.Fx.Tracers).</summary>
+    public static class Tracer
     {
-        LineRenderer _lr; float _t;
-        public static void Spawn(Vector3 a, Vector3 b, Color c)
-        {
-            var go = new GameObject("Tracer");
-            var t = go.AddComponent<Tracer>();
-            t._lr = go.AddComponent<LineRenderer>();
-            t._lr.positionCount = 2;
-            t._lr.SetPosition(0, a); t._lr.SetPosition(1, b);
-            t._lr.widthMultiplier = 0.02f;
-            t._lr.sharedMaterial = GrayboxMaterials.Glow(c, 6f);
-            t._lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-        void Update()
-        {
-            _t += Time.deltaTime;
-            _lr.widthMultiplier = Mathf.Lerp(0.02f, 0f, _t / 0.06f);
-            if (_t > 0.06f) Destroy(gameObject);
-        }
+        public static void Spawn(Vector3 a, Vector3 b, Color c) => BattleLife.Fx.Tracers.Spawn(a, b, c);
     }
 }

@@ -33,6 +33,18 @@ namespace BattleLife.Network
             return BattleLife.Lobby.LobbyAssets.PickVariant(networkObjectId, a.ZombieVariantCount(i));
         }
 
+        void OnEnable() => ZombieAI.Attacked += OnAttacked;
+        void OnDisable() => ZombieAI.Attacked -= OnAttacked;
+
+        void OnAttacked(ZombieAI z)
+        {
+            if (IsServer && IsSpawned && z && z.gameObject == gameObject) AttackRpc();
+        }
+
+        /// Host -> clients: the swipe (no payload; everything else about a zombie is already synced).
+        [Rpc(SendTo.NotServer)]
+        void AttackRpc() { if (TryGetComponent<Audio.ZombieAudio>(out var a)) a.Swipe(); }
+
         public override void OnNetworkDespawn()
         {
             if (!IsServer && !GetComponent<Health>().IsDead) NetZombieCount.Alive--;

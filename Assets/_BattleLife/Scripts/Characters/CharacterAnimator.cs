@@ -60,6 +60,11 @@ namespace BattleLife.Characters
         public int Variant { get; private set; }
         public bool Dead => _dead;
         public float WalkWeight { get; private set; }
+        /// Shared walk/run cycle position, 0..1 (foot plants at about 0 and 0.5).
+        public float Phase => _phase;
+        /// A foot hit the ground (walk/run phase crossed a plant). Footstep sounds; works on every client
+        /// because each one animates its own copy.
+        public static event Action<CharacterAnimator, int> FootPlant;
         public float FireWeight { get; private set; }
         public float WalkRate { get; private set; }
         /// Share of the moving pose that is the run (0 walk .. 1 run), and the run clip's rate.
@@ -449,8 +454,11 @@ namespace BattleLife.Characters
             if (!soldier && speed < CharacterAnimMath.IdleSpeed) WalkRate = 0.35f;   // no zombie idle: a slow sway
             // One shared normalized phase: walk and run stay on the same foot through the crossfade.
             float runLen = _runClip ? _runClip.length : 1f;
+            float before = _phase;
             _phase += dt * ((1f - RunWeight) * WalkRate / _walkClip.length + RunWeight * RunRate / runLen);
             _phase = Mathf.Repeat(_phase, 1f);
+            int foot = CharacterAnimMath.FootPlantCrossed(before, _phase, CharacterAnimMath.FootPlantPhase);
+            if (foot >= 0 && WalkWeight > 0.35f && speed > CharacterAnimMath.IdleSpeed) FootPlant?.Invoke(this, foot);
             _walk.SetTime(_phase * _walkClip.length);
             if (_run.IsValid()) _run.SetTime(_phase * runLen);
             _loco.SetInputWeight(0, WalkWeight * (1f - RunWeight));

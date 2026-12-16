@@ -10,6 +10,9 @@ namespace BattleLife.BattleRoyale
         /// Every crate in creation order. The map is built from the same seed on every peer, so the index identifies a crate.
         public static readonly System.Collections.Generic.List<LootCrate> All = new();
         public int Index { get; private set; }
+        public bool Opened => _opened;
+        /// A crate was opened (host, offline and on every client): pickup sparkle and sound.
+        public static event System.Action<LootCrate> AnyOpened;
         bool _opened;
         WeaponStats _contents;
         static readonly Color Closed = new(0.2f, 0.75f, 1f);
@@ -79,6 +82,7 @@ namespace BattleLife.BattleRoyale
         {
             if (index < 0 || index >= All.Count || !All[index]) return;
             var crate = All[index];
+            if (!crate._opened) AnyOpened?.Invoke(crate);
             crate._opened = true;
             foreach (var r in crate.GetComponentsInChildren<Renderer>())
                 if (r.gameObject != crate.gameObject) r.enabled = false;

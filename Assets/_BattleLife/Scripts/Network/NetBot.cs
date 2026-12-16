@@ -21,13 +21,33 @@ namespace BattleLife.Network
         public override void OnNetworkSpawn()
         {
             _bot = BotSoldier.Build(gameObject, Team.Value, BotName.Value.ToString(), WeaponCatalog.Get("wpn_pistol_m9"), IsServer);
-            if (IsServer) BattleMode.Instance?.Register(GetComponent<Combatant>());
+            if (IsServer)
+            {
+                BattleMode.Instance?.Register(GetComponent<Combatant>());
+                WeaponFire.Shot += OnShot;
+            }
             else
             {
                 GetComponent<Health>().Died += _ => Characters.CharacterAnimator.PlayDeath(gameObject);
                 ShowWeapon(WeaponId.Value);
                 WeaponId.OnValueChanged += (_, now) => ShowWeapon(now);
             }
+        }
+
+        public override void OnNetworkDespawn() => WeaponFire.Shot -= OnShot;
+
+        void OnShot(GameObject shooter, Vector3 a, Vector3 b)
+        {
+            if (shooter == gameObject && IsSpawned) ShotRpc(a, b);
+        }
+
+        /// Host -> clients: the bot's shot (tracer, sound, flash, impact).
+        [Rpc(SendTo.NotServer)]
+        void ShotRpc(Vector3 a, Vector3 b)
+        {
+            Tracer.Spawn(a, b, WeaponFire.TracerColor);
+            if (TryGetComponent<Characters.CharacterAnimator>(out var ca)) ca.NotifyShot();
+            BattleLife.Fx.CombatFx.RemoteShot(gameObject, WeaponId.Value.ToString(), a, b);
         }
 
         void ShowWeapon(FixedString32Bytes id)
