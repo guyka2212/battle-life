@@ -175,23 +175,24 @@ def walk_body(t):
     return x, z, roll, yaw, pitch
 
 
-def walk_upper(t, c):
+def walk_upper(t, c, T=WALK_T, amp=1.0):
     sp, ch = c["twist"]
-    lag = 2.0 / (WALK_T * FPS)                                   # chest follows 2 frames late
+    lag = 2.0 / (T * FPS)                                   # chest follows 2 frames late
     S.rot("Spine", 'X', 5); S.rot("Chest", 'X', 2 + 1.0 * bump(t, 0.12 + 3 * lag, 0.05) + 1.0 * bump(t, 0.62 + 3 * lag, 0.05))
-    S.rot("Spine", 'Z', sp + 3.0 * math.cos(TAU * (t - lag))); S.rot("Chest", 'Z', ch + 1.5 * math.cos(TAU * (t - 2 * lag)))
-    S.rot("Spine", 'Y', 1.5 * math.sin(TAU * (t - 0.05 - lag)))
+    S.rot("Spine", 'Z', sp + 3.0 * amp * math.cos(TAU * (t - lag))); S.rot("Chest", 'Z', ch + 1.5 * amp * math.cos(TAU * (t - 2 * lag)))
+    S.rot("Spine", 'Y', 1.5 * amp * math.sin(TAU * (t - 0.05 - lag)))
     S.rot("Neck", 'Z', -0.5 * (sp + ch))
 
 
-def walk(hold, G):
+def walk(hold, G, body=None, T=WALK_T, pitch0=7.0, gun_follow=0.55, upper_amp=1.0, knee=0.14):
+    body = body or walk_body
     c = hold["walk"]
-    n = round(WALK_T * FPS)
+    n = round(T * FPS)
     base = weapon_base(c["grip"], c["yaw"], c["pitch"])
     # reference chest frame: mean body, no oscillation -> weapon frame stabilised in world
     S.reset()
-    zs = [walk_body(k / n)[1] for k in range(n)]; zmean = sum(zs) / n
-    S.hips(Matrix.Translation((0, 0, -G.drop)) @ body_matrix(srig, z=zmean, pitch=7.0))
+    zs = [body(k / n)[1] for k in range(n)]; zmean = sum(zs) / n
+    S.hips(Matrix.Translation((0, 0, -G.drop)) @ body_matrix(srig, z=zmean, pitch=pitch0))
     sp, ch = c["twist"]
     S.rot("Spine", 'X', 5); S.rot("Chest", 'X', 2); S.rot("Spine", 'Z', sp); S.rot("Chest", 'Z', ch)
     vl.update()
@@ -204,13 +205,13 @@ def walk(hold, G):
     for fr in range(n + 1):
         t = (fr % n) / n
         S.reset()
-        x, z, roll, yaw, pitch = walk_body(t)
+        x, z, roll, yaw, pitch = body(t)
         Mb = body_matrix(srig, x=x, z=z, roll=roll, yaw=yaw, pitch=pitch)
         S.hips(Matrix.Translation((0, 0, -G.drop)) @ Mb)
-        walk_upper(t, c)
+        walk_upper(t, c, T, upper_amp)
         vl.update()
-        xl, zl, _, yl, _ = walk_body(t - lag)
-        Rw = (Matrix.Translation((0.5 * xl, 0, 0.55 * (zl - zmean))) @ Rw0
+        xl, zl, _, yl, _ = body(t - lag)
+        Rw = (Matrix.Translation((0.5 * xl, 0, gun_follow * (zl - zmean))) @ Rw0
               @ Matrix.Rotation(math.radians(0.6 * yl / 5.0), 4, 'Z'))
         place(Rw, hold)
         if fr == 0:
@@ -218,7 +219,7 @@ def walk(hold, G):
         vl.update()
         errs.append(arm_err())
         loc = S.capture()
-        Pm = G.legs(Mb, t, knee_out={"Left": 0.14, "Right": 0.14})
+        Pm = G.legs(Mb, t, knee_out={"Left": knee, "Right": knee})
         nod = -1.0 * bump(t, 0.12 + 3 * lag, 0.06) - 1.0 * bump(t, 0.62 + 3 * lag, 0.06)
         Mh = (Matrix.Rotation(math.radians(-nod), 3, 'X') @ head_rot).to_4x4()
         Mh.translation = S.pb["Head"].matrix.translation          # head stabilised: world orientation held
@@ -227,6 +228,29 @@ def walk(hold, G):
         frames.append(locals_from(srig, over, loc))
         aerr.append(max(G.errs[-2:]))
     return frames, max(errs), max(aerr)
+
+
+# ------------------------------------------------------------------ run (sprint) - flight phase, short midfoot contacts
+RUN_T, RUN_V = 0.7, 5.0                                   # 21 frames, stride 3.5 m, step 1.75 m, ~2.9 steps/s
+
+
+def mk_run_gait():
+    st = dict(yf=-0.47, strike=6, off=42, a1=0.1, a2=0.42)
+    sw = dict(lift=0.3, peak=0.4, lag=0.95)               # heel kicks up under the hips, knee drives forward
+    return Gait(srig, RUN_T, RUN_V,
+                {"Left": [dict(st, u0=0.0, u1=0.28, yaw=3)], "Right": [dict(st, u0=0.5, u1=0.78, yaw=-3)]},
+                {"Left": [dict(sw)], "Right": [dict(sw)]})
+
+
+def run_body(t):
+    """lowest at mid-stance (t = .13/.63, loading), highest mid-flight (t = .38/.88); strong forward lean."""
+    ph = TAU * (2 * t - 0.26)
+    z = -0.032 * math.cos(ph) - 0.006 * (bump(t, 0.06, 0.04) + bump(t, 0.56, 0.04))
+    x = 0.008 * math.sin(TAU * (t - 0.08))
+    yaw = -7.0 * math.cos(TAU * t)
+    roll = -2.0 * math.sin(TAU * (t - 0.08))
+    pitch = 15.0 - 1.5 * math.cos(ph)
+    return x, z, roll, yaw, pitch
 
 
 def walk_strip(act, nfr, targets, name, target=(0, 0, 0.95)):
@@ -286,16 +310,23 @@ for k in range(30):
     x, z, r, y, pt = walk_body(k / 30)
     bodies.append((k / 30, body_matrix(srig, x=x, z=z, roll=r, yaw=y, pitch=pt)))
 G.auto_drop(bodies, reach=0.965)
+GR = mk_run_gait()
+GR.auto_drop([(k / 21, body_matrix(srig, x=b[0], z=b[1], roll=b[2], yaw=b[3], pitch=b[4]))
+              for k in range(21) for b in [run_body(k / 21)]], reach=0.975)
 clips = {}
 for W, hold in HOLDS.items():
     clips["A_Soldier_%sIdle" % W] = (hold, "idle")
     clips["A_Soldier_%sWalk" % W] = (hold, "walk")
     clips["A_Soldier_%sFire" % W] = (hold, "fire")
+    clips["A_Soldier_%sRun" % W] = (hold, "run")
 frames_all, info = {}, {}
 for name, (hold, kind) in clips.items():
     if kind == "walk":
         fr, e, ae = walk(hold, G)
         info[name] = dict(arm_ik_err_m=round(e, 4), leg_reach_err_m=round(ae, 4))
+    elif kind == "run":
+        fr, e, ae = walk(hold, GR, body=run_body, T=RUN_T, pitch0=15.0, gun_follow=0.35, upper_amp=1.6, knee=0.1)
+        info[name] = dict(arm_ik_err_m=round(e, 4), leg_reach_err_m=round(ae, 4), clip_speed_mps=RUN_V)
     else:
         fr, e = idle_or_fire(hold, kind)
         info[name] = dict(arm_ik_err_m=round(e, 4))
@@ -334,8 +365,8 @@ for name, frames in frames_all.items():
     pmag.matrix_parent_inverse = src_m.matrix_parent_inverse.copy(); pmag.matrix_basis = src_m.matrix_basis.copy()
     try:
         d = dict(frames=[0, len(frames) - 1], loop=True, seconds=round((len(frames) - 1) / FPS, 3), **info[name])
-        if kind == "walk":
-            d["no_skate_check"] = dict(zip(("ankle_err_m", "planted_slip_m_per_frame"), skate_check(act, G, len(frames) - 1)))
+        if kind in ("walk", "run"):
+            d["no_skate_check"] = dict(zip(("ankle_err_m", "planted_slip_m_per_frame"), skate_check(act, G if kind == "walk" else GR, len(frames) - 1)))
             d["strip"] = walk_strip(act, len(frames) - 1, [slod, prif, pmag], name)
         else:
             d["preview"] = preview(S, act, len(frames), [slod, prif, pmag], name, target=(0, -0.1, 0.95), dist=2.9)
@@ -344,13 +375,55 @@ for name, frames in frames_all.items():
         bpy.data.objects.remove(pmag, do_unlink=True); bpy.data.objects.remove(prif, do_unlink=True)
 for name, act in acts.items():
     S.push(name, act)
-OUT["soldier_anims_fbx"] = export_anims(srig, slod, ANIM + "/SK_Player_Soldier_Anims.fbx")
+def _unhide_all():
+    """make every layer collection + object visible/selectable; returns a restore function."""
+    saved = []
+    def walk_lc(lc):
+        saved.append((lc, lc.exclude, lc.hide_viewport, lc.collection.hide_viewport, lc.collection.hide_select))
+        if lc.name != vl.layer_collection.name:
+            lc.exclude = False
+        lc.hide_viewport = False; lc.collection.hide_viewport = False; lc.collection.hide_select = False
+        for ch_ in lc.children:
+            walk_lc(ch_)
+    walk_lc(vl.layer_collection)
+    objs_ = [(o, o.hide_get(), o.hide_viewport, o.hide_select) for o in scene.objects]
+    for o in scene.objects:
+        o.hide_viewport = False; o.hide_select = False
+    vl.update()
+    for o in vl.objects:
+        o.hide_set(False)
+    def restore():
+        for o, h, hv, hs in objs_:
+            o.hide_viewport = hv; o.hide_select = hs
+            if o.name in vl.objects:
+                o.hide_set(h)
+        for lc, ex, hv, chv, chs in reversed(saved):
+            if lc.name != vl.layer_collection.name:
+                lc.exclude = ex
+            lc.hide_viewport = hv; lc.collection.hide_viewport = chv; lc.collection.hide_select = chs
+        vl.update()
+    return restore
+
+
+def _check_size(path, min_kb=500):
+    kb = os.path.getsize(path) / 1024
+    assert kb > min_kb, "export too small (%.1f KB): %s" % (kb, path)
+    return round(kb / 1024, 2)
+
+
+_restore = _unhide_all()
+try:
+    OUT["soldier_anims_fbx"] = export_anims(srig, slod, ANIM + "/SK_Player_Soldier_Anims.fbx")
+finally:
+    _restore()
+OUT["soldier_anims_mb"] = _check_size(ANIM + "/SK_Player_Soldier_Anims.fbx")
 S.clear()
 crest.hide_render = crest_h
 
 # re-export the skinned soldier with the three mounts
 objs = [srig, crest] + [bpy.data.objects[SN + "_LOD%d" % i] for i in range(3)] + \
        [bpy.data.objects[n] for n in ("Socket_Weapon_R", "Socket_Weapon_L", "Socket_Back")] + mounts
+_restore = _unhide_all()
 for o in vl.objects:
     o.select_set(False)
 for o in objs:
@@ -363,6 +436,10 @@ bpy.ops.export_scene.fbx(
     armature_nodetype='NULL', use_armature_deform_only=True, bake_anim=False, use_tspace=True, path_mode='RELATIVE')
 for o in objs:
     o.select_set(False)
+_restore()
+OUT["soldier_fbx_mb"] = _check_size(ART + "/Characters/" + SN + ".fbx")
+OUT["run_pelvis_drop_m"] = round(GR.drop, 4)
+OUT["run_clip_speed_mps"] = RUN_V
 OUT["pelvis_drop_m"] = round(G.drop, 4)
 OUT["walk_clip_speed_mps"] = WALK_V
 result = OUT
