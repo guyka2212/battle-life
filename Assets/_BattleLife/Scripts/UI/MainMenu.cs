@@ -35,7 +35,7 @@ namespace BattleLife.UI
                 for (int x = 0; x < 256; x++) { float t = x / 255f; _leftShade.SetPixel(x, 0, new Color(0.01f, 0.02f, 0.04f, Mathf.Lerp(0.9f, 0f, Mathf.SmoothStep(0.25f, 0.7f, t)))); }
                 _leftShade.Apply();
             }
-            GUI.DrawTexture(new Rect(0, 0, UnityEngine.Screen.width, UnityEngine.Screen.height), _leftShade);
+            GUI.DrawTexture(new Rect(0, 0, UiStyle.W, UiStyle.H), _leftShade);
             UiStyle.Scanlines(0.35f);
         }
         Screen _screen = Screen.Home;
@@ -78,8 +78,9 @@ namespace BattleLife.UI
 
         void OnGUI()
         {
-            if (UpdateChecker.UpdateAvailable) return;
-            float w = UnityEngine.Screen.width, h = UnityEngine.Screen.height;
+            if (UpdateChecker.UpdateAvailable || SettingsScreen.IsOpen) return;
+            UiStyle.BeginScaled();
+            float w = UiStyle.W, h = UiStyle.H;
             if (_screen == Screen.Store)
             {
                 if (_store.Draw()) _screen = Screen.Home;
@@ -122,7 +123,7 @@ namespace BattleLife.UI
                         if (GUI.Button(new Rect(lx + 2 * (bw + 8), y, bw, 46), "LOCKER", small)) OpenStore(StoreScreen.Tab.Locker);
                         y += 56;
                     }
-                    y += 10;
+                    if (Btn(ref y, col, "SETTINGS", "05")) SettingsScreen.Open();
                     if (Btn(ref y, col, "QUIT", "--")) Application.Quit();
                     break;
 

@@ -13,7 +13,6 @@ namespace BattleLife.Core
         public static bool UpdateAvailable { get; private set; }
 
         string _releaseUrl;
-        bool _show;
 
         [Serializable] class Release { public string tag_name; public string html_url; public bool draft; public bool prerelease; }
 
@@ -32,25 +31,15 @@ namespace BattleLife.Core
                 LatestVersion = rel.tag_name.TrimStart('v', 'V');
                 _releaseUrl = rel.html_url;
                 UpdateAvailable = VersionUtil.IsNewer(rel.tag_name, Application.version);
-                if (UpdateAvailable) { _show = true; GameInput.UiOpen = true; GameInput.SetCursorLocked(false); }
+                if (UpdateAvailable) { GameInput.UiOpen = true; GameInput.SetCursorLocked(false); ShowPopup(); }
             };
         }
 
-        void OnGUI()
+        void ShowPopup()
         {
-            if (!_show) return;
-            GUI.depth = -1000;
-            UiStyle.Dim();
-            var r = UiStyle.CenterRect(520, 240);
-            UiStyle.Frame(r);
-            GUI.Label(new Rect(r.x, r.y + 24, r.width, 50), "UPDATE", UiStyle.Title);
-            GUI.Label(new Rect(r.x + 30, r.y + 90, r.width - 60, 40), $"we have a new update version {LatestVersion}", UiStyle.BodyCenter);
-            if (GUI.Button(new Rect(r.x + 60, r.y + 160, 180, 50), "UPDATE", UiStyle.Button))
-            {
-                Application.OpenURL(_releaseUrl);
-                Quit();
-            }
-            if (GUI.Button(new Rect(r.xMax - 240, r.y + 160, 180, 50), "EXIT", UiStyle.Button)) Quit();
+            BattleLife.UI.UpdatePopup.Show(transform, LatestVersion,
+                onUpdate: () => { if (!string.IsNullOrEmpty(_releaseUrl)) Application.OpenURL(_releaseUrl); Quit(); },
+                onExit: Quit);
         }
 
         static void Quit()

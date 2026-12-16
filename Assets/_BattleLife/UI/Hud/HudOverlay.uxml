@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Theme.uss" />
+    <Style src="HudOverlay.uss" />
+    <ui:VisualElement name="hud-root" class="bl-fill" picking-mode="Ignore">
+        <ui:VisualElement name="minimap-frame" class="bl-chamfer bl-card hud-minimap" picking-mode="Ignore">
+            <ui:VisualElement name="minimap-slot" class="hud-minimap__slot" picking-mode="Ignore" />
+            <ui:VisualElement class="bl-row hud-minimap__footer" picking-mode="Ignore">
+                <ui:Label text="TACTICAL" class="bl-label bl-grow" picking-mode="Ignore" />
+                <ui:Label text="M" class="bl-chamfer bl-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="ring-slot" class="hud-ring" picking-mode="Ignore" />
+        <ui:Label name="ring-text" text="" class="hud-ring__text" picking-mode="Ignore" />
+        <ui:VisualElement name="feed" class="hud-feed" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

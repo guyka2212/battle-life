@@ -1,0 +1,41 @@
+.hud-minimap {
+    position: absolute;
+    left: 28px; top: 24px;
+    width: 236px;
+    padding: 8px 8px 6px 8px;
+    --chamfer-fill: rgba(5, 12, 19, 0.7);
+}
+.hud-minimap__slot { width: 220px; height: 220px; overflow: hidden; }
+.hud-minimap__footer { margin-top: 4px; padding: 0 4px; }
+.hud-ring {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 76px; height: 76px;
+    margin-left: -38px; margin-top: -38px;
+}
+.hud-ring__text {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 120px; margin-left: -60px; margin-top: 44px;
+    -unity-text-align: middle-center;
+    font-size: 14px; -unity-font-style: bold;
+    color: #5fd0ff; letter-spacing: 1px;
+}
+.hud-feed {
+    position: absolute;
+    right: 28px; top: 108px;
+    width: 300px;
+    align-items: flex-end;
+}
+.hud-feed__item {
+    flex-direction: row;
+    height: 28px;
+    padding: 0 12px;
+    margin-bottom: 4px;
+    align-items: center;
+    background-color: rgba(4, 10, 16, 0.65);
+    border-right-width: 3px;
+    border-right-color: #59ff99;
+}
+.hud-feed__text { font-size: 16px; -unity-font-style: bold; color: #ffffff; }
+.hud-feed__money { font-size: 16px; -unity-font-style: bold; color: #59ff99; margin-left: 10px; }

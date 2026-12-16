@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Theme.uss" />
+    <Style src="UpdatePopup.uss" />
+    <ui:VisualElement name="update-root" class="bl-fill bl-dim bl-center" picking-mode="Position">
+        <ui:VisualElement class="bl-chamfer bl-panel bl-brackets update-panel">
+            <ui:Label text="NEW VERSION AVAILABLE" class="bl-label update-kicker" />
+            <ui:Label text="UPDATE" class="bl-title update-title" />
+            <ui:VisualElement class="update-rule" />
+            <ui:Label name="message" text="we have a new update version 0.0.0" class="bl-body update-message" />
+            <ui:VisualElement class="bl-row update-buttons">
+                <ui:Button name="update" text="UPDATE" class="bl-chamfer bl-button bl-button--center update-btn update-btn--primary" />
+                <ui:Button name="exit" text="EXIT" class="bl-chamfer bl-button bl-button--center update-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

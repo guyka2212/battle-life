@@ -1,0 +1,12 @@
+.pause-panel { width: 540px; }
+.pause-status { margin-bottom: 16px; color: #8fb0c8; }
+.pause-panel .bl-button { flex-direction: row; align-items: center; height: 58px; }
+.pause-btn-text { flex-grow: 1; font-size: 22px; -unity-font-style: bold; padding: 0; margin: 0; letter-spacing: 1px; }
+.pause-btn-meta { font-size: 15px; -unity-font-style: bold; margin: 0; }
+.pause-payout { font-size: 24px; color: #59ff99; }
+.pause-hint { margin: -4px 4px 14px 4px; font-size: 15px; }
+.bl-button .pause-btn-text { color: #dbf2ff; }
+.bl-button:hover .pause-btn-text { color: #ffffff; }
+.bl-button:active .pause-btn-text { color: #04121c; }
+.bl-button--warn .pause-btn-text { color: #ffd29a; }
+.bl-button--warn:hover .pause-btn-text { color: #ffffff; }

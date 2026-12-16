@@ -1,0 +1,205 @@
+/* Battle Life shared theme: Halo-style holo panels, cyan accent (#5fd0ff), warm orange secondary.
+   Every screen's UXML includes this file first. Layout is authored at 1920x1080; UiKit scales the panel. */
+
+:root {
+    --bl-accent: #5fd0ff;
+    --bl-accent-soft: rgba(95, 208, 255, 0.35);
+    --bl-accent-faint: rgba(95, 208, 255, 0.12);
+    --bl-accent2: #ff9e26;
+    --bl-danger: #ff4d57;
+    --bl-good: #59ff99;
+    --bl-ink: #dbf2ff;
+    --bl-muted: #8fb0c8;
+    --bl-panel: rgba(5, 12, 19, 0.93);
+    --bl-card: rgba(12, 26, 38, 0.85);
+    --bl-dim: rgba(2, 5, 10, 0.74);
+    --bl-fs-tiny: 14px;
+    --bl-fs-small: 17px;
+    --bl-fs-body: 20px;
+    --bl-fs-big: 32px;
+    --bl-fs-title: 44px;
+    color: var(--bl-ink);
+    font-size: var(--bl-fs-body);
+}
+
+/* ---------- layout helpers ---------- */
+.bl-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.bl-center { align-items: center; justify-content: center; }
+.bl-row { flex-direction: row; align-items: center; }
+.bl-grow { flex-grow: 1; }
+.bl-hidden { display: none; }
+.bl-dim { background-color: var(--bl-dim); }
+
+/* ---------- panels ----------
+   .bl-chamfer elements are painted by UiKit (cut corners + edge line), read from these properties. */
+.bl-chamfer {
+    --chamfer-fill: rgba(5, 12, 19, 0.93);
+    --chamfer-edge: rgba(95, 208, 255, 0.75);
+    --chamfer-cut: 16;
+    --chamfer-bar: rgba(0, 0, 0, 0);
+}
+
+.bl-panel {
+    padding: 22px 28px 26px 28px;
+    min-width: 420px;
+}
+
+.bl-panel__header {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--bl-accent-soft);
+}
+
+.bl-panel__tick {
+    width: 4px;
+    height: 32px;
+    background-color: var(--bl-accent2);
+    margin-right: 14px;
+}
+
+.bl-panel__title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--bl-accent);
+    letter-spacing: 2px;
+    flex-grow: 1;
+}
+
+.bl-panel__tag {
+    font-size: var(--bl-fs-tiny);
+    color: var(--bl-muted);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.bl-card {
+    --chamfer-fill: rgba(12, 26, 38, 0.85);
+    --chamfer-edge: rgba(95, 208, 255, 0.3);
+    --chamfer-cut: 10;
+}
+
+/* ---------- text ---------- */
+.bl-title { font-size: var(--bl-fs-title); -unity-font-style: bold; color: #ffffff; -unity-text-align: middle-center; letter-spacing: 3px; }
+.bl-big { font-size: var(--bl-fs-big); -unity-font-style: bold; color: #ffffff; }
+.bl-body { font-size: var(--bl-fs-body); color: var(--bl-ink); white-space: normal; }
+.bl-small { font-size: var(--bl-fs-small); color: var(--bl-ink); }
+.bl-label { font-size: var(--bl-fs-tiny); -unity-font-style: bold; color: var(--bl-accent); letter-spacing: 1px; }
+.bl-muted { color: var(--bl-muted); }
+.bl-accent { color: var(--bl-accent); }
+.bl-accent2 { color: var(--bl-accent2); }
+.bl-good { color: var(--bl-good); }
+.bl-danger { color: var(--bl-danger); }
+
+/* ---------- buttons ---------- */
+.bl-button {
+    --chamfer-fill: rgba(14, 32, 46, 0.9);
+    --chamfer-edge: rgba(95, 208, 255, 0.35);
+    --chamfer-cut: 11;
+    --chamfer-bar: rgba(95, 208, 255, 0.55);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 0;
+    border-radius: 0;
+    margin: 0 0 10px 0;
+    padding: 0 22px 0 26px;
+    height: 54px;
+    font-size: 21px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    color: var(--bl-ink);
+    letter-spacing: 1px;
+}
+
+.bl-button:hover {
+    --chamfer-fill: rgba(22, 74, 102, 0.95);
+    --chamfer-edge: rgba(95, 208, 255, 1);
+    --chamfer-bar: rgba(95, 208, 255, 1);
+    color: #ffffff;
+}
+
+.bl-button:active {
+    --chamfer-fill: rgba(95, 208, 255, 1);
+    --chamfer-edge: rgba(255, 255, 255, 1);
+    color: #04121c;
+}
+
+.bl-button:focus { color: #ffffff; }
+
+.bl-button:disabled {
+    --chamfer-fill: rgba(10, 18, 26, 0.7);
+    --chamfer-edge: rgba(95, 208, 255, 0.12);
+    --chamfer-bar: rgba(95, 208, 255, 0.15);
+    color: rgba(219, 242, 255, 0.35);
+}
+
+.bl-button--center { -unity-text-align: middle-center; padding-left: 16px; padding-right: 16px; }
+
+.bl-button--warn {
+    --chamfer-fill: rgba(56, 30, 6, 0.92);
+    --chamfer-edge: rgba(255, 158, 38, 0.6);
+    --chamfer-bar: rgba(255, 158, 38, 1);
+    color: #ffd29a;
+}
+.bl-button--warn:hover {
+    --chamfer-fill: rgba(120, 66, 10, 0.95);
+    --chamfer-edge: rgba(255, 158, 38, 1);
+    color: #ffffff;
+}
+
+.bl-button--danger {
+    --chamfer-bar: rgba(255, 77, 87, 0.9);
+}
+
+.bl-key {
+    --chamfer-fill: rgba(12, 26, 38, 0.95);
+    --chamfer-edge: rgba(95, 208, 255, 0.5);
+    --chamfer-cut: 5;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    padding: 0 7px;
+    min-width: 26px;
+    height: 24px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--bl-accent);
+    -unity-text-align: middle-center;
+}
+
+/* ---------- form controls (settings) ---------- */
+.bl-slider { flex-grow: 1; margin: 0; }
+.bl-slider #unity-tracker {
+    background-color: rgba(95, 208, 255, 0.15);
+    border-width: 0;
+    height: 4px;
+    margin-top: -2px;
+}
+.bl-slider #unity-dragger {
+    background-color: var(--bl-accent);
+    border-width: 0;
+    width: 10px;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 0;
+}
+.bl-slider:hover #unity-dragger { background-color: #ffffff; }
+.bl-slider #unity-dragger-border { display: none; }
+.bl-slider .unity-base-slider__label { display: none; }
+
+.bl-toggle { margin: 0; }
+.bl-toggle .unity-toggle__checkmark {
+    width: 22px; height: 22px;
+    background-color: rgba(12, 26, 38, 0.95);
+    border-width: 1px;
+    border-color: var(--bl-accent-soft);
+    border-radius: 0;
+    background-image: none;
+    -unity-background-image-tint-color: rgba(0, 0, 0, 0);
+}
+.bl-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--bl-accent);
+    border-color: #ffffff;
+}
+.bl-toggle .unity-label { display: none; }

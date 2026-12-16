@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Theme.uss" />
+    <Style src="Pause.uss" />
+    <ui:VisualElement name="pause-root" class="bl-fill bl-dim bl-center" picking-mode="Position">
+        <ui:VisualElement class="bl-chamfer bl-panel bl-brackets pause-panel">
+            <ui:VisualElement class="bl-panel__header">
+                <ui:VisualElement class="bl-panel__tick" />
+                <ui:Label text="PAUSED" class="bl-panel__title" />
+                <ui:Label text="SYSTEM MENU" class="bl-panel__tag" />
+            </ui:VisualElement>
+            <ui:Label name="status" text="ZOMBIES  //  STAGE 1  //  0 KILLS" class="bl-label pause-status" />
+            <ui:Button name="resume" class="bl-chamfer bl-button">
+                <ui:Label text="RESUME" class="pause-btn-text" />
+                <ui:Label text="ESC" class="bl-key pause-btn-meta" />
+            </ui:Button>
+            <ui:Button name="stop" class="bl-chamfer bl-button bl-button--warn">
+                <ui:Label text="STOP  -  CASH OUT" class="pause-btn-text" />
+                <ui:Label name="payout" text="~$0" class="pause-btn-meta pause-payout" />
+            </ui:Button>
+            <ui:Label name="stop-hint" text="Ends the run now and pays out for the stage you reached." class="bl-small bl-muted pause-hint" />
+            <ui:Button name="settings" class="bl-chamfer bl-button">
+                <ui:Label text="SETTINGS" class="pause-btn-text" />
+            </ui:Button>
+            <ui:Button name="leave" class="bl-chamfer bl-button bl-button--danger">
+                <ui:Label text="LEAVE MATCH" class="pause-btn-text" />
+                <ui:Label text="NO REWARD" class="pause-btn-meta bl-muted" />
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

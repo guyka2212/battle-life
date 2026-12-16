@@ -1,0 +1,23 @@
+.debug-panel {
+    position: absolute;
+    left: 14px; top: 14px;
+    width: 560px;
+    padding: 12px 16px 12px 18px;
+    --chamfer-fill: rgba(3, 8, 13, 0.86);
+}
+.debug-header { margin-bottom: 6px; padding-bottom: 4px; border-bottom-width: 1px; border-bottom-color: rgba(95, 208, 255, 0.3); }
+.debug-fps { font-size: 18px; -unity-font-style: bold; color: #59ff99; }
+.debug-fps--warn { color: #ff9e26; }
+.debug-fps--bad { color: #ff4d57; }
+.debug-row { flex-direction: row; height: 21px; align-items: center; }
+.debug-key { width: 110px; font-size: 14px; -unity-font-style: bold; color: #5fd0ff; letter-spacing: 1px; }
+.debug-val { flex-grow: 1; flex-shrink: 1; font-size: 15px; color: #dbf2ff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.debug-toast {
+    position: absolute;
+    left: 14px; bottom: 14px;
+    max-width: 1100px;
+    padding: 8px 16px;
+    font-size: 15px;
+    color: #59ff99;
+    display: none;
+}

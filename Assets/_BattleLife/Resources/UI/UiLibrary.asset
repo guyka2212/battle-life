@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c62f4e5d49d57ba43b3dd254fdc5355e, type: 3}
+  m_Name: UiLibrary
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.UI.UiLibrary
+  panelSettings: {fileID: 11400000, guid: f2ebb6e32e8bc494f8915b8210555445, type: 2}
+  settings: {fileID: 9197481963319205126, guid: 1d87e7c089cbbec4cb742dbe3a9f1145, type: 3}
+  pause: {fileID: 9197481963319205126, guid: 5b03229ef946c06498026b6fa5dadd49, type: 3}
+  results: {fileID: 9197481963319205126, guid: c2d1dcd7f3108cd4fadeeee79072d65c, type: 3}
+  updatePopup: {fileID: 9197481963319205126, guid: f7224bc30b68e8a4f962d204dca7b806, type: 3}
+  debugOverlay: {fileID: 9197481963319205126, guid: e16ff469d5aca0b49874cf34e30e322e, type: 3}
+  hud: {fileID: 9197481963319205126, guid: 9fd7bde7e34aa064085a593cc7981458, type: 3}

@@ -46,7 +46,7 @@ namespace BattleLife.Weapons
             _rig.ForceFirstPerson = Ads > 0.5f && _rig.Mode == ViewMode.ThirdPerson;
             _rig.SensitivityScale = Mathf.Lerp(1f, adsSensitivity, Ads);
             string id = _holder.Active?.Stats.id;
-            _rig.Cam.fieldOfView = Mathf.Lerp(HipFov, WeaponViews.AdsFov(id), Mathf.SmoothStep(0, 1, Ads));
+            _rig.Cam.fieldOfView = Mathf.Lerp(GameSettings.FieldOfView, WeaponViews.AdsFov(id), Mathf.SmoothStep(0, 1, Ads));
         }
 
         void LateUpdate()

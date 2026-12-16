@@ -1,0 +1,14 @@
+.update-panel { width: 600px; align-items: center; padding: 30px 36px 32px 36px; }
+.update-kicker { letter-spacing: 3px; color: #ff9e26; }
+.update-title { font-size: 64px; margin: 4px 0 8px 0; }
+.update-rule { height: 1px; align-self: stretch; background-color: rgba(95, 208, 255, 0.35); margin-bottom: 20px; }
+.update-message { -unity-text-align: middle-center; font-size: 22px; margin-bottom: 28px; }
+.update-buttons { align-self: stretch; }
+.update-btn { flex-grow: 1; margin: 0; height: 58px; font-size: 22px; }
+#update { margin-right: 18px; }
+.update-btn--primary {
+    --chamfer-fill: rgba(30, 100, 135, 0.95);
+    --chamfer-edge: rgba(95, 208, 255, 1);
+    --chamfer-bar: rgba(255, 158, 38, 1);
+    color: #ffffff;
+}

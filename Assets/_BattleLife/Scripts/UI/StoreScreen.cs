@@ -90,7 +90,7 @@ namespace BattleLife.UI
         /// Draws the whole screen. Returns true when the player asked to go back.
         public bool Draw()
         {
-            float w = Screen.width, h = Screen.height;
+            float w = UiStyle.W, h = UiStyle.H;
             UiStyle.Background();
             bool back = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
 

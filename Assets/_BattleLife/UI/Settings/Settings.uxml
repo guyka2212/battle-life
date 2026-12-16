@@ -1,0 +1,61 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Theme.uss" />
+    <Style src="Settings.uss" />
+    <ui:VisualElement name="settings-root" class="bl-fill bl-dim bl-center" picking-mode="Position">
+        <ui:VisualElement name="panel" class="bl-chamfer bl-panel bl-brackets settings-panel">
+            <ui:VisualElement class="bl-panel__header">
+                <ui:VisualElement class="bl-panel__tick" />
+                <ui:Label text="SETTINGS" class="bl-panel__title" />
+                <ui:Label text="SYSTEM  //  OPTIONS" class="bl-panel__tag" />
+            </ui:VisualElement>
+
+            <ui:Label text="CONTROLS" class="bl-label settings-section" />
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Mouse sensitivity" class="settings-name" />
+                <ui:Slider name="sens" low-value="0.2" high-value="3" class="bl-slider" />
+                <ui:Label name="sens-value" text="1.00" class="settings-value" />
+            </ui:VisualElement>
+
+            <ui:Label text="VIDEO" class="bl-label settings-section" />
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Field of view" class="settings-name" />
+                <ui:Slider name="fov" low-value="65" high-value="100" class="bl-slider" />
+                <ui:Label name="fov-value" text="78" class="settings-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Graphics quality" class="settings-name" />
+                <ui:Button name="quality-prev" text="&lt;" class="bl-chamfer bl-button bl-button--center settings-step" />
+                <ui:Label name="quality-value" text="HIGH" class="settings-choice" />
+                <ui:Button name="quality-next" text="&gt;" class="bl-chamfer bl-button bl-button--center settings-step" />
+            </ui:VisualElement>
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="V-Sync" class="settings-name" />
+                <ui:Toggle name="vsync" class="bl-toggle" />
+                <ui:VisualElement class="bl-grow" />
+                <ui:Label text="Fullscreen" class="settings-name settings-name--short" />
+                <ui:Toggle name="fullscreen" class="bl-toggle" />
+            </ui:VisualElement>
+
+            <ui:Label text="AUDIO" class="bl-label settings-section" />
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Master volume" class="settings-name" />
+                <ui:Slider name="volume" low-value="0" high-value="1" class="bl-slider" />
+                <ui:Label name="volume-value" text="80%" class="settings-value" />
+            </ui:VisualElement>
+
+            <ui:Label text="INTERFACE" class="bl-label settings-section" />
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Menu and HUD scale" class="settings-name" />
+                <ui:Slider name="uiscale" low-value="0.8" high-value="1.25" class="bl-slider" />
+                <ui:Label name="uiscale-value" text="100%" class="settings-value" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="bl-row settings-footer">
+                <ui:Button name="reset" text="RESET DEFAULTS" class="bl-chamfer bl-button bl-button--center settings-footer-btn" />
+                <ui:VisualElement class="bl-grow" />
+                <ui:Button name="back" text="SAVE  &amp;  BACK" class="bl-chamfer bl-button bl-button--center settings-footer-btn" />
+            </ui:VisualElement>
+            <ui:Label text="ESC  -  BACK" class="bl-panel__tag settings-hint" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

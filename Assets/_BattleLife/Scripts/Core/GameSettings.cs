@@ -1,0 +1,84 @@
+using System;
+using UnityEngine;
+
+namespace BattleLife.Core
+{
+    /// <summary>Player options from the SETTINGS screen, saved in PlayerPrefs. Gameplay reads the few
+    /// values it needs (mouse sensitivity, field of view); the rest are applied to Unity here.</summary>
+    public static class GameSettings
+    {
+        public const float MinSensitivity = 0.2f, MaxSensitivity = 3f;
+        public const float MinFov = 65f, MaxFov = 100f, DefaultFov = 78f;
+        public const float MinUiScale = 0.8f, MaxUiScale = 1.25f;
+
+        static bool _loaded;
+        static float _sensitivity = 1f, _fov = DefaultFov, _volume = 0.8f, _uiScale = 1f;
+        static bool _vsync = true, _fullscreen = true;
+        static int _quality = -1;
+
+        public static event Action Changed;
+
+        /// Multiplier on the base mouse look speed.
+        public static float Sensitivity { get { Load(); return _sensitivity; } set { _sensitivity = Mathf.Clamp(value, MinSensitivity, MaxSensitivity); } }
+        /// Hip-fire vertical field of view in degrees.
+        public static float FieldOfView { get { Load(); return _fov; } set { _fov = Mathf.Clamp(value, MinFov, MaxFov); } }
+        public static float MasterVolume { get { Load(); return _volume; } set { _volume = Mathf.Clamp01(value); } }
+        /// Extra scale for every menu and the HUD, on top of the resolution scale.
+        public static float UiScale { get { Load(); return _uiScale; } set { _uiScale = Mathf.Clamp(value, MinUiScale, MaxUiScale); } }
+        public static bool VSync { get { Load(); return _vsync; } set => _vsync = value; }
+        public static bool Fullscreen { get { Load(); return _fullscreen; } set => _fullscreen = value; }
+        public static int Quality { get { Load(); return _quality; } set => _quality = Mathf.Clamp(value, 0, Mathf.Max(0, QualitySettings.names.Length - 1)); }
+
+        static void Load()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            _sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("bl.sens", 1f), MinSensitivity, MaxSensitivity);
+            _fov = Mathf.Clamp(PlayerPrefs.GetFloat("bl.fov", DefaultFov), MinFov, MaxFov);
+            _volume = Mathf.Clamp01(PlayerPrefs.GetFloat("bl.volume", 0.8f));
+            _uiScale = Mathf.Clamp(PlayerPrefs.GetFloat("bl.uiscale", 1f), MinUiScale, MaxUiScale);
+            _vsync = PlayerPrefs.GetInt("bl.vsync", 1) == 1;
+            _fullscreen = PlayerPrefs.GetInt("bl.fullscreen", Screen.fullScreen ? 1 : 0) == 1;
+            _quality = PlayerPrefs.GetInt("bl.quality", QualitySettings.GetQualityLevel());
+            AudioListener.volume = _volume;
+        }
+
+        /// Saves and applies everything. Display mode is left alone in the Editor.
+        public static void Save()
+        {
+            Load();
+            PlayerPrefs.SetFloat("bl.sens", _sensitivity);
+            PlayerPrefs.SetFloat("bl.fov", _fov);
+            PlayerPrefs.SetFloat("bl.volume", _volume);
+            PlayerPrefs.SetFloat("bl.uiscale", _uiScale);
+            PlayerPrefs.SetInt("bl.vsync", _vsync ? 1 : 0);
+            PlayerPrefs.SetInt("bl.fullscreen", _fullscreen ? 1 : 0);
+            PlayerPrefs.SetInt("bl.quality", _quality);
+            PlayerPrefs.Save();
+            Apply();
+        }
+
+        public static void Apply()
+        {
+            Load();
+            AudioListener.volume = _volume;
+            QualitySettings.vSyncCount = _vsync ? 1 : 0;
+            if (_quality >= 0 && _quality < QualitySettings.names.Length && _quality != QualitySettings.GetQualityLevel())
+                QualitySettings.SetQualityLevel(_quality, true);
+            if (!Application.isEditor)
+                Screen.fullScreenMode = _fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            Changed?.Invoke();
+        }
+
+        public static void ResetToDefaults()
+        {
+            Load();
+            _sensitivity = 1f; _fov = DefaultFov; _volume = 0.8f; _uiScale = 1f; _vsync = true; _fullscreen = true;
+        }
+
+        /// Pixel scale for UI designed at 1080p: follows the screen height, never below 0.8 so text
+        /// stays readable at 720p, times the player's UI scale.
+        public static float UiPixelScale(int screenHeight, float userScale) =>
+            Mathf.Max(0.8f, screenHeight / 1080f) * Mathf.Clamp(userScale, MinUiScale, MaxUiScale);
+    }
+}

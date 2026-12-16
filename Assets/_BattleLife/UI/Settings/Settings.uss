@@ -1,0 +1,19 @@
+.settings-panel { width: 820px; }
+.settings-section { margin-top: 12px; margin-bottom: 6px; }
+.settings-row {
+    height: 48px;
+    padding: 0 12px;
+    margin-bottom: 4px;
+    background-color: rgba(12, 26, 38, 0.55);
+    border-left-width: 2px;
+    border-left-color: rgba(95, 208, 255, 0.25);
+}
+.settings-row:hover { background-color: rgba(22, 50, 70, 0.7); border-left-color: #5fd0ff; }
+.settings-name { width: 280px; font-size: 19px; color: #dbf2ff; }
+.settings-name--short { width: 140px; -unity-text-align: middle-right; margin-right: 14px; }
+.settings-value { width: 80px; -unity-text-align: middle-right; font-size: 19px; -unity-font-style: bold; color: #5fd0ff; }
+.settings-choice { flex-grow: 1; -unity-text-align: middle-center; font-size: 19px; -unity-font-style: bold; color: #ffffff; letter-spacing: 1px; }
+.settings-step { width: 48px; height: 36px; margin: 0; font-size: 20px; }
+.settings-footer { margin-top: 22px; }
+.settings-footer-btn { width: 260px; margin: 0; }
+.settings-hint { margin-top: 12px; -unity-text-align: middle-center; }

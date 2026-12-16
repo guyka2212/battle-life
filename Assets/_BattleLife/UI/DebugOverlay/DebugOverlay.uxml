@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Theme.uss" />
+    <Style src="DebugOverlay.uss" />
+    <ui:VisualElement name="debug-root" class="bl-fill" picking-mode="Ignore">
+        <ui:VisualElement name="debug-panel" class="bl-chamfer bl-card debug-panel" picking-mode="Ignore">
+            <ui:VisualElement class="bl-row debug-header" picking-mode="Ignore">
+                <ui:Label text="F3  //  DEBUG DATA" class="bl-label bl-grow" />
+                <ui:Label name="fps" text="60 FPS" class="debug-fps" />
+            </ui:VisualElement>
+            <ui:VisualElement name="rows" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="toast" text="" class="bl-chamfer bl-card debug-toast" />
+    </ui:VisualElement>
+</ui:UXML>

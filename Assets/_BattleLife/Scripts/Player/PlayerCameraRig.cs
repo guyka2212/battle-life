@@ -42,7 +42,7 @@ namespace BattleLife.Player
             camGo.tag = "MainCamera";
             Cam = camGo.AddComponent<Camera>();
             Cam.nearClipPlane = 0.05f;
-            Cam.fieldOfView = 78f;
+            Cam.fieldOfView = GameSettings.FieldOfView;
             camGo.AddComponent<AudioListener>();
             _yaw = transform.eulerAngles.y;
         }
@@ -58,7 +58,7 @@ namespace BattleLife.Player
         {
             if (!GameInput.UiOpen)
             {
-                var d = GameInput.Look.ReadValue<Vector2>() * sensitivity * SensitivityScale;
+                var d = GameInput.Look.ReadValue<Vector2>() * sensitivity * GameSettings.Sensitivity * SensitivityScale;
                 _yaw += d.x;
                 _pitch = Mathf.Clamp(_pitch - d.y, -85f, 85f);
                 if (GameInput.CameraView.WasPressedThisFrame())

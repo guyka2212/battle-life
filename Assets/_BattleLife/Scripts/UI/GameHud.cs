@@ -12,20 +12,25 @@ namespace BattleLife.UI
 {
     public enum Panel { None, Pause, Inventory, Upgrade, Map, RunSummary }
 
-    /// <summary>Graybox HUD + Tab inventory, G upgrade menu, M map, Esc pause (with STOP in zombies).
-    /// Placeholder IMGUI until ud builds the UI Toolkit versions.</summary>
+    /// <summary>In-match HUD + Tab inventory, G upgrade menu, M map, Esc pause (with STOP in zombies)
+    /// and the match results. HUD, inventory, upgrade and map are IMGUI (UiStyle, scaled to 1080p);
+    /// pause, settings, results, minimap and the blink ring are UI Toolkit (Assets/_BattleLife/UI).</summary>
     public class GameHud : MonoBehaviour
     {
         public GameObject player;
         Panel _panel;
         Health _health; WeaponHolder _weapons; BlinkTeleport _tp; PlayerCameraRig _rig;
-        string _summary = "";
-        string _summaryTitle = "";
         Vector2 _scroll;
         Combatant _me;
         Interactor _interactor;
         List<WeaponStats> _offers = new();
         readonly List<(string text, float until)> _feed = new();
+        HudOverlay _overlay;
+        PauseScreen _pause;
+        ResultsScreen _results;
+
+        /// The panel that is open now (read-only, for tests and tools).
+        public Panel OpenPanel => _panel;
 
         void Start()
         {
@@ -43,6 +48,7 @@ namespace BattleLife.UI
             _rig = player.GetComponent<PlayerCameraRig>();
             _me = player.GetComponent<Combatant>();
             _interactor = player.GetComponent<Interactor>();
+            BuildToolkitScreens();
             var bm = BattleMode.Instance;
             if (bm)
             {
@@ -51,11 +57,51 @@ namespace BattleLife.UI
             }
         }
 
+        void OnEnable() { if (_overlay) _overlay.SetVisible(_panel == Panel.None); }
+        void OnDisable() { if (_overlay) _overlay.SetVisible(false); }   // e.g. the trailer director hides the HUD
+
+        void BuildToolkitScreens()
+        {
+            if (!_overlay) _overlay = HudOverlay.Create(transform, player);
+            if (!_pause)
+            {
+                _pause = PauseScreen.Create(transform);
+                if (_pause)
+                {
+                    _pause.Resume = () => { if (_panel == Panel.Pause) Toggle(Panel.None); };
+                    _pause.Stop = () => { Time.timeScale = 1f; _pause.Hide(); ShowRunSummary(); };
+                    _pause.Leave = LeaveMatch;
+                }
+            }
+            if (!_results)
+            {
+                _results = ResultsScreen.Create(transform);
+                if (_results)
+                {
+                    _results.PlayAgain = () =>
+                    {
+                        GameInput.UiOpen = false;
+                        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+                    };
+                    _results.MainMenu = LeaveMatch;
+                }
+            }
+        }
+
+        static void LeaveMatch()
+        {
+            Time.timeScale = 1f;
+            GameInput.UiOpen = false;
+            BattleLife.Network.NetBootstrap.Leave();
+        }
+
         void Update()
         {
             if (UpdateChecker.UpdateAvailable || !player) return;
             var zmode = ZombiesMode.Instance;
             if (zmode && zmode.RunOver && _panel != Panel.RunSummary) ShowRunSummary();
+            // Esc inside SETTINGS only closes SETTINGS (it handles that key itself).
+            if (SettingsScreen.IsOpen || SettingsScreen.ClosedFrame == Time.frameCount) return;
             if (GameInput.Menu.WasPressedThisFrame()) Toggle(_panel == Panel.None ? Panel.Pause : Panel.None);
             if (GameInput.Inventory.WasPressedThisFrame()) Toggle(Panel.Inventory);
             if (GameInput.Upgrade.WasPressedThisFrame()) Toggle(Panel.Upgrade);
@@ -73,19 +119,35 @@ namespace BattleLife.UI
             GameInput.UiOpen = open;
             GameInput.SetCursorLocked(!open);
             Time.timeScale = _panel == Panel.Pause ? 0f : 1f;
+            if (_pause)
+            {
+                if (_panel == Panel.Pause) _pause.Show(PauseStatus(), ZombiesMode.Instance ? ZombiesRules.PayoutPreview(ZombiesMode.Instance.Stage, ZombiesMode.Instance.Kills) : null);
+                else _pause.Hide();
+            }
+            if (_overlay) _overlay.SetVisible(!open);
+        }
+
+        string PauseStatus()
+        {
+            var zm = ZombiesMode.Instance;
+            if (zm) return $"ZOMBIES  //  STAGE {zm.Stage}  //  {zm.Kills} KILLS  //  ${zm.Money}";
+            var bm = BattleMode.Instance;
+            if (bm && _me) return $"BATTLE FOR LIFE  //  {bm.AliveCount} ALIVE  //  {_me.kills} KILLS  //  MATCH KEEPS RUNNING";
+            return "MATCH IN PROGRESS";
         }
 
         void OnGUI()
         {
-            if (!player) return;
+            if (!player || UpdateChecker.UpdateAvailable) return;
+            UiStyle.BeginScaled();
+            // Pause and results are UI Toolkit screens drawn under IMGUI: hide the HUD while they are up.
+            if (_panel == Panel.Pause || _panel == Panel.RunSummary) return;
             DrawHud();
             switch (_panel)
             {
-                case Panel.Pause: DrawPause(); break;
                 case Panel.Inventory: DrawInventory(); break;
                 case Panel.Upgrade: DrawUpgrade(); break;
                 case Panel.Map: DrawMap(); break;
-                case Panel.RunSummary: DrawSummary(); break;
             }
         }
 
@@ -93,7 +155,7 @@ namespace BattleLife.UI
 
         void DrawHud()
         {
-            float w = Screen.width, h = Screen.height;
+            float w = UiStyle.W, h = UiStyle.H;
             var A = UiStyle.Accent;
             float hp01 = _health.max > 0 ? _health.Current / _health.max : 0;
 
@@ -272,33 +334,13 @@ namespace BattleLife.UI
             UiStyle.Text(new Rect(r.x, r.y + 16, r.width, 32), value, new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleCenter, fontSize = 26 }, col);
         }
 
-        void DrawPause()
+        void OpenResults()
         {
-            UiStyle.Dim();
-            var zm = ZombiesMode.Instance;
-            var r = UiStyle.CenterRect(440, zm ? 370 : 300);
-            var c = UiStyle.Frame(r, "PAUSED", "SYSTEM MENU");
-            float y = c.y + 6;
-            if (MenuButton(ref y, c, "RESUME")) Toggle(Panel.None);
-            if (zm && MenuButton(ref y, c, $"STOP  -  CASH OUT  ~${ZombiesRules.PayoutPreview(zm.Stage, zm.Kills)}"))
-            {
-                Time.timeScale = 1f;
-                ShowRunSummary();
-            }
-            if (MenuButton(ref y, c, "SETTINGS  (SOON)")) { }
-            if (MenuButton(ref y, c, "LEAVE MATCH"))
-            {
-                Time.timeScale = 1f;
-                GameInput.UiOpen = false;
-                BattleLife.Network.NetBootstrap.Leave();
-            }
-        }
-
-        static bool MenuButton(ref float y, Rect c, string label)
-        {
-            bool b = GUI.Button(new Rect(c.x, y, c.width, 50), label, UiStyle.ButtonLeft);
-            y += 60;
-            return b;
+            _panel = Panel.RunSummary;
+            Time.timeScale = 1f;
+            GameInput.UiOpen = true; GameInput.SetCursorLocked(false);
+            if (_pause) _pause.Hide();
+            if (_overlay) _overlay.SetVisible(false);
         }
 
         async void ShowRunSummary()
@@ -306,19 +348,23 @@ namespace BattleLife.UI
             var zm = ZombiesMode.Instance;
             if (!zm || _panel == Panel.RunSummary) return;
             zm.EndRun();
-            _panel = Panel.RunSummary;
-            GameInput.UiOpen = true; GameInput.SetCursorLocked(false);
-            _summary = $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\nSending results to the server...";
+            OpenResults();
+            bool online = BattleLife.Network.NetBootstrap.IsRunning;
+            bool died = _health.IsDead && !online;
+            if (!_results) return;
+            _results.Show("ZOMBIES", died ? "YOU DIED" : "RUN COMPLETE", died ? ResultsScreen.Outcome.Lose : ResultsScreen.Outcome.Neutral,
+                new[] { ("Stage reached", zm.Stage.ToString()), ("Kills", zm.Kills.ToString()), ("Credits banked in match", "$" + zm.Money.ToString("N0")) },
+                canPlayAgain: !online);
             try
             {
                 var r = await BackendService.EndZombiesRun(zm.Stage, zm.Kills);
-                _summary = r.Success
-                    ? $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\n+${r.MoneyAwarded}   +{r.XpAwarded} Fight Pass XP\nTotal money: ${r.Money}"
-                    : $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\nNo reward: {r.Message}";
+                if (!_results) return;
+                if (r.Success) _results.SetReward($"+${r.MoneyAwarded:N0}   +{r.XpAwarded:N0} FIGHT PASS XP\nTotal money: ${r.Money:N0}", false);
+                else _results.SetReward("No reward: " + r.Message, true);
             }
             catch
             {
-                _summary = $"Stage reached: {zm.Stage}\nKills: {zm.Kills}\n\nYou would earn ${ZombiesRules.PayoutPreview(zm.Stage, zm.Kills)}\n(offline - not saved: link Unity services to save rewards)";
+                if (_results) _results.SetReward($"You would earn ${ZombiesRules.PayoutPreview(zm.Stage, zm.Kills):N0}\nOffline - not saved: link Unity services to save rewards", true);
             }
         }
 
@@ -326,43 +372,22 @@ namespace BattleLife.UI
         {
             var bm = BattleMode.Instance;
             if (_panel == Panel.RunSummary) return;
-            _panel = Panel.RunSummary;
-            GameInput.UiOpen = true; GameInput.SetCursorLocked(false);
-            _summaryTitle = placement == 1 ? "VICTORY" : $"#{placement} OF {bm.TotalPlayers}";
-            string stats = $"Placement: #{placement}\nKills: {_me.kills}\nDamage: {_me.damageDealt:0}\nPlayers left: {playersLeft}";
-            _summary = stats + "\n\nSending results to the server...";
+            OpenResults();
+            if (!_results) return;
+            bool win = placement == 1;
+            _results.Show("BATTLE FOR LIFE", win ? "VICTORY" : $"#{placement} OF {bm.TotalPlayers}", win ? ResultsScreen.Outcome.Win : ResultsScreen.Outcome.Lose,
+                new[] { ("Placement", $"#{placement}"), ("Kills", _me.kills.ToString()), ("Damage dealt", _me.damageDealt.ToString("0")), ("Players left", playersLeft.ToString()) },
+                canPlayAgain: !BattleLife.Network.NetBootstrap.IsRunning);
             try
             {
                 var r = await BackendService.EndBattleMatch(placement, bm.TotalPlayers, _me.kills, playersLeft);
-                _summary = stats + (r.Success ? $"\n\n+{r.XpAwarded} Fight Pass XP   +${r.MoneyAwarded}" : $"\n\nNo reward: {r.Message}");
+                if (!_results) return;
+                if (r.Success) _results.SetReward($"+{r.XpAwarded:N0} FIGHT PASS XP   +${r.MoneyAwarded:N0}", false);
+                else _results.SetReward("No reward: " + r.Message, true);
             }
             catch
             {
-                _summary = stats + "\n\n(offline - XP not saved: link Unity services to save rewards)";
-            }
-        }
-
-        void DrawSummary()
-        {
-            UiStyle.Dim();
-            var r = UiStyle.CenterRect(520, 420);
-            string title = !string.IsNullOrEmpty(_summaryTitle) ? _summaryTitle : (_health.IsDead && !BattleLife.Network.NetBootstrap.IsRunning) ? "YOU DIED" : "RUN COMPLETE";
-            bool win = title == "VICTORY";
-            var c = UiStyle.Frame(r, null);
-            UiStyle.Fill(new Rect(r.x, r.y + 26, r.width, 70), new Color(0, 0, 0, 0.35f));
-            UiStyle.GlowText(new Rect(r.x, r.y + 30, r.width, 60), title, new GUIStyle(UiStyle.Title) { fontSize = 46 }, win ? UiStyle.Accent2 : UiStyle.Accent, 2.5f);
-            GUI.Label(new Rect(r.x, r.y + 92, r.width, 16), "MISSION DEBRIEF", UiStyle.TinyCenter);
-            GUI.Label(new Rect(c.x + 20, r.y + 118, c.width - 40, 190), _summary, UiStyle.BodyCenter);
-            bool online = BattleLife.Network.NetBootstrap.IsRunning;
-            if (!online && GUI.Button(new Rect(r.x + 24, r.yMax - 74, 226, 50), "PLAY AGAIN", UiStyle.Button))
-            {
-                GameInput.UiOpen = false;
-                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
-            }
-            if (GUI.Button(online ? new Rect(r.x + 110, r.yMax - 74, 300, 50) : new Rect(r.x + 270, r.yMax - 74, 226, 50), "MAIN MENU", UiStyle.Button))
-            {
-                GameInput.UiOpen = false;
-                BattleLife.Network.NetBootstrap.Leave();
+                if (_results) _results.SetReward("Offline - XP not saved: link Unity services to save rewards", true);
             }
         }
 
@@ -479,7 +504,7 @@ namespace BattleLife.UI
         {
             UiStyle.Dim();
             var bounds = BlinkTeleport.MapBounds ?? new Bounds(Vector3.zero, new Vector3(100, 50, 100));
-            float size = Mathf.Min(Screen.width, Screen.height) * 0.72f;
+            float size = Mathf.Min(UiStyle.W, UiStyle.H - 140) * 0.8f;
             var frame = UiStyle.CenterRect(size + 48, size + 96);
             UiStyle.Frame(frame, "TACTICAL MAP", "[M] CLOSE");
             var r = new Rect(frame.x + 24, frame.y + 72, size, size);

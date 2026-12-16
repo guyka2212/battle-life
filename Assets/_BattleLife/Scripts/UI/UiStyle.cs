@@ -20,6 +20,24 @@ namespace BattleLife.Core
         static Texture2D _panelTex, _cardTex, _btnN, _btnH, _btnA, _btnOn, _glow, _vignette, _scan, _grid, _dim;
 
         public static Font Font { get { Ensure(); return _font; } }
+
+        // ---------- resolution scaling ----------
+        // IMGUI screens are laid out at 1080p and scaled through GUI.matrix with the same factor as the
+        // UI Toolkit panel (UiKit.Scale), so both look identical at 720p, 1080p and 1440p.
+        static float _scale = 1f;
+
+        /// Current IMGUI scale (set by BeginScaled).
+        public static float Scale => _scale;
+        /// Virtual screen size in layout units after scaling.
+        public static float W => Screen.width / _scale;
+        public static float H => Screen.height / _scale;
+
+        /// Call at the top of every OnGUI that uses this theme.
+        public static void BeginScaled()
+        {
+            _scale = GameSettings.UiPixelScale(Screen.height, GameSettings.UiScale);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(_scale, _scale, 1f));
+        }
         public static float T => Time.unscaledTime;
         public static float Pulse(float speed = 3f) => 0.5f + 0.5f * Mathf.Sin(T * speed);
 
@@ -151,7 +169,7 @@ namespace BattleLife.Core
 
         // ---------- drawing helpers ----------
 
-        public static Rect CenterRect(float w, float h) => new((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
+        public static Rect CenterRect(float w, float h) => new((W - w) / 2f, (H - h) / 2f, w, h);
 
         public static void Fill(Rect r, Color c)
         {
@@ -172,7 +190,7 @@ namespace BattleLife.Core
         public static void Dim()
         {
             Ensure();
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _dim);
+            GUI.DrawTexture(new Rect(0, 0, W, H), _dim);
             Scanlines(0.6f);
         }
 
@@ -181,7 +199,7 @@ namespace BattleLife.Core
             Ensure();
             var old = GUI.color; GUI.color = new Color(1, 1, 1, strength);
             float off = T * 6f % 4f;
-            GUI.DrawTextureWithTexCoords(new Rect(0, 0, Screen.width, Screen.height), _scan, new Rect(0, off / 4f, 1, Screen.height / 4f));
+            GUI.DrawTextureWithTexCoords(new Rect(0, 0, W, H), _scan, new Rect(0, off / 4f, 1, H / 4f));
             GUI.color = old;
         }
 
@@ -189,7 +207,7 @@ namespace BattleLife.Core
         {
             Ensure();
             var old = GUI.color; GUI.color = c;
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _vignette);
+            GUI.DrawTexture(new Rect(0, 0, W, H), _vignette);
             GUI.color = old;
         }
 
@@ -197,7 +215,7 @@ namespace BattleLife.Core
         public static void Background()
         {
             Ensure();
-            float w = Screen.width, h = Screen.height;
+            float w = W, h = H;
             Fill(new Rect(0, 0, w, h), new Color(0.015f, 0.03f, 0.05f));
             Glow(new Rect(-w * 0.2f, -h * 0.4f, w * 1.0f, h * 1.3f), new Color(0.1f, 0.4f, 0.6f, 0.35f));
             Glow(new Rect(w * 0.55f, h * 0.3f, w * 0.7f, h * 1.0f), new Color(1f, 0.5f, 0.1f, 0.08f));
