@@ -1,0 +1,254 @@
+{
+  "note": "First-person arms. Root FP_Root = camera eye. Put the weapon prefab (SM_Wpn_*) under Socket_Weapon with an identity local transform. During A_FP_*_Reload parent the weapon's *_Mag object to bone Prop_Mag at frame 'detach' keeping its world transform, and back to the weapon at 'attach'. Textures: per-skin BaseColor/Emission (same skin ids as CharacterSkins.json), shared MaskMap (HDRP R metal, G AO, B detail, A smoothness), Normal, TeamMask (R armour accents, G accent lights).",
+  "mesh": "SK_FP_Arms",
+  "tris": 8976,
+  "sockets": [
+    "Socket_Camera",
+    "Socket_Weapon"
+  ],
+  "magBone": "Prop_Mag",
+  "fbx": "Assets/_BattleLife/Art/Models/Characters/SK_FP_Arms.fbx",
+  "animsFbx": "Assets/_BattleLife/Art/Animations/SK_FP_Arms_Anims.fbx",
+  "clips": {
+    "A_FP_Rifle_Idle": {
+      "frames": [
+        0,
+        75
+      ],
+      "seconds": 2.5,
+      "loop": true
+    },
+    "A_FP_Rifle_Walk": {
+      "frames": [
+        0,
+        30
+      ],
+      "seconds": 1.0,
+      "loop": true
+    },
+    "A_FP_Rifle_Fire": {
+      "frames": [
+        0,
+        5
+      ],
+      "seconds": 0.167,
+      "loop": false
+    },
+    "A_FP_Rifle_Reload": {
+      "frames": [
+        0,
+        60
+      ],
+      "seconds": 2.0,
+      "loop": false
+    },
+    "A_FP_SMG_Idle": {
+      "frames": [
+        0,
+        75
+      ],
+      "seconds": 2.5,
+      "loop": true
+    },
+    "A_FP_SMG_Walk": {
+      "frames": [
+        0,
+        30
+      ],
+      "seconds": 1.0,
+      "loop": true
+    },
+    "A_FP_SMG_Fire": {
+      "frames": [
+        0,
+        4
+      ],
+      "seconds": 0.133,
+      "loop": false
+    },
+    "A_FP_SMG_Reload": {
+      "frames": [
+        0,
+        60
+      ],
+      "seconds": 2.0,
+      "loop": false
+    },
+    "A_FP_Shotgun_Idle": {
+      "frames": [
+        0,
+        75
+      ],
+      "seconds": 2.5,
+      "loop": true
+    },
+    "A_FP_Shotgun_Walk": {
+      "frames": [
+        0,
+        30
+      ],
+      "seconds": 1.0,
+      "loop": true
+    },
+    "A_FP_Shotgun_Fire": {
+      "frames": [
+        0,
+        6
+      ],
+      "seconds": 0.2,
+      "loop": false
+    },
+    "A_FP_Shotgun_Reload": {
+      "frames": [
+        0,
+        60
+      ],
+      "seconds": 2.0,
+      "loop": false
+    },
+    "A_FP_Pistol_Idle": {
+      "frames": [
+        0,
+        75
+      ],
+      "seconds": 2.5,
+      "loop": true
+    },
+    "A_FP_Pistol_Walk": {
+      "frames": [
+        0,
+        30
+      ],
+      "seconds": 1.0,
+      "loop": true
+    },
+    "A_FP_Pistol_Fire": {
+      "frames": [
+        0,
+        5
+      ],
+      "seconds": 0.167,
+      "loop": false
+    },
+    "A_FP_Pistol_Reload": {
+      "frames": [
+        0,
+        54
+      ],
+      "seconds": 1.8,
+      "loop": false
+    }
+  },
+  "reload": {
+    "Rifle": {
+      "detach": 13,
+      "attach": 46,
+      "frames": 60
+    },
+    "SMG": {
+      "detach": 13,
+      "attach": 46,
+      "frames": 60
+    },
+    "Shotgun": {
+      "detach": 13,
+      "attach": 46,
+      "frames": 60
+    },
+    "Pistol": {
+      "detach": 12,
+      "attach": 41,
+      "frames": 54
+    }
+  },
+  "ads": {
+    "Rifle": {
+      "note": "multiply onto the arms root (camera space, Blender axes: x left, y back(-forward), z up) to bring the weapon from hip to the sight",
+      "pos_blender": [
+        0.114,
+        0.0705,
+        0.0472
+      ],
+      "euler_deg_blender": [
+        -0.86,
+        -4.03,
+        -2.0
+      ]
+    },
+    "SMG": {
+      "note": "multiply onto the arms root (camera space, Blender axes: x left, y back(-forward), z up) to bring the weapon from hip to the sight",
+      "pos_blender": [
+        0.1192,
+        0.1153,
+        0.0511
+      ],
+      "euler_deg_blender": [
+        -0.82,
+        -4.04,
+        -2.51
+      ]
+    },
+    "Shotgun": {
+      "note": "multiply onto the arms root (camera space, Blender axes: x left, y back(-forward), z up) to bring the weapon from hip to the sight",
+      "pos_blender": [
+        0.1138,
+        -0.0908,
+        0.0708
+      ],
+      "euler_deg_blender": [
+        -0.86,
+        -4.03,
+        -2.0
+      ]
+    },
+    "Pistol": {
+      "note": "multiply onto the arms root (camera space, Blender axes: x left, y back(-forward), z up) to bring the weapon from hip to the sight",
+      "pos_blender": [
+        0.0853,
+        0.0201,
+        0.0873
+      ],
+      "euler_deg_blender": [
+        -0.84,
+        -3.05,
+        -3.0
+      ]
+    }
+  },
+  "textures": {
+    "MaskMap": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_MaskMap.png",
+    "Normal": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_Normal.png",
+    "TeamMask": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_TeamMask.png",
+    "Recruit": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_Recruit_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_Recruit_Emission.png",
+      "emissionIntensity": 3.0
+    },
+    "Arctic": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_Arctic_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_Arctic_Emission.png",
+      "emissionIntensity": 3.0
+    },
+    "DesertOps": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_DesertOps_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_DesertOps_Emission.png",
+      "emissionIntensity": 3.0
+    },
+    "CrimsonVanguard": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_CrimsonVanguard_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_CrimsonVanguard_Emission.png",
+      "emissionIntensity": 3.0
+    },
+    "NeonCyan": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_NeonCyan_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_NeonCyan_Emission.png",
+      "emissionIntensity": 3.0
+    },
+    "ApexWarden": {
+      "baseColor": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_ApexWarden_BaseColor.png",
+      "emission": "Assets/_BattleLife/Art/Models/Characters/Textures/T_FP_Arms_ApexWarden_Emission.png",
+      "emissionIntensity": 3.0
+    }
+  },
+  "weaponGrips": "Socket_Grip_R / Socket_Grip_L on every SM_Wpn_* (hand bone pivot + orientation)"
+}

@@ -33,6 +33,9 @@ SKINS = {
 }
 
 
+BASE_SKINS = list(SKINS)          # review sheet skins (shop skins are added in wpn_skins_shop.py)
+
+
 def apply_skin(skin):
     mats = []
     for n in SLOT_NAMES:
@@ -118,6 +121,14 @@ def make_weapon(name, body_mb, mag_mb, mag_pivot, sockets, coll, scale=1.0):
     objs = [body, mag]
     for sn, loc in sockets.items():
         objs.append(empty(sn, loc, coll, parent=body))
+    # hand pins for the first-person arms / IK (wrist pivot + hand orientation, see _bl_fp_grips.py)
+    g = {}
+    exec(open(D + "_bl_fp_grips.py", encoding="utf-8").read(), g)
+    for sn, M in (("Socket_Grip_R", g["GRIP_R"]), ("Socket_Grip_L", g["GRIP_L"].get(name))):
+        if M is not None:
+            e = empty(sn, (0, 0, 0), coll, parent=body)
+            e.matrix_basis = M
+            objs.append(e)
     return body, mag, objs
 
 
@@ -127,7 +138,7 @@ def render_and_export(name, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6):
     st = Stage(name, coll, meshes)
     st.shoot(LOG_BLENDER + "/" + name + ".png", yaw_deg=yaw, pitch_deg=pitch, zoom=zoom)
     tiles = []
-    for i, skin in enumerate(SKINS):
+    for i, skin in enumerate(BASE_SKINS):
         apply_skin(skin)
         p = LOG_BLENDER + "/" + name + "_skin%d.png" % i
         st.shoot(p, yaw_deg=yaw, pitch_deg=pitch, res=(640, 360), zoom=zoom)
