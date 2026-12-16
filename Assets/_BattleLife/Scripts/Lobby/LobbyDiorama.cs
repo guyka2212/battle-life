@@ -268,8 +268,9 @@ namespace BattleLife.Lobby
             if (_a.zombies.Length == 0) return;
             int type = _rng.Next(_a.zombies.Length);
             var go = Instantiate(_a.zombies[type], transform);
-            if (type < _a.zombieMaterials.Length && _a.zombieMaterials[type])
-                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = _a.zombieMaterials[type];
+            var zmat = _a.ZombieMaterial(type, _rng.Next(_a.ZombieVariantCount(type)));   // md's variants too
+            if (zmat)
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = zmat;
             // Just past the right edge of the frame, ahead of the squad: the scrolling ground carries them into view.
             go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
             var look = -go.transform.position; look.y = 0;

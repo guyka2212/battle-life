@@ -38,12 +38,47 @@ namespace BattleLife.Lobby
         {
             public string set;
             public AnimationClip idle, walk, fire;
+            /// Sprint (A_Soldier_<set>Run), null when md hasn't delivered one.
+            public AnimationClip run;
         }
         public ClipSet[] soldierSets = Array.Empty<ClipSet>();
 
         /// Ground speed (m/s, model at scale 1) at which each walk clip's planted foot keeps still on the ground,
         /// measured from the clips by the builder; 0 = not measured (code defaults apply).
         public float soldierWalkSpeed;
+        /// Same for the run clip (md: 5.0 m/s).
+        public float soldierRunSpeed;
+
+        /// md's material variants per zombie type (same order as zombies[]), besides the base zombieMaterials[i].
+        [Serializable]
+        public class ZombieVariants
+        {
+            public string type;
+            public string[] names = Array.Empty<string>();
+            public Material[] materials = Array.Empty<Material>();
+        }
+        public ZombieVariants[] zombieVariants = Array.Empty<ZombieVariants>();
+
+        /// Looks for zombie type i: the base plus md's variants.
+        public int ZombieVariantCount(int i) => 1 + (i >= 0 && i < zombieVariants.Length && zombieVariants[i] != null ? zombieVariants[i].materials.Length : 0);
+
+        /// Material for zombie type i, look v (0 = base, 1.. = md's variants). Shared per variant, never per zombie.
+        public Material ZombieMaterial(int i, int v)
+        {
+            if (v > 0 && i >= 0 && i < zombieVariants.Length && zombieVariants[i] != null && v - 1 < zombieVariants[i].materials.Length
+                && zombieVariants[i].materials[v - 1])
+                return zombieVariants[i].materials[v - 1];
+            return i >= 0 && i < zombieMaterials.Length ? zombieMaterials[i] : null;
+        }
+
+        /// Deterministic look for a seed (a networked zombie's id, so every client picks the same one).
+        public static int PickVariant(ulong seed, int count)
+        {
+            if (count <= 1) return 0;
+            ulong h = seed * 0x9E3779B97F4A7C15UL;
+            h ^= h >> 29; h *= 0xBF58476D1CE4E5B9UL; h ^= h >> 32;
+            return (int)(h % (ulong)count);
+        }
         public float[] zombieWalkSpeeds = Array.Empty<float>();
 
         public ClipSet SoldierSet(string set) =>

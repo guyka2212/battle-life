@@ -31,7 +31,9 @@ namespace BattleLife.Zombies
         }
 
         /// Builds the zombie body on any GameObject. withBrain = false gives a visual-only copy (network clients).
-        public static ZombieAI Build(GameObject root, ZombieType type, float hpScale, bool withBrain)
+        /// variant: md's look (0 base, 1.. variants), -1 = random (single player); networked zombies pass a pick
+        /// seeded by their NetworkObjectId so every client shows the same one.
+        public static ZombieAI Build(GameObject root, ZombieType type, float hpScale, bool withBrain, int variant = -1)
         {
             root.name = $"Zombie_{type}";
             float scale = type == ZombieType.Tank ? 1.35f : 1f;
@@ -43,7 +45,7 @@ namespace BattleLife.Zombies
             };
 
             // md's SK_Zombie_* (animated, "Body"/"Head" hit colliders); graybox capsule + sphere when missing.
-            if (!CharacterAnimator.AttachZombie(root, type))
+            if (!CharacterAnimator.AttachZombie(root, type, variant))
             {
                 var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.name = "Body";

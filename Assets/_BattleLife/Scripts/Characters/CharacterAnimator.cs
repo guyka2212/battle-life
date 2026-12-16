@@ -30,6 +30,8 @@ namespace BattleLife.Characters
         /// Rate caps. Zombies are never capped at their AI speeds (no skating); the soldier walk caps at
         /// SoldierMaxRate and leans forward past it (sprint) until md delivers a run clip.
         public static float SoldierMinRate = 0.7f, SoldierMaxRate = 2.8f, ZombieMinRate = 0.5f, ZombieMaxRate = 3.2f;
+        /// Natural speed of md's run clip (m/s at scale 1); the builder's measurement wins when present.
+        public static float SoldierRunClipSpeed = CharacterAnimMath.SoldierRunSpeed;
         /// Left hand pulled onto the gun's Socket_Grip_L (md: rifle hold is ~6 cm off the handguard).
         public static float GripIKWeight = 1f;
         /// md's soldier is about 2 m tall; scaled to the 1.8 m character controller.
@@ -54,10 +56,17 @@ namespace BattleLife.Characters
         public CapsuleCollider BodyHitbox { get; private set; }
         public Renderer[] Renderers { get; private set; } = Array.Empty<Renderer>();
         public string Skin { get; private set; }
+        /// Zombie look: 0 = base, 1.. = md's variants.
+        public int Variant { get; private set; }
         public bool Dead => _dead;
         public float WalkWeight { get; private set; }
         public float FireWeight { get; private set; }
         public float WalkRate { get; private set; }
+        /// Share of the moving pose that is the run (0 walk .. 1 run), and the run clip's rate.
+        public float RunWeight { get; private set; }
+        public float RunRate { get; private set; }
+        public float RunClipSpeed => _runClipSpeed;
+        public bool HasRun => _run.IsValid();
         public float CrouchWeight => _crouchW;
         public float SlideWeight => _slideW;
 
@@ -74,20 +83,20 @@ namespace BattleLife.Characters
 
         Animator _anim;
         Transform _gripL, _lClav, _lUpper, _lLower, _lHand;
-        float _clipSpeed = 1f;
+        float _clipSpeed = 1f, _runClipSpeed = 4.5f, _phase;
         int _team = -1;
         Color? _tint;
         Renderer[] _fpHidden;
         PlayableGraph _graph;
         AnimationLayerMixerPlayable _layers;
         AnimationMixerPlayable _loco;
-        AnimationClipPlayable _walk, _idle, _fire, _death;
-        AnimationClip _walkClip, _deathClip;
+        AnimationClipPlayable _walk, _idle, _fire, _death, _run;
+        AnimationClip _walkClip, _deathClip, _runClip;
         HumanPoseHandler _poseHandler;
         HumanPose _hp;
         Health _health;
         Vector3 _lastPos, _vel;
-        float _lean, _walkTime, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
+        float _lean, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
         bool _dead, _hasLastPos, _lod0Only;
 
         // ------------------------------------------------------------------ build
@@ -103,6 +112,7 @@ namespace BattleLife.Characters
             ca.Kind = CharacterKind.Soldier;
             ca.Spawn(a.soldier, SoldierScale);
             ca._clipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierWalkSpeed, SoldierClipSpeed) * SoldierScale;
+            ca._runClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierRunSpeed, SoldierRunClipSpeed) * SoldierScale;
             ca._lod0Only = local;   // no LODGroup on your own body: only LOD0 renders
             ca.SetSkin(skinId);
             if (local) SetLayer(ca.Model, 2);
@@ -114,7 +124,7 @@ namespace BattleLife.Characters
             ca._anim.cullingMode = local ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
             var rifleSet = a.SoldierSet("Rifle");
             ca.ClipSet = rifleSet.set;
-            ca.BuildGraph(rifleSet.walk, rifleSet.idle, rifleSet.fire, a.zombieDeath);   // humanoid: the zombie fall retargets
+            ca.BuildGraph(rifleSet.walk, rifleSet.idle, rifleSet.fire, a.zombieDeath, rifleSet.run);   // humanoid: the zombie fall retargets
             if (a.soldier.GetComponentInChildren<Animator>().avatar is { isHuman: true } av)
                 ca._poseHandler = new HumanPoseHandler(av, ca._anim.transform);
             ca._lClav = ca._anim.GetBoneTransform(HumanBodyBones.LeftShoulder);
@@ -126,7 +136,8 @@ namespace BattleLife.Characters
         }
 
         /// md's zombie for the type, with its material and clips.
-        public static CharacterAnimator AttachZombie(GameObject root, ZombieType type)
+        /// variant: 0 = base look, 1.. = md's variants (ZombieVariants.json), -1 = random.
+        public static CharacterAnimator AttachZombie(GameObject root, ZombieType type, int variant = -1)
         {
             var a = LobbyAssets.Load();
             if (a == null || !a.zombieWalk || a.zombies.Length == 0) return null;
@@ -137,8 +148,11 @@ namespace BattleLife.Characters
             ca.Spawn(a.zombies[i], 1f);
             ca._clipSpeed = CharacterAnimMath.ClipSpeedOr(a.ZombieWalkSpeed(i),
                 (int)type < ZombieClipSpeed.Length ? ZombieClipSpeed[(int)type] : CharacterAnimMath.ZombieNaturalSpeed((int)type));
-            if (i < a.zombieMaterials.Length && a.zombieMaterials[i])
-                foreach (var r in ca.Renderers) r.sharedMaterial = a.zombieMaterials[i];
+            int n = a.ZombieVariantCount(i);
+            ca.Variant = variant < 0 ? UnityEngine.Random.Range(0, n) : Mathf.Min(variant, n - 1);
+            var mat = a.ZombieMaterial(i, ca.Variant);
+            if (mat)
+                foreach (var r in ca.Renderers) r.sharedMaterial = mat;
             ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f);
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
@@ -231,13 +245,23 @@ namespace BattleLife.Characters
             if (a != null && _graph.IsValid() && set != ClipSet)
             {
                 var cs = a.SoldierSet(set);
-                if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire); }
+                if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire, cs.run); }
             }
         }
 
         /// Replaces the locomotion / fire clips in the running graph (weapon hold change).
-        void SwapClips(AnimationClip walk, AnimationClip idle, AnimationClip fire)
+        void SwapClips(AnimationClip walk, AnimationClip idle, AnimationClip fire, AnimationClip run = null)
         {
+            if (run && _run.IsValid())
+            {
+                _graph.Disconnect(_loco, 2);
+                _run.Destroy();
+                _run = AnimationClipPlayable.Create(_graph, run);
+                _run.SetSpeed(0);
+                _run.SetApplyFootIK(true);
+                _graph.Connect(_run, 0, _loco, 2);
+                _runClip = run;
+            }
             if (walk && _walk.IsValid())
             {
                 _graph.Disconnect(_loco, 0);
@@ -315,7 +339,7 @@ namespace BattleLife.Characters
             foreach (Transform c in t) SetLayer(c, layer);
         }
 
-        void BuildGraph(AnimationClip walk, AnimationClip idle, AnimationClip fire, AnimationClip death)
+        void BuildGraph(AnimationClip walk, AnimationClip idle, AnimationClip fire, AnimationClip death, AnimationClip run = null)
         {
             _walkClip = walk;
             _deathClip = death;
@@ -323,7 +347,7 @@ namespace BattleLife.Characters
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             var output = AnimationPlayableOutput.Create(_graph, "anim", _anim);
             _layers = AnimationLayerMixerPlayable.Create(_graph, 3);   // 0 locomotion, 1 fire (upper body), 2 death
-            _loco = AnimationMixerPlayable.Create(_graph, 2);
+            _loco = AnimationMixerPlayable.Create(_graph, 3);   // 0 walk, 1 idle, 2 run
             _walk = AnimationClipPlayable.Create(_graph, walk);
             _walk.SetSpeed(0);   // time driven by hand so it can run backwards
             _walk.SetApplyFootIK(true);
@@ -332,6 +356,14 @@ namespace BattleLife.Characters
             {
                 _idle = AnimationClipPlayable.Create(_graph, idle);
                 _graph.Connect(_idle, 0, _loco, 1);
+            }
+            if (run)
+            {
+                _runClip = run;
+                _run = AnimationClipPlayable.Create(_graph, run);
+                _run.SetSpeed(0);   // time driven by hand, phase-locked to the walk
+                _run.SetApplyFootIK(true);
+                _graph.Connect(_run, 0, _loco, 2);
             }
             _loco.SetInputWeight(0, 1f);
             _graph.Connect(_loco, 0, _layers, 0);
@@ -344,7 +376,7 @@ namespace BattleLife.Characters
                 _layers.SetInputWeight(1, 0f);
             }
             output.SetSourcePlayable(_layers);
-            _walkTime = UnityEngine.Random.value * walk.length;   // crowds don't walk in step
+            _phase = UnityEngine.Random.value;   // crowds don't walk in step
             _graph.Play();
             if (!Application.isPlaying) _graph.Evaluate(0f);
         }
@@ -408,16 +440,22 @@ namespace BattleLife.Characters
             WalkRate = soldier
                 ? CharacterAnimMath.WalkRate(signed, _clipSpeed, SoldierMinRate, SoldierMaxRate)
                 : CharacterAnimMath.WalkRate(signed, _clipSpeed, ZombieMinRate, ZombieMaxRate);
-            _lean = soldier ? CharacterAnimMath.OverspeedLean(speed, _clipSpeed, SoldierMaxRate) * WalkWeight : 0f;
+            // Sprint: crossfade walk -> run around 2.5 m/s (forward only), the run at speed / its natural speed.
+            RunWeight = _run.IsValid() && signed > 0f ? CharacterAnimMath.RunBlend(signed) : 0f;
+            RunRate = _run.IsValid() ? CharacterAnimMath.RunRate(speed, _runClipSpeed) : 0f;
+            // No run clip: lean into the over-speed walk instead.
+            _lean = soldier && !_run.IsValid() ? CharacterAnimMath.OverspeedLean(speed, _clipSpeed, SoldierMaxRate) * WalkWeight : 0f;
             if (soldier && Time.frameCount % 30 == 0) RefreshTeamTint();
             if (!soldier && speed < CharacterAnimMath.IdleSpeed) WalkRate = 0.35f;   // no zombie idle: a slow sway
-            _walkTime += WalkRate * dt;
-            _walk.SetTime(Mathf.Repeat(_walkTime, _walkClip.length));
-            if (_idle.IsValid())
-            {
-                _loco.SetInputWeight(0, WalkWeight);
-                _loco.SetInputWeight(1, 1f - WalkWeight);
-            }
+            // One shared normalized phase: walk and run stay on the same foot through the crossfade.
+            float runLen = _runClip ? _runClip.length : 1f;
+            _phase += dt * ((1f - RunWeight) * WalkRate / _walkClip.length + RunWeight * RunRate / runLen);
+            _phase = Mathf.Repeat(_phase, 1f);
+            _walk.SetTime(_phase * _walkClip.length);
+            if (_run.IsValid()) _run.SetTime(_phase * runLen);
+            _loco.SetInputWeight(0, WalkWeight * (1f - RunWeight));
+            _loco.SetInputWeight(2, _run.IsValid() ? WalkWeight * RunWeight : 0f);
+            _loco.SetInputWeight(1, _idle.IsValid() ? 1f - WalkWeight : 0f);
 
             if (_fire.IsValid())
             {

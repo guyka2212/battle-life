@@ -9,6 +9,18 @@ namespace BattleLife.Characters
     {
         /// Below this ground speed (m/s) a character stands in its idle; full walk weight from WalkFullSpeed.
         public const float IdleSpeed = 0.25f, WalkFullSpeed = 1.2f;
+        /// md's soldier run (A_Soldier_*Run): natural speed (m/s, scale 1) and the walk -> run crossfade band (m/s, world).
+        public const float SoldierRunSpeed = 5.0f, RunBlendStart = 2.0f, RunBlendEnd = 3.0f;
+
+        /// 0 below RunBlendStart, 1 above RunBlendEnd (smooth): above ~2.5 m/s the run plays.
+        public static float RunBlend(float forwardSpeed)
+        {
+            float t = Mathf.InverseLerp(RunBlendStart, RunBlendEnd, forwardSpeed);
+            return t * t * (3f - 2f * t);
+        }
+
+        /// Run clip rate for a ground speed: feet planted at speed / clipSpeed, kept to a sane range.
+        public static float RunRate(float speed, float clipSpeed) => Mathf.Clamp(speed / Mathf.Max(0.1f, clipSpeed), 0.5f, 2.4f);
 
         /// 0 = idle clip, 1 = walk clip.
         public static float WalkBlend(float speed)

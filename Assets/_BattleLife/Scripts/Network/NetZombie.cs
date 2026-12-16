@@ -16,12 +16,21 @@ namespace BattleLife.Network
 
         public override void OnNetworkSpawn()
         {
-            ZombieAI.Build(gameObject, (ZombieType)Type.Value, HpScale.Value, IsServer);
+            ZombieAI.Build(gameObject, (ZombieType)Type.Value, HpScale.Value, IsServer, VariantFor((ZombieType)Type.Value, NetworkObjectId));
             if (!IsServer)
             {
                 NetZombieCount.Alive++;
                 GetComponent<Health>().Died += _ => { NetZombieCount.Alive--; ZombieAI.PlayDeath(gameObject); };
             }
+        }
+
+        /// Same look on every client: picked from the zombie's NetworkObjectId.
+        public static int VariantFor(ZombieType type, ulong networkObjectId)
+        {
+            var a = BattleLife.Lobby.LobbyAssets.Load();
+            if (a == null) return 0;
+            int i = System.Array.FindIndex(a.zombies, z => z && z.name.EndsWith(type.ToString()));
+            return BattleLife.Lobby.LobbyAssets.PickVariant(networkObjectId, a.ZombieVariantCount(i));
         }
 
         public override void OnNetworkDespawn()

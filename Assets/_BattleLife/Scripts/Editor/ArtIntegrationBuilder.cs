@@ -163,10 +163,36 @@ namespace BattleLife.EditorTools
             foreach (var set in new[] { "Rifle", "Smg", "Pistol" })
             {
                 AnimationClip C(string k) => list.Find(c => c.name.EndsWith(set + k));
-                var s = new LobbyAssets.ClipSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") };
+                var s = new LobbyAssets.ClipSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), run = C("Run") };
                 if (s.walk) sets.Add(s);
             }
             return sets.ToArray();
+        }
+
+        /// md's zombie looks from ZombieVariants.json: one shared material per variant (BaseColor + Emission swapped,
+        /// the type's MaskMap and Normal kept), in the order of `zombies`.
+        public static LobbyAssets.ZombieVariants[] ZombieVariants(GameObject[] zombies, string charsDir)
+        {
+            var path = charsDir + "/ZombieVariants.json";
+            var result = new LobbyAssets.ZombieVariants[zombies.Length];
+            JObject root = System.IO.File.Exists(path) ? JObject.Parse(System.IO.File.ReadAllText(path)) : null;
+            for (int i = 0; i < zombies.Length; i++)
+            {
+                var v = new LobbyAssets.ZombieVariants { type = zombies[i] ? zombies[i].name.Replace("SK_Zombie_", "") : "" };
+                result[i] = v;
+                if (root?["variants"]?[v.type] is not JObject types) continue;
+                var names = new List<string>(); var mats = new List<Material>();
+                foreach (var p in types.Properties())
+                {
+                    if (p.Name == "base") continue;
+                    string tex(string k) => $"{charsDir}/Textures/T_Zombie_{v.type}_{k}.png";
+                    var m = LobbyAssetBuilder.Lit($"M_Zombie_{v.type}_{p.Name}", (string)p.Value["baseColor"], tex("MaskMap"), tex("Normal"),
+                        (string)p.Value["emission"], 8f);
+                    names.Add(p.Name); mats.Add(m);
+                }
+                v.names = names.ToArray(); v.materials = mats.ToArray();
+            }
+            return result;
         }
 
         /// Ground speed (m/s, model at scale 1) of an in-place walk clip: how fast the planted foot slides back.

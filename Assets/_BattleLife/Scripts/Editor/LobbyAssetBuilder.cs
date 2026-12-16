@@ -97,6 +97,7 @@ namespace BattleLife.EditorTools
             EnvironmentBuilder.AssignLobby(a);   // md's env kit (floor plates, barriers, crates, debris, street lights) when built
             a.zombies = zombiePaths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             a.zombieMaterials = zombiePaths.Select(p => ZombieMaterial(Path.GetFileNameWithoutExtension(p).Replace("SK_Zombie_", ""))).ToArray();
+            a.zombieVariants = ArtIntegrationBuilder.ZombieVariants(a.zombies, Chars);
             a.skins = SkinMaterials();
 
             // md's clips, when delivered (Assets/_BattleLife/Art/Animations/*.fbx).
@@ -137,6 +138,8 @@ namespace BattleLife.EditorTools
                 : Enumerable.Empty<AnimationClip>();
             a.soldierSets = ArtIntegrationBuilder.SoldierSets(soldierClips);
             a.soldierWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
+            a.soldierRunSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.SoldierSet("Rifle").run);
+            Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
             a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();
             Debug.Log($"[Lobby] walk speeds: soldier {a.soldierWalkSpeed:F2} m/s, zombies {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {a.zombieWalkSpeeds[i]:F2}"))}; soldier sets {string.Join(",", a.soldierSets.Select(x => x.set))}");
             ArtIntegrationBuilder.BuildWeaponSkins();
