@@ -214,7 +214,7 @@ namespace BattleLife.Tests
                     ca.SetWeapon(w.id);
                     Assert.AreEqual(w.id, ca.WeaponId);
                     Assert.IsTrue(ca.Weapon.name.EndsWith(w.id), ca.Weapon.name);
-                    StringAssert.StartsWith("Socket_Weapon_R", ca.Weapon.parent.name);
+                    Assert.AreEqual("Socket_Weapon_R_" + WeaponViews.BodySetName(w.id), ca.Weapon.parent.name, "md's per-hold socket");
                     Assert.AreEqual(1, root.GetComponentsInChildren<Transform>().Count(t => t.name.StartsWith("Weapon_")), "old gun removed");
                     var expected = a.SoldierSet(WeaponViews.BodySetName(w.id)).set;
                     Assert.AreEqual(expected, ca.ClipSet, w.id);

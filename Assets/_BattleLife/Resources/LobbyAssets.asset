@@ -79,7 +79,41 @@ MonoBehaviour:
     idle: {fileID: -1945146162664842672, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     walk: {fileID: 9181424389512401907, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     fire: {fileID: 4655243411919257395, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
-  soldierWalkSpeed: 1.3597357
+    run: {fileID: 7445715468180307262, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  - set: Smg
+    idle: {fileID: 1853758920865321575, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    walk: {fileID: 776823831054551662, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    fire: {fileID: -1037526373948752190, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    run: {fileID: -3010992222057833360, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  - set: Pistol
+    idle: {fileID: 4556416995848908574, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    walk: {fileID: 3098942488851536950, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    fire: {fileID: 5161709922985586447, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    run: {fileID: -1601485782132601754, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  soldierWalkSpeed: 1.3006214
+  soldierRunSpeed: 4.766564
+  zombieVariants:
+  - type: Walker
+    names:
+    - Drowned
+    - Toxic
+    materials:
+    - {fileID: 2100000, guid: 775b740f2f94e134b9715eac18a8e036, type: 2}
+    - {fileID: 2100000, guid: be0393bd9b020b242a9ea14361adbd2b, type: 2}
+  - type: Runner
+    names:
+    - Burnt
+    - Frostbitten
+    materials:
+    - {fileID: 2100000, guid: 854519621d7998a44869abdf46006374, type: 2}
+    - {fileID: 2100000, guid: 04df047a900d4564380af41eed4739c0, type: 2}
+  - type: Tank
+    names:
+    - Rotten
+    - Irradiated
+    materials:
+    - {fileID: 2100000, guid: f473bb3767614c6489a81be069772f09, type: 2}
+    - {fileID: 2100000, guid: 74bf7f08d1517d447ba021c1c2fdf7de, type: 2}
   zombieWalkSpeeds:
   - 0.838367
   - 2.359533
