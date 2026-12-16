@@ -81,7 +81,7 @@ for rel_, kind in FBXS:
         if kind == "casing":
             o.data.materials.append(casing_mat())
         elif kind == "ring":
-            o.data.materials.append(card_mat("ring", VFX + "/Teleport/T_VFX_TeleportRing_Emissive.png", 6))
+            o.data.materials.append(card_mat("ring", VFX + "/Teleport/T_VFX_TeleportRing_Emissive.png", 1.6))
         elif kind == "beam":
             o.data.materials.append(card_mat("beam", VFX + "/Loot/T_VFX_LootBeam.png", 4))
         else:

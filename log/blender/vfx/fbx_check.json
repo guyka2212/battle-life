@@ -1,0 +1,114 @@
+{
+ "SM_VFX_MuzzleFlash": {
+  "bytes": 23420,
+  "objects": 1,
+  "tris": 6,
+  "unity_bounds_min": [
+   -0.15,
+   -0.15,
+   -0.0
+  ],
+  "unity_bounds_max": [
+   0.15,
+   0.15,
+   0.3
+  ],
+  "ok": true
+ },
+ "SM_VFX_Casing_9mm": {
+  "bytes": 23980,
+  "objects": 1,
+  "tris": 124,
+  "unity_bounds_min": [
+   -0.005,
+   -0.005,
+   -0.0096
+  ],
+  "unity_bounds_max": [
+   0.005,
+   0.005,
+   0.0096
+  ],
+  "ok": true
+ },
+ "SM_VFX_Casing_556": {
+  "bytes": 24924,
+  "objects": 1,
+  "tris": 140,
+  "unity_bounds_min": [
+   -0.0048,
+   -0.0048,
+   -0.0224
+  ],
+  "unity_bounds_max": [
+   0.0048,
+   0.0048,
+   0.0224
+  ],
+  "ok": true
+ },
+ "SM_VFX_Casing_12Gauge": {
+  "bytes": 24092,
+  "objects": 1,
+  "tris": 110,
+  "unity_bounds_min": [
+   -0.0112,
+   -0.0112,
+   -0.035
+  ],
+  "unity_bounds_max": [
+   0.0112,
+   0.0112,
+   0.035
+  ],
+  "ok": true
+ },
+ "SM_VFX_Casing_Sniper": {
+  "bytes": 24940,
+  "objects": 1,
+  "tris": 140,
+  "unity_bounds_min": [
+   -0.0075,
+   -0.0075,
+   -0.0347
+  ],
+  "unity_bounds_max": [
+   0.0075,
+   0.0075,
+   0.0347
+  ],
+  "ok": true
+ },
+ "SM_VFX_TeleportRing": {
+  "bytes": 95148,
+  "objects": 1,
+  "tris": 2720,
+  "unity_bounds_min": [
+   -0.9626,
+   -0.0,
+   -0.9626
+  ],
+  "unity_bounds_max": [
+   0.9626,
+   0.012,
+   0.9626
+  ],
+  "ok": true
+ },
+ "SM_VFX_LootBeam": {
+  "bytes": 20732,
+  "objects": 1,
+  "tris": 4,
+  "unity_bounds_min": [
+   -0.3,
+   -0.0,
+   -0.3
+  ],
+  "unity_bounds_max": [
+   0.3,
+   3.0,
+   0.3
+  ],
+  "ok": true
+ }
+}

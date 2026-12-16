@@ -417,6 +417,7 @@ elif EFFECT == "Explosion":
         core = nb.m('ADD', nb.m('MULTIPLY', f, 1.3), nb.m('MULTIPLY', nb.m('SUBTRACT', n, 0.5), 0.8))
         fire = nb.m('MAXIMUM', nb.m('SUBTRACT', core, nb.m('MULTIPLY', nb.m('SUBTRACT', 1.0, heat), 1.2)), 0.0)
         fire = nb.m('MULTIPLY', fire, nb.m('MULTIPLY', heat, 0.6))
+        fire = nb.m('MULTIPLY', fire, nb.m('MULTIPLY', f, 3.0, clamp=True))     # no fire outside the blob
         col = nb.ramp(nb.m('MULTIPLY', fire, 2.2, clamp=True),
                       [(0.0, (0.35, 0.03, 0.0)), (0.25, (1.0, 0.22, 0.02)), (0.55, (1.0, 0.55, 0.12)), (0.85, (1.0, 0.85, 0.45)), (1.0, (1.0, 0.97, 0.85))])
         return dict(density=dsock, color=(0.13, 0.12, 0.11), aniso=0.1,

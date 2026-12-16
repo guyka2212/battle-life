@@ -31,9 +31,9 @@ metal = np.where(bb, 1.0, metal); smooth = np.where(bb, 0.72 - 0.25 * t_soot - 0
 # red hull (U>0.5, V>0.5): ribbed plastic
 hull = (u >= 0.5) & (V >= 0.5)
 rib = 0.5 + 0.5 * np.cos(u * math.tau * 24)
-ch = np.array((0.55, 0.05, 0.04))[None, None] * (0.85 + 0.12 * rib[..., None] + 0.06 * fine[..., None])
+ch = np.array((0.46, 0.04, 0.035))[None, None] * (0.85 + 0.12 * rib[..., None] + 0.06 * fine[..., None])
 ch = lerp(ch, np.array((0.35, 0.03, 0.03))[None, None], (sstep(0.9, 1.0, V) * 0.6)[..., None])   # crimp shading
-base = np.where(hull[..., None], ch, base); smooth = np.where(hull, 0.45, smooth)
+base = np.where(hull[..., None], ch, base); smooth = np.where(hull, 0.35, smooth)
 # head stamp + primer disc, centred (0.625, 0.25), radius 0.12
 hs = (u >= 0.5) & (u < 0.75) & (V < 0.5)
 dr = np.sqrt((u - 0.625) ** 2 + (V - 0.25) ** 2) / 0.12
@@ -128,7 +128,7 @@ for name, c in CAL.items():
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     for e in bm.edges:
-        e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(40)
+        e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(60)
     o = mesh_obj("SM_VFX_Casing_" + name, bm, [casing_mat], coll, smooth=True)
     objs[name] = o
 
