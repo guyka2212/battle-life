@@ -90,7 +90,8 @@
       "id": "art_chars",
       "name": "Characters, zombies, weapons and skins",
       "weight": 8,
-      "done": false
+      "done": true,
+      "evidence": "gp 9625a01 + follow-up: first-person arms view model (SK_FP_Arms, idle/walk/fire/reload, mag on Prop_Mag, ADS on Socket_ADS), third-person bodies hold the equipped weapon with left-hand IK, walk v2 clip speeds (soldier 1.35, Walker 0.85, Runner 2.4, Tank 0.7 measured), team colours via TeamMask, WeaponSkins.json skins, Art/Icons shop icons, crate LODs. Evidence: log/fp_arms/*.png, log/2026-12-16_0831/game/clip_083223.mp4 (FP), log/2026-12-16_0804/game/clip_082631.mp4 + log/2026-12-16_0831/game/clip_083430.mp4 (TP zombies), EditMode 91/91. Pending: md's zombie variety; md must re-export SK_Player_Soldier walk v2 + Pistol/Smg clips and sockets (HEAD copies were empty, restored 2d0a126)."
     },
     {
       "id": "animations",
