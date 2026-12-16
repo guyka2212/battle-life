@@ -22,6 +22,10 @@ namespace BattleLife.Lobby
         public GameObject[] zombies = Array.Empty<GameObject>();
         public Material[] zombieMaterials = Array.Empty<Material>();
         public GameObject[] props = Array.Empty<GameObject>();
+        /// md's environment kit (Battle Life/Build Environment): hazard floor plates for the striped rows
+        /// and street lights that line the treadmill.
+        public GameObject floorTileAlt;
+        public GameObject[] lamps = Array.Empty<GameObject>();
         public List<Skin> skins = new();
 
         public AnimationClip soldierIdle, soldierWalk, soldierFire, zombieWalk, zombieDeath;

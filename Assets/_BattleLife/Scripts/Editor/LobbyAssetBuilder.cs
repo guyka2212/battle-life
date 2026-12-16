@@ -92,6 +92,7 @@ namespace BattleLife.EditorTools
                 "Environment/Props/SM_Prop_Barrier_2m", "Environment/Props/SM_Prop_Crate_Cover", "Environment/Nature/SM_Rock_Large_01",
                 "Environment/SM_Wall_SciFi_4m", "Environment/SM_Kit_Pillar_Corner", "Environment/Nature/SM_Grass_Clump_01",
             }.Select(p => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/{p}.fbx")).Where(g => g).ToArray();
+            EnvironmentBuilder.AssignLobby(a);   // md's env kit (floor plates, barriers, crates, debris, street lights) when built
             a.zombies = zombiePaths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             a.zombieMaterials = zombiePaths.Select(p => ZombieMaterial(Path.GetFileNameWithoutExtension(p).Replace("SK_Zombie_", ""))).ToArray();
             a.skins = SkinMaterials();

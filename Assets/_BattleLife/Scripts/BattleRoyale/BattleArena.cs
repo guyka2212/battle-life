@@ -51,6 +51,7 @@ namespace BattleLife.BattleRoyale
                 if (GrayboxBuilder.InsideBuilding(c, 8f)) continue;
                 GrayboxBuilder.HollowBuilding(level, c, new Vector3(7, 4, 7), rng.Next(0, 4));
             }
+            EnvironmentDresser.BattleStructures(level, size, towns, seed);   // watch towers + outposts (no-op without the kit)
             GrayboxBuilder.Cover(level, rng, h, 140, 0f);
             GrayboxBuilder.Grass(level, rng, h, 40);
 
@@ -62,6 +63,10 @@ namespace BattleLife.BattleRoyale
                 var p = new Vector3(rng.Next(-(int)h + 10, (int)h - 10), 0, rng.Next(-(int)h + 10, (int)h - 10));
                 if (!GrayboxBuilder.InsideBuilding(p, 1f)) LootCrate.Create(loot, p, rng);
             }
+            var deckRng = new System.Random(seed + 101);
+            foreach (var deck in EnvironmentDresser.TowerDecks(level)) LootCrate.Create(loot, deck, deckRng);
+            EnvironmentDresser.DressBattle(level, size, towns, seed);
+            EnvironmentLighting.Apply(level, bigMap: true);
 
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;

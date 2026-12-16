@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Lobby.LobbyAssets
   soldier: {fileID: 919132149155446097, guid: 4c9f91742e0a61740a0b6121b6b45983, type: 3}
   rifle: {fileID: 919132149155446097, guid: 1e25e4915998c5a469d8bb0094a0621e, type: 3}
-  floorTile: {fileID: 919132149155446097, guid: 23f3497e30a5b424898b94d321cf6cae, type: 3}
+  floorTile: {fileID: 3899736086198639022, guid: a62ad9ec621406a4f8e74738834f41f0, type: 3}
   zombies:
   - {fileID: 919132149155446097, guid: 796137d3e9c1ce6409d4ceaf1cc290b4, type: 3}
   - {fileID: 919132149155446097, guid: 5807fd65a207796448b6126efeb04b5b, type: 3}
@@ -24,12 +24,18 @@ MonoBehaviour:
   - {fileID: 2100000, guid: f3ca6d1ecb332b24d86cb79104739250, type: 2}
   - {fileID: 2100000, guid: cc331abe5a7881943bdf1040e25202f5, type: 2}
   props:
-  - {fileID: 919132149155446097, guid: f7dee459ca52e7f4f8a43469d9dcdf07, type: 3}
-  - {fileID: 919132149155446097, guid: 1479b9d497e0e4a4e852314e7a7a56bd, type: 3}
-  - {fileID: 919132149155446097, guid: 4d0aefad776a7a548b0440fe64bfc103, type: 3}
-  - {fileID: 919132149155446097, guid: 2f4879b84edc17444b9fdf07e79265fc, type: 3}
-  - {fileID: 919132149155446097, guid: 88d6e73c07cc26d4487f554b501945f3, type: 3}
-  - {fileID: 919132149155446097, guid: 7ca52b6e29370df498a6f0ce52ed396c, type: 3}
+  - {fileID: 3460549769630338361, guid: e501aa6678b6c864399f9d233e15513b, type: 3}
+  - {fileID: 2372070317538492396, guid: 9a5b3996987c57d45827c2405d2559d5, type: 3}
+  - {fileID: 6017649463068177014, guid: 3ca47dcb77ceef54c8788a3d4f846dd5, type: 3}
+  - {fileID: 5986023904535210880, guid: cfff08b343b701e4990e2c838a180473, type: 3}
+  - {fileID: 1848264903738735660, guid: f91c089abe341f74692780c07f41b4c5, type: 3}
+  - {fileID: 7169178670014080523, guid: 63a3e25aaeadd974089be11d4ffcd158, type: 3}
+  - {fileID: 1650246597801449055, guid: 7ac63a5006581ab44ab096e084f6ef5e, type: 3}
+  - {fileID: 5259625540194249941, guid: 9ab47c98c33ac5c48b6d09bf8050d05d, type: 3}
+  floorTileAlt: {fileID: 3976399126746794704, guid: 35631fde596ffa242a3eb7a3696042b8, type: 3}
+  lamps:
+  - {fileID: 3026385861975917170, guid: 2eb522a6551720a43aaf0363e771c746, type: 3}
+  - {fileID: 7877445538143395332, guid: 2e0f7f94767f8ce42884480882a111a4, type: 3}
   skins:
   - itemId: skin_char_recruit
     material: {fileID: 2100000, guid: cd6620034e17fbb469b1275cf65df54a, type: 2}

@@ -26,6 +26,7 @@ namespace BattleLife.Core
             GrayboxBuilder.HollowBuilding(level, new Vector3(20, 0, 18), new Vector3(12, 10, 14), 1);
             GrayboxBuilder.HollowBuilding(level, new Vector3(18, 0, -20), new Vector3(16, 6, 10), 2);
             GrayboxBuilder.HollowBuilding(level, new Vector3(-22, 0, -18), new Vector3(10, 6, 10), 3);
+            EnvironmentDresser.ZombiesStructures(level);   // md's enterable outposts (no-op without the kit)
             // Two-level platform with a ramp
             GrayboxBuilder.Box(level, "Platform", new Vector3(0, 4, 22), new Vector3(10, 0.6f, 8), GrayboxBuilder.BuildingColor);
             GrayboxBuilder.Box(level, "PlatformLegA", new Vector3(-4.5f, 2, 22), new Vector3(1, 4, 1), GrayboxBuilder.WallColor);
@@ -35,6 +36,8 @@ namespace BattleLife.Core
             var rng = new System.Random(7);
             GrayboxBuilder.Cover(level, rng, h, 26, 8f);
             GrayboxBuilder.Grass(level, rng, h, 12);
+            EnvironmentDresser.DressZombies(level, size, 7);
+            EnvironmentLighting.Apply(level, bigMap: false);
 
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;

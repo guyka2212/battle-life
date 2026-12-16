@@ -40,8 +40,10 @@ namespace BattleLife.Core
         }
 
         /// Hollow box with a doorway on one side (0 N, 1 S, 2 E, 3 W).
+        /// With md's environment kit built, the same building is made of his modular walls instead.
         public static void HollowBuilding(Transform parent, Vector3 center, Vector3 sz, int doorSide)
         {
+            if (EnvironmentKit.Load()) { EnvironmentDresser.ModularBuilding(parent, center, sz, doorSide); return; }
             float t = 0.5f, door = 2.4f, doorH = 3f;
             Buildings.Add(new Bounds(center + Vector3.up * sz.y / 2f, sz));
             Box(parent, "Roof", center + Vector3.up * (sz.y + t / 2f), new Vector3(sz.x, t, sz.z), BuildingColor);
@@ -73,6 +75,12 @@ namespace BattleLife.Core
                 var pos = new Vector3((float)(rng.NextDouble() * 2 - 1) * (half - 8), 0, (float)(rng.NextDouble() * 2 - 1) * (half - 8));
                 if (pos.magnitude < keepClearRadius || InsideBuilding(pos, 1.5f)) continue;
                 bool longWall = i % 3 == 0;
+                if (EnvironmentKit.Load())
+                {
+                    // Same draws from rng as the graybox, so the layout is identical with or without art.
+                    EnvironmentDresser.Cover(parent, pos, (float)rng.NextDouble() * 180f, longWall, i);
+                    continue;
+                }
                 var sz = longWall ? new Vector3(4f, 1.3f, 0.5f) : new Vector3(1.4f, 1.4f, 1.4f);
                 var c = Box(parent, longWall ? "CoverWall" : "Crate", pos + Vector3.up * sz.y / 2f, sz, CoverColor);
                 c.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
@@ -84,6 +92,7 @@ namespace BattleLife.Core
             for (int i = 0; i < count; i++)
             {
                 var pos = new Vector3((float)(rng.NextDouble() * 2 - 1) * (half - 6), 0.01f, (float)(rng.NextDouble() * 2 - 1) * (half - 6));
+                if (EnvironmentKit.Load()) { EnvironmentDresser.GrassPatch(parent, new Vector3(pos.x, 0, pos.z)); continue; }
                 var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 g.name = "GrassPatch";
                 Object.Destroy(g.GetComponent<Collider>());

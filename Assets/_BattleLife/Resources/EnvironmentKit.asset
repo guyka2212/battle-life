@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73d0e0a161b208341bf6993ea1eeaa8b, type: 3}
+  m_Name: EnvironmentKit
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Core.EnvironmentKit
+  pieces:
+  - id: Wall_2m
+    prefab: {fileID: 6972835333557644962, guid: 8f869b4bc428aed44b70bc46614e2d7c, type: 3}
+  - id: Wall_4m
+    prefab: {fileID: 5062009278522706524, guid: c9d17c9540fcdd54f81af6c81587d043, type: 3}
+  - id: Wall_CornerL_2m
+    prefab: {fileID: 3396883134321159829, guid: 22adc0a1aab4b5d4a887015c50de3254, type: 3}
+  - id: Wall_CornerPillar
+    prefab: {fileID: 6419797655987836380, guid: 53a0f54e4332e3443baa477d6b0f83ee, type: 3}
+  - id: WallDamaged_2m
+    prefab: {fileID: 864132893077081633, guid: cb5cd817096f2d742b08ac39f6e52837, type: 3}
+  - id: WallDamaged_4m
+    prefab: {fileID: 5127114820669751194, guid: df43e794570b997418a9b6751e27fb60, type: 3}
+  - id: WallDoor_2m
+    prefab: {fileID: 5287881364494740768, guid: de2c8227af64aa046a6f1318095d4974, type: 3}
+  - id: WallDoor_4m
+    prefab: {fileID: 2864980294319992300, guid: 51be9632741a9014eb3e4ebd76557ca1, type: 3}
+  - id: WallWindow_2m
+    prefab: {fileID: 3440757436200205138, guid: 8669bed111c2b74438d6279660571d44, type: 3}
+  - id: WallWindow_4m
+    prefab: {fileID: 823031249719392828, guid: 7060253dfb36a8e4cb8e936ae99b9cc6, type: 3}
+  - id: JerseyBarrier_2m
+    prefab: {fileID: 3460549769630338361, guid: e501aa6678b6c864399f9d233e15513b, type: 3}
+  - id: JerseyBarrier_Damaged_2m
+    prefab: {fileID: 2372070317538492396, guid: 9a5b3996987c57d45827c2405d2559d5, type: 3}
+  - id: RuinedWallLow_2m
+    prefab: {fileID: 1234982946229169757, guid: 470b50a55bd8d83499d2e54cb069c02c, type: 3}
+  - id: RuinedWallLow_4m
+    prefab: {fileID: 3144604597708667301, guid: 749b21b14f36b0f418dd8b6fc48a1261, type: 3}
+  - id: Sandbags_2m
+    prefab: {fileID: 5259625540194249941, guid: 9ab47c98c33ac5c48b6d09bf8050d05d, type: 3}
+  - id: Sandbags_Curve90
+    prefab: {fileID: 4519717122384969814, guid: d4863a2655250284a90f7eb625159829, type: 3}
+  - id: Outpost_TwoStory
+    prefab: {fileID: 170197632660849798, guid: 23d2633db06aca7418cc4951e36f3906, type: 3}
+  - id: Outpost_Wide
+    prefab: {fileID: 1195153568387877556, guid: 09227bc16b8230642b068a62e6cdb997, type: 3}
+  - id: WatchTower
+    prefab: {fileID: 4612814642220717646, guid: d59124ad8e79e5546a1eafc3bb1ad1f4, type: 3}
+  - id: FloorPlate_4x4
+    prefab: {fileID: 3899736086198639022, guid: a62ad9ec621406a4f8e74738834f41f0, type: 3}
+  - id: FloorPlate_4x4_Hazard
+    prefab: {fileID: 3976399126746794704, guid: 35631fde596ffa242a3eb7a3696042b8, type: 3}
+  - id: Ground_Concrete_4x4
+    prefab: {fileID: 5583645879331684665, guid: c03092fe186c64d4fb8b1e39b7ee9faf, type: 3}
+  - id: Ground_DirtGravel_4x4
+    prefab: {fileID: 5039012678440000584, guid: 71a7a85476df52f418e7a3e29f695f24, type: 3}
+  - id: Ground_GrassDirt_4x4
+    prefab: {fileID: 2403302925173146601, guid: dd56b6ad6f775b34b8e9328ea37fd2f3, type: 3}
+  - id: Bush_Dry
+    prefab: {fileID: 7047500781174552502, guid: 8d4be85ecd1c8f041aa4090f5d0b9add, type: 3}
+  - id: Bush_Green
+    prefab: {fileID: 8393348287098833152, guid: a289ccd18f540fa48ac95a271c06bd84, type: 3}
+  - id: Grass_Dry
+    prefab: {fileID: 4681119874027097522, guid: 748973e1b3531244c9f1fe38be1e4f2b, type: 3}
+  - id: Grass_Short
+    prefab: {fileID: 4067512789647834476, guid: 918b51e9ce562f241bb883201455b690, type: 3}
+  - id: Grass_Tall
+    prefab: {fileID: 3920051044635351643, guid: dd56756ac3971d048b89bc809531a11d, type: 3}
+  - id: Tree_Dead_Snag
+    prefab: {fileID: 6242472431276926066, guid: 778474e9b5be39e41a9c70e779b70c41, type: 3}
+  - id: Tree_Dead_Wide
+    prefab: {fileID: 1267052448969482642, guid: 784857bf3b695934aa23f9cfb8e13f0f, type: 3}
+  - id: Tree_Living
+    prefab: {fileID: 4480278300777818165, guid: 4795158ee288b4e448755bb0236e594d, type: 3}
+  - id: Rock_Large
+    prefab: {fileID: 1713890567921892796, guid: d2f73da095835b842be165f285953cf3, type: 3}
+  - id: Rock_Medium
+    prefab: {fileID: 235759415059906493, guid: 11848e6d96d016544a331d6b1cab3f6b, type: 3}
+  - id: Rock_Small
+    prefab: {fileID: 2133913748498112905, guid: 1f84086812c790f4583ab41656945780, type: 3}
+  - id: Barrel_Painted
+    prefab: {fileID: 4590765006613355571, guid: add5f0b205c575d40bd10e48d7110156, type: 3}
+  - id: Barrel_Rusted
+    prefab: {fileID: 1650246597801449055, guid: 7ac63a5006581ab44ab096e084f6ef5e, type: 3}
+  - id: CarWreck_Burned
+    prefab: {fileID: 5581045887208518753, guid: 5b7176341a9bcdf40baa4b5e29f0de2c, type: 3}
+  - id: Crate_SciFi
+    prefab: {fileID: 6017649463068177014, guid: 3ca47dcb77ceef54c8788a3d4f846dd5, type: 3}
+  - id: Crate_Wood
+    prefab: {fileID: 5986023904535210880, guid: cfff08b343b701e4990e2c838a180473, type: 3}
+  - id: DebrisPile_Large
+    prefab: {fileID: 7169178670014080523, guid: 63a3e25aaeadd974089be11d4ffcd158, type: 3}
+  - id: DebrisPile_Small
+    prefab: {fileID: 1848264903738735660, guid: f91c089abe341f74692780c07f41b4c5, type: 3}
+  - id: StreetLight
+    prefab: {fileID: 3026385861975917170, guid: 2eb522a6551720a43aaf0363e771c746, type: 3}
+  - id: StreetLight_Broken
+    prefab: {fileID: 7877445538143395332, guid: 2e0f7f94767f8ce42884480882a111a4, type: 3}
+  wallSkin: {fileID: 2100000, guid: 4a4a3285f31784b4c8b58bcd40f83275, type: 2}
+  roofSkin: {fileID: 2100000, guid: 4a0329761f1deda419dab643c4e9798e, type: 2}
+  groundSkin: {fileID: 2100000, guid: 4c0be2b61b0a472458595bec64c0a710, type: 2}

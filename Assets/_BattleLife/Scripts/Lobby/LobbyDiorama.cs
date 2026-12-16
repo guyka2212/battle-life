@@ -19,7 +19,7 @@ namespace BattleLife.Lobby
         // Framing (tunable live). The camera walks backwards ahead of the squad, offset so the
         // leader sits right of the menu column (screen right is world -X: the camera looks down -Z).
         public static Vector3 CamPos = new(1.7f, 1.5f, 4.4f), CamLook = new(1.1f, 1.05f, 0f);
-        public static float LensShiftX = 0f, ExposureEV = 7.6f, KeyLux = 6000f, RimLumen = 20000f;
+        public static float LensShiftX = 0f, ExposureEV = 7.6f, KeyLux = 6000f, RimLumen = 20000f, LampScale = 0.35f;
         /// Live overrides for the code-driven poses (muscle name -> value), for tuning from the editor.
         /// Testing/preview only: forces the squad's skins instead of the real party.
         public static List<string> SquadOverride;
@@ -147,10 +147,23 @@ namespace BattleLife.Lobby
         {
             if (_a.floorTile)
             {
-                for (float z = TrackStart; z < TrackEnd; z += Tile)
+                int row = 0;
+                for (float z = TrackStart; z < TrackEnd; z += Tile, row++)
                     for (float x = -14f; x <= 14f; x += Tile)
-                        AddScrolling(_a.floorTile, new Vector3(x, 0, z), Quaternion.identity);
+                    {
+                        // Every fourth row is a hazard-striped plate row (md's env kit), outer columns only.
+                        bool hazard = _a.floorTileAlt && row % 4 == 2 && Mathf.Abs(x) > 5f;
+                        AddScrolling(hazard ? _a.floorTileAlt : _a.floorTile, new Vector3(x, 0, z), Quaternion.identity);
+                    }
             }
+            // Street lights line both sides of the track, arms over it.
+            if (_a.lamps.Length > 0)
+                for (float z = TrackStart + 3f, i = 0; z < TrackEnd; z += 14f, i++)
+                    foreach (var side in new[] { -1f, 1f })
+                    {
+                        var lamp = _a.lamps[(i + (side > 0 ? 1 : 0)) % 3 == 2 && _a.lamps.Length > 1 ? 1 : 0];
+                        AddScrolling(lamp, new Vector3(side * 9.5f, 0, z + (side > 0 ? 7f : 0f)), Quaternion.Euler(0, side > 0 ? -90f : 90f, 0));
+                    }
             else
             {
                 var plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -173,6 +186,8 @@ namespace BattleLife.Lobby
         {
             var t = Instantiate(prefab, pos, rot, _world).transform;
             foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c);
+            // Lamp spots are tuned for the arenas' dusk; the lobby's night exposure needs far less.
+            foreach (var l in t.GetComponentsInChildren<Light>()) l.intensity *= LampScale;
             _scrolling.Add(t);
         }
 
