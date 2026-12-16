@@ -70,7 +70,7 @@ namespace BattleLife.DebugTools
             public float sunElevation = TrailerDirector.GoldenHour;
         }
 
-        public const float GoldenHour = 10f, Dusk = 2.5f;
+        public const float GoldenHour = 10f, Dusk = 2.5f, Afternoon = 20f;
 
         public readonly List<Shot> Shots = new();
         public bool Done { get; private set; }
@@ -151,6 +151,8 @@ namespace BattleLife.DebugTools
             }
             foreach (var m in FindObjectsByType<ZombiesMode>(FindObjectsInactive.Exclude)) { m.StopAllCoroutines(); m.enabled = false; }
             foreach (var m in FindObjectsByType<BattleMode>(FindObjectsInactive.Exclude)) { m.StopAllCoroutines(); m.enabled = false; }
+            foreach (var lr in FindObjectsByType<LineRenderer>(FindObjectsInactive.Exclude))
+                if (lr.name == "ZoneRing") lr.enabled = false;   // the storm rings read as lines across the sky
             ClearFighters();
 
             // Cuts change the sun: let auto exposure settle within a few frames.
@@ -282,25 +284,39 @@ namespace BattleLife.DebugTools
         void AddTowerOrbit(Transform tower, float dur)
         {
             var c = tower.position;
-            var deck = c + Vector3.up * 6f;
-            float a0 = tower.eulerAngles.y + 120f;
-            var eye = deck + Vector3.up * 1.65f;
-            // End on the deck looking out over the town, coming in above the railing.
-            var outDir = Quaternion.Euler(0, a0 + 230f, 0) * Vector3.forward;
+            var eye = c + Vector3.up * (6f + 1.65f);
+            const float sweep = 160f;
+            // The orbit ends on the sun side (tower front-lit), then rises onto the deck and looks out with the light.
+            float aEnd = Mathf.Atan2(-_sun.x, -_sun.z) * Mathf.Rad2Deg;
+            float bestR = 15f, bestHits = float.MaxValue, a0 = aEnd - sweep;
+            foreach (var r in new[] { 15f, 12f, 18f, 10f, 21f })
+                foreach (var dirSign in new[] { 1f, -1f })
+                {
+                    float start = aEnd - sweep * dirSign, hits = 0;
+                    for (int k = 0; k <= 24; k++)
+                    {
+                        float f = k / 24f;
+                        var p = TrailerMath.Orbit(c, Mathf.Lerp(r, r * 0.65f, f), Mathf.Lerp(start, aEnd, f), Mathf.Lerp(3f, 9f, f));
+                        if (Physics.CheckSphere(p, 1.2f, ~0, QueryTriggerInteraction.Ignore)) hits++;
+                    }
+                    if (hits < bestHits) { bestHits = hits; bestR = r; a0 = start; }
+                }
+            float r0 = bestR;
             Shots.Add(new Shot
             {
                 name = "orbit the watch tower, end on its platform", duration = dur, fov = 50f,
                 pose = u =>
                 {
-                    float orbit = TrailerMath.Ease(Mathf.Clamp01(u / 0.8f));
-                    var p = TrailerMath.Orbit(c, Mathf.Lerp(16f, 9f, orbit), a0 + 230f * orbit, Mathf.Lerp(3f, 9f, orbit));
+                    float orbit = TrailerMath.Ease(Mathf.Clamp01(u / 0.78f));
+                    var p = TrailerMath.Orbit(c, Mathf.Lerp(r0, r0 * 0.65f, orbit), Mathf.Lerp(a0, aEnd, orbit), Mathf.Lerp(3f, 9f, orbit));
                     var look = c + Vector3.up * Mathf.Lerp(4f, 6.5f, orbit);
-                    float land = TrailerMath.Window(u, 0.62f, 1f);
+                    float land = TrailerMath.Window(u, 0.6f, 1f);
                     p = Vector3.Lerp(p, eye, land);
-                    look = Vector3.Lerp(look, eye + outDir * 30f - Vector3.up * 3f, land);
+                    look = Vector3.Lerp(look, eye + _sun * 30f - Vector3.up * 2.5f, land);
                     return (p, look);
                 }
             });
+            _log.AppendLine($"tower orbit: radius {r0} blocked samples {bestHits}");
         }
 
         void AddGrassGlide(Vector3 near, float dur)
@@ -438,7 +454,7 @@ namespace BattleLife.DebugTools
             var offsets = new[] { new Vector2(0, 0), new Vector2(-1.6f, -1.8f), new Vector2(1.5f, -1.2f), new Vector2(-0.6f, -3.6f), new Vector2(2.4f, -4.4f), new Vector2(-2.6f, -5f), new Vector2(0.8f, -6.2f) };
             Shots.Add(new Shot
             {
-                name = "zombies shambling toward camera between buildings", duration = dur, fov = 45f,
+                name = "zombies shambling toward camera between buildings", duration = dur, fov = 45f, sunElevation = Afternoon,
                 begin = () =>
                 {
                     var side = Vector3.Cross(Vector3.up, dir);
@@ -472,7 +488,7 @@ namespace BattleLife.DebugTools
             var offsets = new[] { new Vector2(0, 0), new Vector2(-1.8f, -1.6f), new Vector2(1.8f, -1.6f), new Vector2(-3.4f, -3.2f), new Vector2(3.4f, -3.2f) };
             Shots.Add(new Shot
             {
-                name = "squad in different skins walking toward camera", duration = dur, fov = 42f,
+                name = "squad in different skins walking toward camera", duration = dur, fov = 42f, sunElevation = Afternoon,
                 begin = () =>
                 {
                     var side = Vector3.Cross(Vector3.up, dir);
@@ -575,7 +591,9 @@ namespace BattleLife.DebugTools
         (Vector3 from, Vector3 dir) FindLane(Vector3 near, float len, float halfWidth)
         {
             (Vector3, Vector3) best = (near, Vector3.forward); float bestScore = float.MinValue;
-            for (int i = 0; i < 160; i++)
+            // Bushes and grass have no colliders: keep them out of the lane by position.
+            var foliage = FindAll("SM_Fol_").Where(f => !f.name.Contains("Rock")).Select(f => f.position).ToList();
+            for (int i = 0; i < 220; i++)
             {
                 var start = near + new Vector3((float)_rng.NextDouble() * 70f - 35f, 0f, (float)_rng.NextDouble() * 70f - 35f);
                 // Actors walk against the light so the camera, looking back at them, has the sun behind it.
@@ -593,17 +611,24 @@ namespace BattleLife.DebugTools
                     if (Physics.Raycast(start + dir * len * 0.5f + Vector3.up * 2f, s, out var w, 16f, ~0, QueryTriggerInteraction.Ignore) && w.collider.bounds.size.y > 3f) framed += 1f;
                 // Actors in the sun at golden hour, not in a wall's shadow.
                 int lit = 0;
-                for (int k = 0; k <= 4; k++) if (Lit(start + dir * (len * 0.6f * k / 4f) + Vector3.up * 1.4f)) lit++;
-                float score = lit * 12f + framed * 10f - (start - near).magnitude * 0.05f;
+                for (int k = 0; k <= 5; k++) if (Lit(start + dir * (len * k / 5f) + Vector3.up * 1.4f, Afternoon)) lit++;
+                int bushes = 0;
+                foreach (var f in foliage)
+                {
+                    var rel = f - start;
+                    float along = Vector3.Dot(rel, dir), across = Mathf.Abs(Vector3.Dot(rel, Vector3.Cross(Vector3.up, dir)));
+                    if (along > -1f && along < len + 5f && across < halfWidth + 1.2f) bushes++;
+                }
+                float score = lit * 12f + framed * 10f - Mathf.Min(bushes, 10) * 5f - (start - near).magnitude * 0.05f;
                 if (score > bestScore) { bestScore = score; best = (start, dir); }
             }
             return best;
         }
 
-        /// True when sunlight at golden hour reaches `p` (shadow ray towards the sun).
-        bool Lit(Vector3 p)
+        /// True when sunlight at the given sun elevation reaches `p` (shadow ray towards the sun).
+        bool Lit(Vector3 p, float elevation)
         {
-            var toSun = Quaternion.AngleAxis(GoldenHour, Vector3.Cross(Vector3.up, _sun)) * -_sun;
+            var toSun = Quaternion.AngleAxis(elevation, Vector3.Cross(Vector3.up, _sun)) * -_sun;
             return !Physics.Raycast(p, toSun, 400f, ~0, QueryTriggerInteraction.Ignore);
         }
 

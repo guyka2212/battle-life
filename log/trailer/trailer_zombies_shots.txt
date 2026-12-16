@@ -1,0 +1,11 @@
+status=complete
+window shot: inside reach 49.8 m at h 1.3
+scene=Zombies_Graybox shots=8 length=42.0s
+  0.00s  5.0s  aerial establishing
+  5.00s  5.0s  dolly to the two-story outpost
+ 10.00s  5.0s  low glide through grass and rocks
+ 15.00s  5.0s  street light at dusk
+ 20.00s  5.0s  pass along a cover line
+ 25.00s  5.0s  through a window into the wide outpost
+ 30.00s  6.0s  zombies shambling toward camera between buildings
+ 36.00s  6.0s  squad in different skins walking toward camera

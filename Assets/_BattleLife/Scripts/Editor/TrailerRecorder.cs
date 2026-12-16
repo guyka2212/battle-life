@@ -70,6 +70,7 @@ namespace BattleLife.EditorTools
             _recorder.StartRecording();
             Busy = true;
             LastClip = file + ".mp4";
+            File.Delete(file + "_shots.txt");
 
             double playAt = Time.time + LeadIn;
             void Tick()
@@ -80,9 +81,11 @@ namespace BattleLife.EditorTools
                 EditorApplication.update -= Tick;
                 if (_recorder != null && _recorder.IsRecording()) _recorder.StopRecording();
                 QualitySettings.SetQualityLevel(prevQuality, true);
-                if (director) File.WriteAllText(file + "_shots.txt", director.Log);
+                bool complete = director && director.Done;
+                string log = director ? director.Log : "";
+                File.WriteAllText(file + "_shots.txt", (complete ? "status=complete\n" : "status=INTERRUPTED (Play Mode ended early)\n") + log);
                 Busy = false;
-                Debug.Log("[Trailer] Finished " + LastClip);
+                Debug.Log((complete ? "[Trailer] Finished " : "[Trailer] Interrupted ") + LastClip);
             }
             EditorApplication.update += Tick;
             Debug.Log($"[Trailer] Recording {director.Shots.Count} shots ({director.Length:F0}s) -> {LastClip}");

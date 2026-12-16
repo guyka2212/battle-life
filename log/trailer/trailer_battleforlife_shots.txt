@@ -1,0 +1,12 @@
+status=complete
+tower orbit: radius 12 blocked samples 0
+window shot: inside reach 49.8 m at h 1.3
+scene=BattleForLife_Graybox shots=8 length=42.0s
+  0.00s  5.0s  aerial establishing
+  5.00s  6.0s  orbit the watch tower, end on its platform
+ 11.00s  5.0s  dolly to a two-story outpost
+ 16.00s  5.0s  low glide through grass and rocks
+ 21.00s  5.0s  pass along a cover line
+ 26.00s  5.0s  street light at dusk
+ 31.00s  5.0s  through a window into a wide outpost
+ 36.00s  6.0s  squad in different skins walking toward camera

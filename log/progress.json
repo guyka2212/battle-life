@@ -81,7 +81,8 @@
       "id": "art_env",
       "name": "Environment art (walls, buildings, grass)",
       "weight": 8,
-      "done": false
+      "done": true,
+      "evidence": "Battle Life/Build Environment turns md's art_env FBXs into 44 HDRP prefabs (LOD groups, box colliders from EnvColliders.json, alpha-clipped double-sided foliage, emissive street lights with a spot light) + EnvironmentKit. Both arenas dressed in seeded code (EnvironmentDresser) on the unchanged gameplay layout: Zombies_Graybox has modular buildings, enterable Outpost_TwoStory + Outpost_Wide, ground/floor plates, cover, props, grass, rocks, trees, 10 street lights; BattleForLife_Graybox has 7 watch towers (loot crate on each deck), 10 outposts, sandbag/jersey-barrier cover lines, cars, foliage, street lights per town. Dusk lighting (PBR sky, clouds, volumetric fog, AO, ACES). Play Mode verified: walked the outpost stairs to the upper floor (y 3.54) and the watch tower to its platform (y 6.04) via queued keyboard input; all zombie spawns path to the player (NavMeshLink on the outpost landing, 9 zombies reached the upper floor); shots pass through windows and are stopped by walls; no new console errors; lobby diorama uses floor plates, hazard rows, barriers, crates, debris, street lights and still scrolls. 63 EditMode tests pass (14 environment). Screenshots in log/environment/, trailer clips in log/trailer/. 2026-12-16"
     },
     {
       "id": "art_chars",
