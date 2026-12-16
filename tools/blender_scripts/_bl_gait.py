@@ -39,7 +39,7 @@ def body_matrix(rig, x=0.0, y=0.0, z=0.0, roll=0.0, yaw=0.0, pitch=0.0):
     """pelvis transform: rotations about the Hips joint, then offsets (degrees, metres). pitch + = lean forward."""
     hp = rig.data.bones["Hips"].head_local
     R = (Matrix.Rotation(math.radians(roll), 4, 'Y') @ Matrix.Rotation(math.radians(yaw), 4, 'Z')
-         @ Matrix.Rotation(math.radians(-pitch), 4, 'X'))
+         @ Matrix.Rotation(math.radians(pitch), 4, 'X'))
     return Matrix.Translation((x, y, z)) @ Matrix.Translation(hp) @ R @ Matrix.Translation(-hp)
 
 
