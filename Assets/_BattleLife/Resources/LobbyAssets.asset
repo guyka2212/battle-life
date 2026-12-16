@@ -74,3 +74,13 @@ MonoBehaviour:
   - {fileID: -4371200880837045087, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
   - {fileID: -4371200880837045087, guid: 828183a384f8bff45a57db033431a3b6, type: 3}
   - {fileID: -4371200880837045087, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}
+  soldierSets:
+  - set: Rifle
+    idle: {fileID: -1945146162664842672, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    walk: {fileID: 9181424389512401907, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    fire: {fileID: 4655243411919257395, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+  soldierWalkSpeed: 1.3597357
+  zombieWalkSpeeds:
+  - 0.838367
+  - 2.359533
+  - 0.69135916

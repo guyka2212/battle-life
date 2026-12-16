@@ -25,7 +25,11 @@ namespace BattleLife.Network
         /// Owner's pose for the others' copy: crouch / slide / aim flags and look pitch (CharacterAnimMath.PackState).
         public readonly NetworkVariable<ushort> AnimState = new(CharacterAnimMath.PackState(0, 0f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        /// The owner's gun in hand, so the others see the right model and hold.
+        public readonly NetworkVariable<FixedString32Bytes> WeaponId = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         CharacterAnimator _avatar;
+        WeaponHolder _holder;
         LocalPlayerAnimation _localAnim;
 
         public static NetPlayer Local { get; private set; }
@@ -49,6 +53,7 @@ namespace BattleLife.Network
                 Skin.Value = NetBootstrap.LocalSkin;
                 GrayboxBuilder.SetupLocalPlayer(gameObject, Team.Value, Combatant.displayName);
                 _localAnim = GetComponent<LocalPlayerAnimation>();
+                _holder = GetComponent<WeaponHolder>();
                 WeaponFire.Shot += OnLocalShot;
                 foreach (var hud in FindObjectsByType<GameHud>()) hud.Bind(gameObject);
                 ZombiesMode.Instance?.BindLocalPlayer(gameObject);
@@ -58,6 +63,12 @@ namespace BattleLife.Network
                 _avatar = GrayboxBuilder.SetupRemotePlayer(gameObject, Team.Value == (Local ? Local.Team.Value : 0)
                     ? new Color(0.3f, 0.8f, 0.5f) : BotSoldier.TeamColor(Team.Value), SkinOrDefault(Skin.Value));
                 Skin.OnValueChanged += (_, now) => { if (_avatar) _avatar.SetSkin(SkinOrDefault(now)); };
+                if (_avatar)
+                {
+                    _avatar.SetTeam(Team.Value);
+                    if (!WeaponId.Value.IsEmpty) _avatar.SetWeapon(WeaponId.Value.ToString());
+                }
+                WeaponId.OnValueChanged += (_, now) => { if (_avatar && !now.IsEmpty) _avatar.SetWeapon(now.ToString()); };
             }
             if (IsServer) BattleMode.Instance?.Register(Combatant);
         }
@@ -70,6 +81,8 @@ namespace BattleLife.Network
             if (IsOwner)
             {
                 if (_localAnim && AnimState.Value != _localAnim.PackedState) AnimState.Value = _localAnim.PackedState;
+                var wid = _holder ? _holder.Active?.Stats.id : null;
+                if (wid != null && WeaponId.Value.ToString() != wid) WeaponId.Value = wid;
             }
             else if (_avatar)
             {

@@ -16,6 +16,13 @@ namespace BattleLife.Weapons
         public float ReloadProgress => IsReloading ? 1f - (_reloadEnd - Time.time) / Active.ReloadSeconds : 1f;
         public int Kills { get; set; }
 
+        /// A shot left the active gun (view model fire clip, third-person fire layer).
+        public event System.Action Fired;
+        /// A reload began on the active gun.
+        public event System.Action ReloadStarted;
+        /// The gun in hand changed (switch, pick-up, buy).
+        public event System.Action WeaponChanged;
+
         PlayerCameraRig _rig;
         ViewModel _view;
         float _nextShot, _reloadEnd;
@@ -30,11 +37,12 @@ namespace BattleLife.Weapons
         public void Give(WeaponStats stats)
         {
             var existing = Slots.FindIndex(w => w.Stats.id == stats.id);
-            if (existing >= 0) { Slots[existing].Ammo = Slots[existing].MagazineSize; ActiveIndex = existing; return; }
+            if (existing >= 0) { Slots[existing].Ammo = Slots[existing].MagazineSize; ActiveIndex = existing; WeaponChanged?.Invoke(); return; }
             var inst = new WeaponInstance(stats);
             if (Slots.Count < MaxSlots) { Slots.Add(inst); ActiveIndex = Slots.Count - 1; }
             else Slots[ActiveIndex] = inst; // replace the weapon in hand
             _reloadEnd = 0;
+            WeaponChanged?.Invoke();
         }
 
         void Update()
@@ -68,12 +76,14 @@ namespace BattleLife.Weapons
             ActiveIndex = index;
             _reloadEnd = 0f;
             _nextShot = Time.time + 0.25f; // draw time
+            WeaponChanged?.Invoke();
         }
 
         public void StartReload()
         {
             if (IsReloading || Active.Ammo >= Active.MagazineSize) return;
             _reloadEnd = Time.time + Active.ReloadSeconds;
+            ReloadStarted?.Invoke();
         }
 
         void Shoot()
@@ -86,6 +96,7 @@ namespace BattleLife.Weapons
             var cam = _rig.Cam.transform;
             var tracerStart = _view ? _view.MuzzlePosition : cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
             if (_view) _view.Kick();
+            Fired?.Invoke();
             int k = WeaponFire.Fire(w, _rig.AimRay, gameObject, aiming ? 0.4f : 1f, tracerStart);
             Kills += k;
             _rig.AddRecoil(w.Stats.recoil * (aiming ? 0.6f : 1f));

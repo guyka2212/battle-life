@@ -48,7 +48,15 @@ namespace BattleLife.Tests
         [Test] public void EveryCharacterSkin_HasAShopPortrait()
         {
             foreach (var s in SeedItems().Where(s => s.kind == "character_skin"))
-                Assert.IsNotNull(Resources.Load<Texture2D>("ShopIcons/" + s.id), s.id);
+                Assert.IsNotNull(BattleLife.UI.ShopIconSet.For(s.id), s.id);
+        }
+
+        /// md's icons (Art/Icons, icons.json) cover every catalogue item: weapons, skins, effects, banners.
+        [Test] public void EverySeedItem_HasAnIcon()
+        {
+            Assume.That(BattleLife.UI.ShopIconSet.Load() != null, "Build Lobby Assets not run");
+            foreach (var s in SeedItems())
+                Assert.IsNotNull(BattleLife.UI.ShopIconSet.For(s.id), s.id);
         }
 
         static T Call<T>(string fn, string key = null, object value = null) =>

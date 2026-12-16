@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdd1b7ea42fc7d945ae5dc8d0ccca492, type: 3}
+  m_Name: ShopIconSet
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.UI.ShopIconSet
+  icons:
+  - itemId: wpn_pistol_m9
+    texture: {fileID: 2800000, guid: 75801333ad0ef1e47af4166f863765a2, type: 3}
+  - itemId: wpn_smg_wasp
+    texture: {fileID: 2800000, guid: a799d2246380cfe408bb5f9e973174f3, type: 3}
+  - itemId: wpn_ar_vanguard
+    texture: {fileID: 2800000, guid: 510163b966e82394689571f6b5560306, type: 3}
+  - itemId: wpn_shotgun_breach
+    texture: {fileID: 2800000, guid: 4c842b30a16bcf04c901622a0e259af4, type: 3}
+  - itemId: wpn_sniper_longbow
+    texture: {fileID: 2800000, guid: eee7d7d98611bcd4fbf06d64589f23a8, type: 3}
+  - itemId: wpn_lmg_bulwark
+    texture: {fileID: 2800000, guid: b70519d955a894541a0f33e71d26e9d2, type: 3}
+  - itemId: wpn_energy_arc
+    texture: {fileID: 2800000, guid: 5ce10f2290006cf439b6dd67f1f100e5, type: 3}
+  - itemId: wskin_ar_carbon
+    texture: {fileID: 2800000, guid: 52eb169057000634f8798bfeca124bbc, type: 3}
+  - itemId: wskin_ar_tiger
+    texture: {fileID: 2800000, guid: 4a6eae39656425f469715221955dfba4, type: 3}
+  - itemId: wskin_smg_neon
+    texture: {fileID: 2800000, guid: f6f8543f3360cc94ea09d3c70b33fa63, type: 3}
+  - itemId: wskin_sniper_arctic
+    texture: {fileID: 2800000, guid: 73a2ade58598fed41aeb879dd5febfb0, type: 3}
+  - itemId: fp_s1_ar_riftline
+    texture: {fileID: 2800000, guid: 4356a7631e159b546b89616e2d8e0107, type: 3}
+  - itemId: fp_s1_tp_azure
+    texture: {fileID: 2800000, guid: cc2c43e7eaf1b6646b817c7ce654c486, type: 3}
+  - itemId: fp_s1_banner_survivor
+    texture: {fileID: 2800000, guid: 248f6ed0bc10c694d9c9043907e0456d, type: 3}
+  - itemId: fp_s1_smg_ember
+    texture: {fileID: 2800000, guid: dbc45cafb250cd342bfc49dc7e85a9a7, type: 3}
+  - itemId: skin_char_recruit
+    texture: {fileID: 2800000, guid: 5aac96579819d3444ae8805c750fab48, type: 3}
+  - itemId: skin_char_arctic
+    texture: {fileID: 2800000, guid: 60a90143cd5a02f49ad87b2162d3578b, type: 3}
+  - itemId: skin_char_desertops
+    texture: {fileID: 2800000, guid: 235aa0697029223479420c27fd0ce18e, type: 3}
+  - itemId: skin_char_crimsonvanguard
+    texture: {fileID: 2800000, guid: 73a412e03c54fef44ad85a916e231f81, type: 3}
+  - itemId: skin_char_neoncyan
+    texture: {fileID: 2800000, guid: 36bcb9b4d4ea40c4a9f9ea9c2b3fb88d, type: 3}
+  - itemId: skin_char_apexwarden
+    texture: {fileID: 2800000, guid: 45d4c177f5e32a84e9b37f467988a89c, type: 3}
+  - itemId: wpn_pistol_m9__gunmetal
+    texture: {fileID: 2800000, guid: b850ed02e92830e4992feaf4c85bd314, type: 3}
+  - itemId: wpn_pistol_m9__spartan
+    texture: {fileID: 2800000, guid: c14134a8e7f820f4f8078070e931cc5f, type: 3}
+  - itemId: wpn_pistol_m9__neoncyan
+    texture: {fileID: 2800000, guid: 4803580d60c0ba74aa0af5cc7ba30b15, type: 3}
+  - itemId: wpn_smg_wasp__gunmetal
+    texture: {fileID: 2800000, guid: 55ee3dc52d2302d4d83df83ba7ad36c1, type: 3}
+  - itemId: wpn_smg_wasp__spartan
+    texture: {fileID: 2800000, guid: e74f1fcb4aca9b946be7963f4e372f2e, type: 3}
+  - itemId: wpn_smg_wasp__neoncyan
+    texture: {fileID: 2800000, guid: d1e117d851fd02a46b744553b6998016, type: 3}
+  - itemId: wpn_ar_vanguard__gunmetal
+    texture: {fileID: 2800000, guid: e840173af9703d2488b13587753f8832, type: 3}
+  - itemId: wpn_ar_vanguard__spartan
+    texture: {fileID: 2800000, guid: b0b9ea3a1b6faca4f9fc00c2b4d0d0a8, type: 3}
+  - itemId: wpn_ar_vanguard__neoncyan
+    texture: {fileID: 2800000, guid: eaa72569d6f2fce4c8dbba875db73836, type: 3}
+  - itemId: wpn_shotgun_breach__gunmetal
+    texture: {fileID: 2800000, guid: 47ee7ede00261eb4398d46f08e25d56c, type: 3}
+  - itemId: wpn_shotgun_breach__spartan
+    texture: {fileID: 2800000, guid: f2b500fd5440d6a488c7c5c95fd07f00, type: 3}
+  - itemId: wpn_shotgun_breach__neoncyan
+    texture: {fileID: 2800000, guid: ab9c7dc7ab888e4479c90fb33298f976, type: 3}
+  - itemId: wpn_sniper_longbow__gunmetal
+    texture: {fileID: 2800000, guid: b08828ddade9bbf49a38921f005ac2a5, type: 3}
+  - itemId: wpn_sniper_longbow__spartan
+    texture: {fileID: 2800000, guid: ecf6145905a2ad64bacd8ac7797b76cf, type: 3}
+  - itemId: wpn_sniper_longbow__neoncyan
+    texture: {fileID: 2800000, guid: 3f2df3b7912a2f947a43b3a756e798cc, type: 3}
+  - itemId: wpn_lmg_bulwark__gunmetal
+    texture: {fileID: 2800000, guid: 9618bd0235485af4b93eaf86ae051880, type: 3}
+  - itemId: wpn_lmg_bulwark__spartan
+    texture: {fileID: 2800000, guid: 383b7242ad86efa468e1f1f0b5b7095c, type: 3}
+  - itemId: wpn_lmg_bulwark__neoncyan
+    texture: {fileID: 2800000, guid: b406486a2905d9f409a3db0f56d8aac5, type: 3}
+  - itemId: wpn_energy_arc__gunmetal
+    texture: {fileID: 2800000, guid: f665e67454409e5408077de1bb338a12, type: 3}
+  - itemId: wpn_energy_arc__spartan
+    texture: {fileID: 2800000, guid: 6af0da7b01b55d8488182e0923c4d03f, type: 3}
+  - itemId: wpn_energy_arc__neoncyan
+    texture: {fileID: 2800000, guid: 890116aa571686f4c97dea2eadfeeb19, type: 3}

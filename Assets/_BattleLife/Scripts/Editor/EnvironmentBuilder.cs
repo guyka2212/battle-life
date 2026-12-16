@@ -27,8 +27,9 @@ namespace BattleLife.EditorTools
         static readonly string[] ModelDirs = { "Walls", "Cover", "Buildings", "Ground", "Foliage", "Rocks", "Props" };
         static readonly string[] Prefixes = { "SM_Env_", "SM_Fol_", "SM_Prop_" };
         static readonly string[] OldKit = { "SM_Prop_Barrier_2m", "SM_Prop_Crate_Cover" };   // pre-kit models, not part of md's env set
-        // md's LOD1/LOD2 for these are missing faces (wood crate shows only its frame): LOD0 only until re-export.
-        static readonly string[] BrokenLods = { "SM_Prop_Crate_Wood" };
+        // Models whose LOD1/LOD2 are broken get LOD0 only until md re-exports them. (SM_Prop_Crate_Wood was here until
+        // md's hand-built LODs in 4b3bb40.)
+        static readonly string[] BrokenLods = { };
 
         // Emission in nits, tuned for the arenas' dusk exposure (EV ~10-12).
         public const float LampNits = 9000f, StripNits = 1400f;

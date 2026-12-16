@@ -27,6 +27,79 @@ namespace BattleLife.Characters
             return signedSpeed < 0f ? -rate : rate;
         }
 
+        /// md's walk v2 natural ground speeds (m/s, model at scale 1): the speed at which the planted foot stays
+        /// still at playback rate 1. Used when the builder could not measure the clip.
+        public const float SoldierWalkV2Speed = 1.35f;
+        public static readonly float[] ZombieNaturalSpeeds = { 0.85f, 2.4f, 0.7f };   // Walker, Runner, Tank
+
+        public static float ZombieNaturalSpeed(int zombieType) =>
+            zombieType >= 0 && zombieType < ZombieNaturalSpeeds.Length ? ZombieNaturalSpeeds[zombieType] : ZombieNaturalSpeeds[0];
+
+        /// A measured clip speed when it is believable, else the fallback.
+        public static float ClipSpeedOr(float measured, float fallback) => measured is > 0.2f and < 8f ? measured : fallback;
+
+        /// Forward lean (spine muscle, 0..maxLean) once the walk clip is capped at maxRate and the body moves
+        /// faster than its feet: hides the skate as a push into a run.
+        public static float OverspeedLean(float speed, float clipSpeed, float maxRate, float maxLean = 0.18f)
+        {
+            if (clipSpeed <= 0f || maxRate <= 0f) return 0f;
+            float over = speed / (clipSpeed * maxRate) - 1f;
+            return Mathf.Clamp(over * 0.45f, 0f, maxLean);
+        }
+
+        /// Analytic two-bone IK (upper arm a, forearm b, hand c): bends the elbow and swings the shoulder so the hand
+        /// reaches `target` (blended by weight); the hand keeps its world rotation. Returns the remaining distance.
+        public static float SolveTwoBone(Transform a, Transform b, Transform c, Vector3 target, float weight, Vector3 hint)
+        {
+            if (!a || !b || !c || weight <= 0f) return c ? (c.position - target).magnitude : 0f;
+            var handRot = c.rotation;
+            Vector3 ap = a.position, bp = b.position, cp = c.position;
+            var t = Vector3.Lerp(cp, target, Mathf.Clamp01(weight));
+            float lab = (bp - ap).magnitude, lcb = (cp - bp).magnitude;
+            float lat = Mathf.Clamp((t - ap).magnitude, 1e-4f, lab + lcb - 1e-4f);
+
+            float acab0 = Vector3.Angle(cp - ap, bp - ap) * Mathf.Deg2Rad;
+            float babc0 = Vector3.Angle(ap - bp, cp - bp) * Mathf.Deg2Rad;
+            float acab1 = Mathf.Acos(Mathf.Clamp((lcb * lcb - lab * lab - lat * lat) / (-2f * lab * lat), -1f, 1f));
+            float babc1 = Mathf.Acos(Mathf.Clamp((lat * lat - lab * lab - lcb * lcb) / (-2f * lab * lcb), -1f, 1f));
+
+            var axis = Vector3.Cross(cp - ap, bp - ap);
+            if (axis.sqrMagnitude < 1e-8f) axis = Vector3.Cross(cp - ap, hint);
+            if (axis.sqrMagnitude < 1e-8f) axis = Vector3.up;
+            axis.Normalize();
+            // Elbow first (moves the hand only), then the shoulder bend, then swing the chain onto the target.
+            b.rotation = Quaternion.AngleAxis((babc1 - babc0) * Mathf.Rad2Deg, axis) * b.rotation;
+            a.rotation = Quaternion.AngleAxis((acab1 - acab0) * Mathf.Rad2Deg, axis) * a.rotation;
+            a.rotation = Quaternion.FromToRotation(c.position - ap, t - ap) * a.rotation;
+            c.rotation = handRot;
+            return (c.position - target).magnitude;
+        }
+
+        /// When `target` is out of the arm's reach, swings the clavicle (up to maxDegrees) so the shoulder comes
+        /// forward far enough for <see cref="SolveTwoBone"/> to reach it. md's rifle clips rely on a chest twist
+        /// the humanoid import drops, which leaves the left hand ~6 cm short of the handguard.
+        public static void ReachWithClavicle(Transform clavicle, Transform upper, Transform lower, Transform hand, Vector3 target, float maxDegrees = 30f)
+        {
+            if (!clavicle || !upper || !lower || !hand) return;
+            float reach = ((lower.position - upper.position).magnitude + (hand.position - lower.position).magnitude) * 0.985f;
+            var cp = clavicle.position;
+            var from = upper.position - cp;
+            float len = from.magnitude;
+            if (len < 1e-4f || (target - upper.position).magnitude <= reach) return;
+            // Upper arm on the clavicle sphere, as close to the target as the clavicle allows, then back off to reach.
+            var toT = target - cp;
+            var to = Vector3.RotateTowards(from, toT, maxDegrees * Mathf.Deg2Rad, 0f);
+            float lo = 0f, hi = 1f;
+            for (int i = 0; i < 12; i++)   // smallest swing that brings the target into reach
+            {
+                float mid = (lo + hi) * 0.5f;
+                var p = cp + Vector3.Slerp(from, to, mid).normalized * len;
+                if ((target - p).magnitude <= reach) hi = mid; else lo = mid;
+            }
+            var dir = Vector3.Slerp(from, to, hi);
+            clavicle.rotation = Quaternion.FromToRotation(from, dir) * clavicle.rotation;
+        }
+
         /// Ground speed signed by whether the character moves along (+) or against (-) the way it faces.
         /// Pure sideways movement counts as forward.
         public static float SignedSpeed(Vector3 velocity, Vector3 forward)

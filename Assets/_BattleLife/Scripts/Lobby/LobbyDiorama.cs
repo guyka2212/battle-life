@@ -14,7 +14,8 @@ namespace BattleLife.Lobby
     /// from <see cref="LobbyAssets"/> when present, otherwise code-driven humanoid poses.</summary>
     public class LobbyDiorama : MonoBehaviour
     {
-        public const float WalkSpeed = 1.3f;
+        /// Treadmill speed: the squad's walk clip at rate 1, so the planted feet move with the ground.
+        float WalkSpeed => _a != null ? CharacterAnimMath.ClipSpeedOr(_a.soldierWalkSpeed, CharacterAnimMath.SoldierWalkV2Speed) : CharacterAnimMath.SoldierWalkV2Speed;
         public const int MaxSquad = 4;
         // Framing (tunable live). The camera walks backwards ahead of the squad, offset so the
         // leader sits right of the menu column (screen right is world -X: the camera looks down -Z).
@@ -273,7 +274,9 @@ namespace BattleLife.Lobby
             go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
             var look = -go.transform.position; look.y = 0;
             go.transform.rotation = Quaternion.LookRotation(look);
-            float speed = go.name.Contains("Runner") ? 1.7f : go.name.Contains("Tank") ? 0.8f : 0.9f;   // shambling pace, matched to md's clips
+            // Each type's own walk at rate 1 and its natural ground speed (Walker 0.85, Runner 2.4, Tank 0.7 m/s), so the feet stick.
+            int zt = go.name.Contains("Runner") ? 1 : go.name.Contains("Tank") ? 2 : 0;
+            float speed = CharacterAnimMath.ClipSpeedOr(_a.ZombieWalkSpeed(type), CharacterAnimMath.ZombieNaturalSpeed(zt));
             _zombies.Add(new Zombie
             {
                 actor = new Actor(go, _a.ZombieWalk(type), _a.ZombieDeath(type), false) { phase = (float)_rng.NextDouble() * 6f },

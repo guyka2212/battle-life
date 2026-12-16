@@ -57,6 +57,8 @@ namespace BattleLife.EditorTools
             }
             GameObject W(string n) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Weapons/SM_Wpn_{n}.fbx");
             v.pistol = W("Pistol"); v.smg = W("SMG"); v.shotgun = W("Shotgun"); v.rifle = W("AssaultRifle");
+            v.sniper = W("Sniper"); v.lmg = W("LMG"); v.energy = W("EnergyRifle");
+            ArtIntegrationBuilder.BuildArms(v);
             v.pistolClear = ClearLine(v.pistol); v.smgClear = ClearLine(v.smg);
             v.shotgunClear = ClearLine(v.shotgun); v.rifleClear = ClearLine(v.rifle);
             EditorUtility.SetDirty(v);
@@ -105,6 +107,7 @@ namespace BattleLife.EditorTools
                 foreach (var fbx in Directory.GetFiles(AnimDir, "*.fbx"))
                 {
                     var p = fbx.Replace('\\', '/');
+                    if (p.Contains("SK_FP_Arms")) continue;   // generic first-person rig: ArtIntegrationBuilder.BuildArms
                     bool soldier = p.Contains("Soldier");
                     // SK_Zombie_<Type>_Anims.fbx belongs to the zombie whose model is SK_Zombie_<Type>
                     int zi = System.Array.FindIndex(a.zombies, z => z && Path.GetFileName(p).StartsWith(z.name + "_"));
@@ -127,6 +130,17 @@ namespace BattleLife.EditorTools
                         }
                     }
                 }
+            // Weapon holds and natural walk speeds (feet planted at rate 1), measured from the clips themselves.
+            var soldierClips = Directory.Exists(AnimDir)
+                ? Directory.GetFiles(AnimDir, "*Soldier*.fbx").SelectMany(f => AssetDatabase.LoadAllAssetsAtPath(f.Replace('\\', '/')).OfType<AnimationClip>())
+                    .Where(c => !c.name.StartsWith("__preview"))
+                : Enumerable.Empty<AnimationClip>();
+            a.soldierSets = ArtIntegrationBuilder.SoldierSets(soldierClips);
+            a.soldierWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
+            a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();
+            Debug.Log($"[Lobby] walk speeds: soldier {a.soldierWalkSpeed:F2} m/s, zombies {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {a.zombieWalkSpeeds[i]:F2}"))}; soldier sets {string.Join(",", a.soldierSets.Select(x => x.set))}");
+            ArtIntegrationBuilder.BuildWeaponSkins();
+            ArtIntegrationBuilder.BuildShopIcons();
             EditorUtility.SetDirty(a);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Lobby] assets: {a.skins.Count} skins, {a.zombies.Length} zombies, {a.props.Length} props, clips walk={(bool)a.soldierWalk} fire={(bool)a.soldierFire} zombieWalk={(bool)a.zombieWalk}");
@@ -204,7 +218,7 @@ namespace BattleLife.EditorTools
         }
 
         /// HDRP Lit material from md's texture set. Emission is in nits, scaled for the lobby's night exposure.
-        static Material Lit(string name, string baseColor, string mask, string normal, string emission, float emissionIntensity)
+        internal static Material Lit(string name, string baseColor, string mask, string normal, string emission, float emissionIntensity)
         {
             Directory.CreateDirectory(MatDir);
             var path = $"{MatDir}/{name}.mat";

@@ -32,6 +32,26 @@ namespace BattleLife.Lobby
         /// Each zombie type's own clips (same order as zombies[]): md's shamble differs per type.
         public AnimationClip[] zombieWalks = new AnimationClip[0], zombieDeaths = new AnimationClip[0];
 
+        /// md's soldier clips per weapon hold (A_Soldier_<set>Idle/Walk/Fire, set = Rifle, Smg, Pistol).
+        [Serializable]
+        public class ClipSet
+        {
+            public string set;
+            public AnimationClip idle, walk, fire;
+        }
+        public ClipSet[] soldierSets = Array.Empty<ClipSet>();
+
+        /// Ground speed (m/s, model at scale 1) at which each walk clip's planted foot keeps still on the ground,
+        /// measured from the clips by the builder; 0 = not measured (code defaults apply).
+        public float soldierWalkSpeed;
+        public float[] zombieWalkSpeeds = Array.Empty<float>();
+
+        public ClipSet SoldierSet(string set) =>
+            Array.Find(soldierSets, s => s.set == set && s.walk) ?? Array.Find(soldierSets, s => s.set == "Rifle" && s.walk)
+            ?? new ClipSet { set = "Rifle", idle = soldierIdle, walk = soldierWalk, fire = soldierFire };
+
+        public float ZombieWalkSpeed(int i) => i >= 0 && i < zombieWalkSpeeds.Length ? zombieWalkSpeeds[i] : 0f;
+
         public AnimationClip ZombieWalk(int i) => i >= 0 && i < zombieWalks.Length && zombieWalks[i] ? zombieWalks[i] : zombieWalk;
         public AnimationClip ZombieDeath(int i) => i >= 0 && i < zombieDeaths.Length && zombieDeaths[i] ? zombieDeaths[i] : zombieDeath;
 

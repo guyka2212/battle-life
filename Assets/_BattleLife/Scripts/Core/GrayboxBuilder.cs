@@ -148,6 +148,9 @@ namespace BattleLife.Core
             p.AddComponent<PlayerMotor>();
             var rig = p.AddComponent<PlayerCameraRig>();
             rig.hideInFirstPerson = hidden;
+            if (model) rig.hiddenSource = model.FirstPersonHidden;
+            Characters.TeamColors.LocalTeam = team;
+            if (model) model.SetTeam(team);
             if (model) p.AddComponent<LocalPlayerAnimation>();
             var hp = p.GetOrAdd<Health>();
             hp.regenPerSecond = 8f;

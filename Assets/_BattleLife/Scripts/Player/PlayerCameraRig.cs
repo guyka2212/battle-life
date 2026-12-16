@@ -13,6 +13,8 @@ namespace BattleLife.Player
         public Vector3 thirdPersonOffset = new(0.6f, 0.25f, -3.2f);
         public float secondPersonDistance = 2.8f;
         public Renderer[] hideInFirstPerson;
+        /// When set, asked every frame instead of hideInFirstPerson (the body's gun changes with the weapon).
+        public System.Func<Renderer[]> hiddenSource;
 
         public Camera Cam { get; private set; }
         public ViewMode Mode { get; private set; } = ViewMode.FirstPerson;
@@ -98,7 +100,7 @@ namespace BattleLife.Player
                     break;
                 }
             }
-            foreach (var r in hideInFirstPerson)
+            foreach (var r in hiddenSource != null ? hiddenSource() : hideInFirstPerson ?? System.Array.Empty<Renderer>())
                 if (r) r.shadowCastingMode = EffectiveMode == ViewMode.FirstPerson
                     ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
                     : UnityEngine.Rendering.ShadowCastingMode.On;

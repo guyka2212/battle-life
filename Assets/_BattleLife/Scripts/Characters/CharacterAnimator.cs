@@ -22,9 +22,16 @@ namespace BattleLife.Characters
     [DisallowMultipleComponent]
     public class CharacterAnimator : MonoBehaviour
     {
-        /// Ground speed (m/s) at which md's in-place walk clips look right at rate 1. Tunable live.
-        public static float SoldierClipSpeed = 3f, ZombieClipSpeed = 1.6f;
-        public static float SoldierMinRate = 0.7f, SoldierMaxRate = 2.4f, ZombieMinRate = 0.6f, ZombieMaxRate = 2.4f;
+        /// Ground speed (m/s, model at scale 1) at which md's in-place walk clips keep the planted foot still at rate 1.
+        /// Defaults for md's walk v2; the builder's measurement of the actual clip wins when present. Tunable live.
+        public static float SoldierClipSpeed = CharacterAnimMath.SoldierWalkV2Speed;
+        /// Per zombie type (Walker, Runner, Tank).
+        public static float[] ZombieClipSpeed = (float[])CharacterAnimMath.ZombieNaturalSpeeds.Clone();
+        /// Rate caps. Zombies are never capped at their AI speeds (no skating); the soldier walk caps at
+        /// SoldierMaxRate and leans forward past it (sprint) until md delivers a run clip.
+        public static float SoldierMinRate = 0.7f, SoldierMaxRate = 2.8f, ZombieMinRate = 0.5f, ZombieMaxRate = 3.2f;
+        /// Left hand pulled onto the gun's Socket_Grip_L (md: rifle hold is ~6 cm off the handguard).
+        public static float GripIKWeight = 1f;
         /// md's soldier is about 2 m tall; scaled to the 1.8 m character controller.
         public const float SoldierScale = 0.9f;
         /// Pose offsets for Sneak (crouch) and Slide, over the clips.
@@ -34,7 +41,15 @@ namespace BattleLife.Characters
         public CharacterKind Kind { get; private set; }
         public Animator Animator => _anim;
         public Transform Model { get; private set; }
-        public Transform Rifle { get; private set; }
+        /// The gun in the right hand (md's SM_Wpn_* for the equipped weapon).
+        public Transform Weapon { get; private set; }
+        public Transform Rifle => Weapon;
+        public string WeaponId { get; private set; }
+        /// Clip set in use: Rifle, Smg or Pistol (soldier).
+        public string ClipSet { get; private set; }
+        public float ClipSpeed => _clipSpeed;
+        public int Team => _team;
+        public Color? TeamTintColor => _tint;
         public SphereCollider HeadHitbox { get; private set; }
         public CapsuleCollider BodyHitbox { get; private set; }
         public Renderer[] Renderers { get; private set; } = Array.Empty<Renderer>();
@@ -58,6 +73,11 @@ namespace BattleLife.Characters
         public float Pitch;
 
         Animator _anim;
+        Transform _gripL, _lClav, _lUpper, _lLower, _lHand;
+        float _clipSpeed = 1f;
+        int _team = -1;
+        Color? _tint;
+        Renderer[] _fpHidden;
         PlayableGraph _graph;
         AnimationLayerMixerPlayable _layers;
         AnimationMixerPlayable _loco;
@@ -67,7 +87,7 @@ namespace BattleLife.Characters
         HumanPose _hp;
         Health _health;
         Vector3 _lastPos, _vel;
-        float _walkTime, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
+        float _lean, _walkTime, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
         bool _dead, _hasLastPos, _lod0Only;
 
         // ------------------------------------------------------------------ build
@@ -82,15 +102,7 @@ namespace BattleLife.Characters
             var ca = root.GetOrAdd<CharacterAnimator>();
             ca.Kind = CharacterKind.Soldier;
             ca.Spawn(a.soldier, SoldierScale);
-            if (a.rifle)
-            {
-                var rifle = Instantiate(a.rifle);
-                rifle.name = "Rifle";
-                foreach (var c in rifle.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
-                var socket = CharacterRig.RifleSocket(ca.Model);
-                rifle.transform.SetParent(socket ? socket : ca.Model, false);
-                ca.Rifle = rifle.transform;
-            }
+            ca._clipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierWalkSpeed, SoldierClipSpeed) * SoldierScale;
             ca._lod0Only = local;   // no LODGroup on your own body: only LOD0 renders
             ca.SetSkin(skinId);
             if (local) SetLayer(ca.Model, 2);
@@ -100,9 +112,16 @@ namespace BattleLife.Characters
                 ca.AddLods();
             }
             ca._anim.cullingMode = local ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
-            ca.BuildGraph(a.soldierWalk, a.soldierIdle, a.soldierFire, a.zombieDeath);   // humanoid: the zombie fall retargets
+            var rifleSet = a.SoldierSet("Rifle");
+            ca.ClipSet = rifleSet.set;
+            ca.BuildGraph(rifleSet.walk, rifleSet.idle, rifleSet.fire, a.zombieDeath);   // humanoid: the zombie fall retargets
             if (a.soldier.GetComponentInChildren<Animator>().avatar is { isHuman: true } av)
                 ca._poseHandler = new HumanPoseHandler(av, ca._anim.transform);
+            ca._lClav = ca._anim.GetBoneTransform(HumanBodyBones.LeftShoulder);
+            ca._lUpper = ca._anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            ca._lLower = ca._anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            ca._lHand = ca._anim.GetBoneTransform(HumanBodyBones.LeftHand);
+            ca.SetWeapon("wpn_ar_vanguard");
             return ca;
         }
 
@@ -116,6 +135,8 @@ namespace BattleLife.Characters
             var ca = root.GetOrAdd<CharacterAnimator>();
             ca.Kind = CharacterKind.Zombie;
             ca.Spawn(a.zombies[i], 1f);
+            ca._clipSpeed = CharacterAnimMath.ClipSpeedOr(a.ZombieWalkSpeed(i),
+                (int)type < ZombieClipSpeed.Length ? ZombieClipSpeed[(int)type] : CharacterAnimMath.ZombieNaturalSpeed((int)type));
             if (i < a.zombieMaterials.Length && a.zombieMaterials[i])
                 foreach (var r in ca.Renderers) r.sharedMaterial = a.zombieMaterials[i];
             ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f);
@@ -147,8 +168,100 @@ namespace BattleLife.Characters
         {
             if (Kind != CharacterKind.Soldier || !Model || skinId == Skin) return;
             Skin = skinId;
-            CharacterRig.ApplySoldierSkin(Model.gameObject, LobbyAssets.Load()?.SkinFor(skinId), _lod0Only);
+            ApplyLook();
+        }
+
+        /// The character's team: in team modes its armour plates and accent lights take the team colour
+        /// (your team blue, others red); in other modes the skin shows as it is.
+        public void SetTeam(int team)
+        {
+            _team = team;
+            RefreshTeamTint();
+        }
+
+        void RefreshTeamTint()
+        {
+            if (Kind != CharacterKind.Soldier || _team < 0) return;
+            var c = TeamColors.For(_team);
+            if (c == _tint) return;
+            _tint = c;
+            ApplyLook();
+        }
+
+        void ApplyLook()
+        {
+            var skin = LobbyAssets.Load()?.SkinFor(Skin);
+            var mat = TeamTint.Variant(skin?.material, WeaponViews.Load()?.soldierTeamMask, _tint);
+            CharacterRig.ApplySoldierSkin(Model.gameObject, skin, _lod0Only, mat);
             if (Model.GetComponent<LODGroup>() is { } lg) lg.RecalculateBounds();
+        }
+
+        /// Puts md's model of the weapon in the right hand (on its hold socket) and switches to the matching
+        /// clip set: pistol, SMG (also the shotgun) or rifle (also sniper, LMG and energy rifle).
+        /// weaponSkin: a WeaponSkins.json skin name, null for the weapon's base look.
+        public void SetWeapon(string weaponId, string weaponSkin = null, bool force = false)
+        {
+            if (Kind != CharacterKind.Soldier || !Model) return;
+            if (!force && weaponId == WeaponId && Weapon) return;
+            WeaponId = weaponId;
+            if (Weapon) CharacterRig.SafeDestroy(Weapon.gameObject);
+            Weapon = null; _gripL = null;
+            string set = WeaponViews.BodySetName(weaponId);
+            var views = WeaponViews.Load();
+            var prefab = views ? views.ModelFor(weaponId) : LobbyAssets.Load()?.rifle;
+            if (prefab)
+            {
+                var gun = Instantiate(prefab);
+                gun.name = "Weapon_" + weaponId;
+                foreach (var c in gun.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
+                var skins = WeaponSkinSet.Load();
+                if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(weaponId, null));
+                var socket = CharacterRig.WeaponSocket(Model, set);
+                gun.transform.SetParent(socket ? socket : Model, false);
+                gun.transform.localPosition = Vector3.zero;
+                gun.transform.localRotation = Quaternion.identity;
+                if (Model.gameObject.layer == 2) SetLayer(gun.transform, 2);
+                foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
+                    r.shadowCastingMode = Renderers.Length > 0 && Renderers[0] ? Renderers[0].shadowCastingMode : ShadowCastingMode.On;
+                Weapon = gun.transform;
+                _gripL = CharacterRig.FindDeep(Weapon, "Socket_Grip_L");
+            }
+            _fpHidden = null;
+            var a = LobbyAssets.Load();
+            if (a != null && _graph.IsValid() && set != ClipSet)
+            {
+                var cs = a.SoldierSet(set);
+                if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire); }
+            }
+        }
+
+        /// Replaces the locomotion / fire clips in the running graph (weapon hold change).
+        void SwapClips(AnimationClip walk, AnimationClip idle, AnimationClip fire)
+        {
+            if (walk && _walk.IsValid())
+            {
+                _graph.Disconnect(_loco, 0);
+                _walk.Destroy();
+                _walk = AnimationClipPlayable.Create(_graph, walk);
+                _walk.SetSpeed(0);
+                _walk.SetApplyFootIK(true);
+                _graph.Connect(_walk, 0, _loco, 0);
+                _walkClip = walk;
+            }
+            if (idle && _idle.IsValid())
+            {
+                _graph.Disconnect(_loco, 1);
+                _idle.Destroy();
+                _idle = AnimationClipPlayable.Create(_graph, idle);
+                _graph.Connect(_idle, 0, _loco, 1);
+            }
+            if (fire && _fire.IsValid())
+            {
+                _graph.Disconnect(_layers, 1);
+                _fire.Destroy();
+                _fire = AnimationClipPlayable.Create(_graph, fire);
+                _graph.Connect(_fire, 0, _layers, 1);
+            }
         }
 
         /// A capsule from the floor to the neck and a sphere on the head bone, named for WeaponFire's head shot check.
@@ -293,8 +406,10 @@ namespace BattleLife.Characters
             bool soldier = Kind == CharacterKind.Soldier;
             WalkWeight = _idle.IsValid() ? CharacterAnimMath.WalkBlend(speed) : 1f;
             WalkRate = soldier
-                ? CharacterAnimMath.WalkRate(signed, SoldierClipSpeed, SoldierMinRate, SoldierMaxRate)
-                : CharacterAnimMath.WalkRate(signed, ZombieClipSpeed, ZombieMinRate, ZombieMaxRate);
+                ? CharacterAnimMath.WalkRate(signed, _clipSpeed, SoldierMinRate, SoldierMaxRate)
+                : CharacterAnimMath.WalkRate(signed, _clipSpeed, ZombieMinRate, ZombieMaxRate);
+            _lean = soldier ? CharacterAnimMath.OverspeedLean(speed, _clipSpeed, SoldierMaxRate) * WalkWeight : 0f;
+            if (soldier && Time.frameCount % 30 == 0) RefreshTeamTint();
             if (!soldier && speed < CharacterAnimMath.IdleSpeed) WalkRate = 0.35f;   // no zombie idle: a slow sway
             _walkTime += WalkRate * dt;
             _walk.SetTime(Mathf.Repeat(_walkTime, _walkClip.length));
@@ -320,12 +435,19 @@ namespace BattleLife.Characters
         void LateUpdate()
         {
             if (!_graph.IsValid() || _dead || Kind != CharacterKind.Soldier || !Visible()) return;
-            if (_poseHandler != null && (_crouchW > 0.01f || _slideW > 0.01f))
+            if (_poseHandler != null && (_crouchW > 0.01f || _slideW > 0.01f || _lean > 0.005f))
             {
                 var o = CharacterRig.PoseOffset.Lerp(CrouchPose * _crouchW, SlidePose, _slideW);
+                o.lean += _lean;
                 CharacterRig.ApplyPoseOffset(_poseHandler, ref _hp, _anim.transform, o);
             }
             CharacterRig.TurnUpperBody(_anim, transform.right, Mathf.Clamp(Pitch, -70f, 70f) * 0.8f);
+            // Rifle-class holds: left hand onto the handguard grip (after everything else moved the arms and gun).
+            if (_gripL && ClipSet == "Rifle" && GripIKWeight > 0f)
+            {
+                CharacterAnimMath.ReachWithClavicle(_lClav, _lUpper, _lLower, _lHand, _gripL.position);
+                CharacterAnimMath.SolveTwoBone(_lUpper, _lLower, _lHand, _gripL.position, GripIKWeight, -transform.up);
+            }
         }
 
         bool Visible()
@@ -374,9 +496,10 @@ namespace BattleLife.Characters
         /// Renderers to hide (shadows only) in first person.
         public Renderer[] FirstPersonHidden()
         {
+            if (_fpHidden != null) return _fpHidden;
             var list = new System.Collections.Generic.List<Renderer>(Renderers);
-            if (Rifle) list.AddRange(Rifle.GetComponentsInChildren<Renderer>(true));
-            return list.ToArray();
+            if (Weapon) list.AddRange(Weapon.GetComponentsInChildren<Renderer>(true));
+            return _fpHidden = list.ToArray();
         }
 
         /// Shadows-only switch for everything this character draws (used for the local body in first person).

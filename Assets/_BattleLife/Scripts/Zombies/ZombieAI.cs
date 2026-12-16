@@ -73,14 +73,24 @@ namespace BattleLife.Zombies
 
             var z = root.AddComponent<ZombieAI>();
             z.type = type;
+            agent.speed = MoveSpeed(type);
             switch (type)
             {
-                case ZombieType.Walker: agent.speed = 2.6f; z.moneyReward = 60; break;
-                case ZombieType.Runner: agent.speed = 5.8f; z.moneyReward = 90; z.attackDamage = 9; break;
-                case ZombieType.Tank:   agent.speed = 1.9f; z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
+                case ZombieType.Walker: z.moneyReward = 60; break;
+                case ZombieType.Runner: z.moneyReward = 90; z.attackDamage = 9; break;
+                case ZombieType.Tank:   z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
             }
             return z;
         }
+
+        /// Move speed (m/s) per type: about 2.2-2.4x each type's natural walk speed (md: Walker 0.85, Runner 2.4,
+        /// Tank 0.7 m/s), inside CharacterAnimator.ZombieMaxRate, so the walk clip runs exactly in step and the feet never skate.
+        public static float MoveSpeed(ZombieType type) => type switch
+        {
+            ZombieType.Runner => 5.2f,
+            ZombieType.Tank => 1.6f,
+            _ => 2.0f,
+        };
 
         /// Shared death look (server and clients).
         public static void PlayDeath(GameObject root) => CharacterAnimator.PlayDeath(root);

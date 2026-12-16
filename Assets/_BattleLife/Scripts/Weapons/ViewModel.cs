@@ -1,33 +1,63 @@
+using BattleLife.Characters;
 using BattleLife.Core;
 using BattleLife.Player;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using UnityEngine.Rendering;
 
 namespace BattleLife.Weapons
 {
-    /// <summary>The gun you see in first person. Right mouse = aim down sights: the gun's sight
-    /// (its Socket_ADS) slides onto the centre of the screen, the view zooms in and a red dot lights up.
+    /// <summary>What you see in first person: md's arms (SK_FP_Arms, in the equipped character skin) holding the gun
+    /// in hand on Socket_Weapon, animated from the weapon state (idle / walk by speed, fire on every shot, reload
+    /// timed to the reload with the magazine riding the Prop_Mag bone). Right mouse = aim down sights: the whole
+    /// arms rig moves so the gun's sight (Socket_ADS) sits on the camera axis at eyeRelief, the view zooms in
+    /// and a red dot lights up. Without md's arms it falls back to the bare gun under the camera.
     /// In third person, aiming switches to the sight view while the button is held.</summary>
     [RequireComponent(typeof(PlayerCameraRig), typeof(WeaponHolder))]
     public class ViewModel : MonoBehaviour
     {
         public const float HipFov = 78f;
+        /// Bare-gun hip placement (no arms model).
         public Vector3 hipOffset = new(0.15f, -0.16f, 0.30f);
+        /// Arms rig nudge at the hip, camera space (md's rig already puts FP_Root at the eye).
+        public Vector3 armsHipOffset = new(0f, 0f, 0f);
         public float eyeRelief = 0.13f;     // sight window distance in front of the eye when aiming
         public float adsTime = 0.14f;       // seconds to raise the sight
         public float adsSensitivity = 0.6f; // mouse speed while aiming
+        /// Ground speed at which the arms' walk clip plays at rate 1 (md's A_FP_*_Walk: one 1 s cycle).
+        public float armsWalkClipSpeed = 4.5f;
 
         /// 0 = hip, 1 = fully aimed.
         public float Ads { get; private set; }
         public bool Aiming => Ads > 0.5f;
         public Vector3 MuzzlePosition => _muzzle ? _muzzle.position : _rig.Cam.transform.position + _rig.Cam.transform.forward * 0.4f;
+        /// For tests and the debug overlay.
+        public bool HasArms => _arms;
+        public Transform Gun => _gun;
+        public Transform Pivot => _pivot;
+        public Transform SightPoint => _sightT;
+        public bool MagOnHand => _magOnHand;
+        public float WalkWeight => _walkW;
+        public string ArmsClipSet => _set?.set;
 
         PlayerCameraRig _rig;
         WeaponHolder _holder;
         PlayerMotor _motor;
-        Transform _gun, _ads, _muzzle, _dot;
-        Vector3 _sight;   // gun space: centre of the holo window, the point that lines up with the eye
-        string _shownId;
-        float _kick, _bob;
+        Transform _pivot, _arms, _socketCam, _socketWpn, _propMag;
+        Transform _gun, _ads, _muzzle, _dot, _sightT, _mag;
+        Vector3 _sight;   // gun space: centre of the sight window, the point that lines up with the eye
+        Vector3 _magPos; Quaternion _magRot;
+        bool _magOnHand;
+        string _shownId, _shownSkin, _shownWpnSkin;
+        float _kick, _bob, _fireT = 99f, _walkW, _walkTime, _reloadW;
+        Color? _shownTint;
+
+        PlayableGraph _graph;
+        AnimationLayerMixerPlayable _layers;
+        AnimationMixerPlayable _loco;
+        AnimationClipPlayable _idle, _walk, _fire, _reload;
+        WeaponViews.ArmsSet _set;
 
         void Awake()
         {
@@ -35,6 +65,23 @@ namespace BattleLife.Weapons
             _holder = GetComponent<WeaponHolder>();
             _motor = GetComponent<PlayerMotor>();
         }
+
+        void OnEnable()
+        {
+            _holder.Fired += OnFired;
+            WeaponSkinLoadout.Changed += OnSkinsChanged;
+        }
+
+        void OnDisable()
+        {
+            _holder.Fired -= OnFired;
+            WeaponSkinLoadout.Changed -= OnSkinsChanged;
+        }
+
+        void OnDestroy() => DestroyGraph();
+
+        void OnFired() => _fireT = 0f;
+        void OnSkinsChanged() => _shownId = null;   // rebuild with the new look
 
         public void Kick() => _kick = 1f;
 
@@ -47,55 +94,133 @@ namespace BattleLife.Weapons
             _rig.SensitivityScale = Mathf.Lerp(1f, adsSensitivity, Ads);
             string id = _holder.Active?.Stats.id;
             _rig.Cam.fieldOfView = Mathf.Lerp(GameSettings.FieldOfView, WeaponViews.AdsFov(id), Mathf.SmoothStep(0, 1, Ads));
+            DriveAnimation(Time.deltaTime);
+        }
+
+        /// Sets this frame's clip weights and times; the graph evaluates before LateUpdate.
+        void DriveAnimation(float dt)
+        {
+            if (!_graph.IsValid() || _set == null) return;
+            float speed = _motor ? new Vector2(_motor.Velocity.x, _motor.Velocity.z).magnitude : 0f;
+            bool grounded = !_motor || _motor.IsGrounded;
+            var w = ViewModelMath.Weights(speed, grounded, Ads, _holder.IsReloading, _fireT,
+                _set.fire ? _set.fire.length : 0f, _walkW, _reloadW, dt);
+            _walkW = w.walk; _reloadW = w.reload;
+            _loco.SetInputWeight(0, 1f - _walkW);
+            _loco.SetInputWeight(1, _walkW);
+            _walkTime += dt * ViewModelMath.WalkRate(speed, armsWalkClipSpeed);
+            if (_set.walk) _walk.SetTime(Mathf.Repeat(_walkTime, _set.walk.length));
+
+            _fireT += dt;
+            if (_fire.IsValid())
+            {
+                _fire.SetTime(Mathf.Min(_fireT, _set.fire.length));
+                _layers.SetInputWeight(1, w.fire);
+            }
+            if (_reload.IsValid())
+            {
+                float p = _holder.IsReloading ? _holder.ReloadProgress : 1f;
+                _reload.SetTime(p * _set.reload.length);
+                _layers.SetInputWeight(2, _reloadW);
+            }
         }
 
         void LateUpdate()
         {
             string id = _holder.Active?.Stats.id;
-            if (id != _shownId) Rebuild(id);
+            string skin = Network.NetBootstrap.LocalSkin;
+            var tint = TeamColors.For(TeamColors.LocalTeam);
+            if (id != _shownId || skin != _shownSkin || tint != _shownTint) Rebuild(id, skin, tint);
             if (!_gun) return;
             bool firstPerson = _rig.EffectiveMode == ViewMode.FirstPerson;
-            _gun.gameObject.SetActive(firstPerson);
+            _pivot.gameObject.SetActive(firstPerson);
             if (!firstPerson) return;
 
             float dt = Time.deltaTime;
             _kick = Mathf.MoveTowards(_kick, 0f, dt * 9f);
             float speed = _motor ? new Vector2(_motor.Velocity.x, _motor.Velocity.z).magnitude : 0f;
             if (_motor && _motor.IsGrounded) _bob += dt * speed * 1.6f;
-            float bobAmt = Mathf.Lerp(1f, 0.08f, Ads) * Mathf.Clamp01(speed / 6f);
+            float bobAmt = Mathf.Lerp(_arms ? 0.5f : 1f, 0.08f, Ads) * Mathf.Clamp01(speed / 6f);   // the arms' walk clip already sways
             var bob = new Vector3(Mathf.Sin(_bob) * 0.012f, -Mathf.Abs(Mathf.Cos(_bob)) * 0.010f, 0f) * bobAmt;
-
-            // Aimed: put the sight point on the camera axis, eyeRelief in front of the eye.
-            var adsPos = new Vector3(0, 0, eyeRelief) - _sight;
             float k = Mathf.SmoothStep(0, 1, Ads);
-            var pos = Vector3.Lerp(hipOffset, adsPos, k) + bob + new Vector3(0, 0, -0.04f * _kick);
-            var rot = Quaternion.Slerp(Quaternion.Euler(1.5f, -3f, 0f), Quaternion.identity, k) * Quaternion.Euler(-4f * _kick, 0, 0);
-            _gun.localPosition = pos;
-            _gun.localRotation = rot;
+
+            UpdateMagazine();
+
+            Vector3 pos; Quaternion rot;
+            if (_arms)
+            {
+                // Hip: md's Socket_Camera on the eye. Aimed: the sight point on the camera axis, eyeRelief ahead.
+                // Both are solved from this frame's animated pose, so the sight stays centred whatever the clip does.
+                var pivotInv = _pivot.worldToLocalMatrix;
+                var cam = pivotInv * _socketCam.localToWorldMatrix;
+                var sight = pivotInv * _sightT.localToWorldMatrix;
+                ViewModelMath.Solve(cam, out var hipPos, out var hipRot);
+                hipPos += armsHipOffset + ViewModelMath.HipNudge(_set.set);
+                ViewModelMath.Solve(sight, out var adsPos, out var adsRot, new Vector3(0, 0, eyeRelief));
+                pos = Vector3.Lerp(hipPos, adsPos, k);
+                rot = Quaternion.Slerp(hipRot, adsRot, k);
+                float kickAmt = Mathf.Lerp(0.35f, 1f, k);   // the fire clip already recoils at the hip
+                pos += bob + new Vector3(0, 0, -0.04f * _kick * kickAmt);
+                rot = Quaternion.Euler(-4f * _kick * kickAmt, 0, 0) * rot;
+            }
+            else
+            {
+                var adsPos = new Vector3(0, 0, eyeRelief) - _sight;
+                pos = Vector3.Lerp(hipOffset, adsPos, k) + bob + new Vector3(0, 0, -0.04f * _kick);
+                rot = Quaternion.Slerp(Quaternion.Euler(1.5f, -3f, 0f), Quaternion.identity, k) * Quaternion.Euler(-4f * _kick, 0, 0);
+            }
+            _pivot.localPosition = pos;
+            _pivot.localRotation = rot;
             if (_dot) _dot.gameObject.SetActive(Ads > 0.85f);
         }
 
-        void Rebuild(string id)
+        /// Reload: the gun's *_Mag rides md's Prop_Mag bone between the detach and attach frames.
+        void UpdateMagazine()
         {
-            _shownId = id;
-            if (_gun) Destroy(_gun.gameObject);
-            _gun = null; _ads = _muzzle = _dot = null;
+            if (!_mag || !_propMag || _set == null) return;
+            bool onHand = _holder.IsReloading && ViewModelMath.MagOnHand(_holder.ReloadProgress, _set.detach, _set.attach, _set.frames);
+            if (onHand == _magOnHand) return;
+            _magOnHand = onHand;
+            if (onHand) _mag.SetParent(_propMag, true);
+            else
+            {
+                _mag.SetParent(_gun, false);
+                _mag.localPosition = _magPos;
+                _mag.localRotation = _magRot;
+            }
+        }
+
+        void Rebuild(string id, string skin, Color? tint)
+        {
+            _shownId = id; _shownSkin = skin; _shownTint = tint;
+            DestroyGraph();
+            if (_pivot) Destroy(_pivot.gameObject);
+            _pivot = _arms = _socketCam = _socketWpn = _propMag = null;
+            _gun = _ads = _muzzle = _dot = _sightT = _mag = null;
+            _set = null; _magOnHand = false;
             var views = WeaponViews.Load();
             var prefab = views ? views.ModelFor(id) : null;
             if (!prefab || id == null) return;
 
-            var go = Instantiate(prefab, _rig.Cam.transform, false);
+            _pivot = new GameObject("ViewModel").transform;
+            _pivot.SetParent(_rig.Cam.transform, false);
+            _pivot.gameObject.layer = 2;
+            _set = views.arms ? views.ArmsFor(id) : null;
+            if (_set != null) BuildArms(views, skin, tint);
+
+            var go = Instantiate(prefab, _socketWpn ? _socketWpn : _pivot, false);
             go.name = "ViewModel_" + id;
             _gun = go.transform;
+            _gun.localPosition = Vector3.zero;
+            _gun.localRotation = Quaternion.identity;
+            WeaponSkinSet.Load()?.Apply(go, WeaponSkinLoadout.LocalSkinFor(id));
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
-                t.gameObject.layer = 2;   // Ignore Raycast: never blocks our own shots or interaction rays
                 if (t.name.StartsWith("Socket_ADS")) _ads = t;
                 else if (t.name.StartsWith("Socket_Muzzle") || (t.name == "Muzzle" && !_muzzle)) _muzzle = t;
+                else if (t.name.EndsWith("_Mag") && t.parent == _gun) _mag = t;
             }
-            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (_mag) { _magPos = _mag.localPosition; _magRot = _mag.localRotation; }
 
             float adsZ = _ads ? _ads.localPosition.z : 0.05f;
             // A model with a real open sight (md gives its lens a material named "Glass") is aimed through
@@ -104,7 +229,91 @@ namespace BattleLife.Weapons
                 r => System.Array.Exists(r.sharedMaterials, m => m && m.name.Contains("Glass")));
             if (realSight) _sight = _ads.localPosition;
             else BuildHoloFrame(views.ClearFor(prefab), adsZ);
+            _sightT = new GameObject("SightPoint").transform;
+            _sightT.SetParent(_gun, false);
+            _sightT.localPosition = _sight;
             AddRedDot();
+            PrepareRenderers(_pivot.gameObject);
+            if (_set != null) BuildGraph();
+        }
+
+        void BuildArms(WeaponViews views, string skin, Color? tint)
+        {
+            var arms = Instantiate(views.arms, _pivot, false);
+            arms.name = "FP_Arms";
+            _arms = arms.transform;
+            foreach (var t in arms.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Socket_Camera") _socketCam = t;
+                else if (t.name == "Socket_Weapon") _socketWpn = t;
+                else if (t.name == "Prop_Mag") _propMag = t;
+            }
+            if (!_socketCam || !_socketWpn) { Destroy(arms); _arms = null; _set = null; return; }
+            var mat = TeamTint.Variant(views.ArmsMaterial(skin), views.armsTeamMask, tint);
+            foreach (var r in arms.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (mat) r.sharedMaterial = mat;
+                r.updateWhenOffscreen = true;   // right at the near plane: never culled by stale bounds
+            }
+        }
+
+        void BuildGraph()
+        {
+            var anim = _arms.GetComponent<Animator>();
+            if (!anim) anim = _arms.gameObject.AddComponent<Animator>();   // (Unity null: no ?? on components)
+            anim.applyRootMotion = false;
+            anim.runtimeAnimatorController = null;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            _graph = PlayableGraph.Create("FP_Arms");
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            var output = AnimationPlayableOutput.Create(_graph, "arms", anim);
+            _layers = AnimationLayerMixerPlayable.Create(_graph, 3);   // 0 idle/walk, 1 fire, 2 reload
+            _loco = AnimationMixerPlayable.Create(_graph, 2);
+            _idle = Clip(_set.idle, true);
+            _walk = Clip(_set.walk ? _set.walk : _set.idle, false);
+            _graph.Connect(_idle, 0, _loco, 0);
+            _graph.Connect(_walk, 0, _loco, 1);
+            _loco.SetInputWeight(0, 1f);
+            _graph.Connect(_loco, 0, _layers, 0);
+            _layers.SetInputWeight(0, 1f);
+            if (_set.fire)
+            {
+                _fire = Clip(_set.fire, false);
+                _graph.Connect(_fire, 0, _layers, 1);
+            }
+            if (_set.reload)
+            {
+                _reload = Clip(_set.reload, false);
+                _graph.Connect(_reload, 0, _layers, 2);
+            }
+            output.SetSourcePlayable(_layers);
+            _graph.Play();
+            _graph.Evaluate(0f);
+        }
+
+        AnimationClipPlayable Clip(AnimationClip c, bool runs)
+        {
+            var p = AnimationClipPlayable.Create(_graph, c);
+            if (!runs) p.SetSpeed(0);   // time set by hand from the weapon state
+            return p;
+        }
+
+        void DestroyGraph()
+        {
+            if (_graph.IsValid()) _graph.Destroy();
+        }
+
+        /// Ignore Raycast (never blocks our own shots or interaction rays), no shadows, no colliders.
+        static void PrepareRenderers(GameObject root)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+            foreach (var c in root.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = true;
+            }
+            foreach (var lg in root.GetComponentsInChildren<LODGroup>(true)) lg.enabled = false;
         }
 
         void BuildHoloFrame(float clear, float adsZ)
@@ -117,13 +326,11 @@ namespace BattleLife.Weapons
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Destroy(b.GetComponent<Collider>());
-                b.name = n; b.layer = 2;
+                b.name = n;
                 b.transform.SetParent(_gun, false);
                 b.transform.localPosition = c;
                 b.transform.localScale = size;
-                var r = b.GetComponent<MeshRenderer>();
-                r.sharedMaterial = m;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                b.GetComponent<MeshRenderer>().sharedMaterial = m;
             }
             Box("Holo_Base", new Vector3(0, clear + 0.001f, z - 0.01f), new Vector3(w + 2 * bar, 0.004f, 0.03f), frameMat);
             Box("Holo_Bottom", new Vector3(0, _sight.y - h / 2f - bar / 2f, z), new Vector3(w + 2 * bar, bar, depth), frameMat);
@@ -138,15 +345,54 @@ namespace BattleLife.Weapons
             var dot = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(dot.GetComponent<Collider>());
             dot.name = "RedDot";
-            dot.layer = 2;
             dot.transform.SetParent(_gun, false);
             dot.transform.localPosition = _sight + new Vector3(0, 0, -0.003f);   // just behind the glass, no z-fighting
             dot.transform.localScale = Vector3.one * 0.0012f;
-            var mr = dot.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.12f, 0.08f), 14f);
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dot.GetComponent<MeshRenderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.12f, 0.08f), 14f);
             _dot = dot.transform;
             _dot.gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>Pure math behind <see cref="ViewModel"/> (rig placement, clip weights, magazine frames) for EditMode tests.</summary>
+    public static class ViewModelMath
+    {
+        /// Local pose for the rig pivot so that `point` (a pose given in pivot space) lands on `target` (camera space,
+        /// looking along the camera): pivot = target * point^-1.
+        public static void Solve(Matrix4x4 point, out Vector3 pos, out Quaternion rot, Vector3 target = default)
+        {
+            var m = Matrix4x4.TRS(target, Quaternion.identity, Vector3.one) * point.inverse;
+            pos = m.GetColumn(3);
+            rot = m.rotation;
+        }
+
+        /// Per clip set lift at the hip (camera space): md's pistol sits low enough that the hands drop out of the
+        /// 78 degree view, so it comes up and in a little to keep both hands on screen.
+        public static Vector3 HipNudge(string set) => set == "Pistol" ? new Vector3(0f, 0.055f, -0.03f) : Vector3.zero;
+
+        /// True while the magazine is in the hand: between md's detach and attach frames of the reload clip.
+        public static bool MagOnHand(float reloadProgress, int detach, int attach, int frames)
+        {
+            float f = Mathf.Clamp01(reloadProgress) * frames;
+            return f >= detach && f < attach;
+        }
+
+        public static float WalkRate(float speed, float clipSpeed) => Mathf.Clamp(speed / Mathf.Max(0.1f, clipSpeed), 0.6f, 1.9f);
+
+        public struct ClipWeights { public float walk, fire, reload; }
+
+        /// Walk follows the ground speed (none in the air, little while aimed), fire is up for the clip and fades
+        /// out over 0.08 s, reload fades in/out in 0.12 s.
+        public static ClipWeights Weights(float speed, bool grounded, float ads, bool reloading, float sinceShot, float fireLen,
+            float walk, float reload, float dt)
+        {
+            float walkTarget = grounded ? CharacterAnimMath.WalkBlend(speed) * Mathf.Lerp(1f, 0.3f, ads) : 0f;
+            return new ClipWeights
+            {
+                walk = Mathf.MoveTowards(walk, walkTarget, dt * 5f),
+                fire = fireLen <= 0f ? 0f : sinceShot < fireLen ? 1f : Mathf.Clamp01(1f - (sinceShot - fireLen) / 0.08f),
+                reload = Mathf.MoveTowards(reload, reloading ? 1f : 0f, dt / 0.12f),
+            };
         }
     }
 }

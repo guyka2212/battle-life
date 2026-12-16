@@ -17,8 +17,11 @@ namespace BattleLife.Characters
         }
 
         /// md's rifle mount: the exact placement the clips were solved with.
-        public static Transform RifleSocket(Transform model) =>
-            FindDeep(model, "Socket_Weapon_R_Rifle") ?? FindDeep(model, "Socket_Weapon_R");
+        public static Transform RifleSocket(Transform model) => WeaponSocket(model, "Rifle");
+
+        /// md's hold socket for a clip set (Socket_Weapon_R_Rifle / _Pistol / _Smg), else the plain right-hand socket.
+        public static Transform WeaponSocket(Transform model, string set) =>
+            FindDeep(model, "Socket_Weapon_R_" + set) ?? FindDeep(model, "Socket_Weapon_R_Rifle") ?? FindDeep(model, "Socket_Weapon_R");
 
         static AvatarMask _upper;
         /// Everything above the hips: the fire layer moves arms, spine and head while the legs keep walking.
@@ -34,15 +37,17 @@ namespace BattleLife.Characters
 
         /// Puts a character skin on md's soldier. lodsOnly0: just LOD0 (+ crest) active, as in the lobby
         /// close-up; otherwise every LOD keeps its renderer for a LODGroup to pick from.
-        public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only)
+        public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only, Material overrideMaterial = null)
         {
+            var mat = overrideMaterial ? overrideMaterial : skin?.material;
             foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 bool crest = r.name.EndsWith("Crest");
                 bool lod = r.name.Contains("_LOD");
                 bool on = crest ? skin != null && skin.showCrest : !lod0Only || !lod || r.name.EndsWith("LOD0");
                 r.gameObject.SetActive(on);
-                if (skin?.material) r.sharedMaterial = skin.material;
+                if (mat && !crest) r.sharedMaterial = mat;
+                else if (skin?.material) r.sharedMaterial = skin.material;
             }
         }
 

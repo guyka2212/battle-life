@@ -12,14 +12,34 @@ namespace BattleLife.Network
     {
         public readonly NetworkVariable<int> Team = new();
         public readonly NetworkVariable<FixedString32Bytes> BotName = new();
+        /// The bot's gun (host-written) so clients see the right model and hold.
+        public readonly NetworkVariable<FixedString32Bytes> WeaponId = new();
+        BotSoldier _bot;
 
         void Awake() => gameObject.GetOrAdd<Health>();
 
         public override void OnNetworkSpawn()
         {
-            BotSoldier.Build(gameObject, Team.Value, BotName.Value.ToString(), WeaponCatalog.Get("wpn_pistol_m9"), IsServer);
+            _bot = BotSoldier.Build(gameObject, Team.Value, BotName.Value.ToString(), WeaponCatalog.Get("wpn_pistol_m9"), IsServer);
             if (IsServer) BattleMode.Instance?.Register(GetComponent<Combatant>());
-            else GetComponent<Health>().Died += _ => Characters.CharacterAnimator.PlayDeath(gameObject);
+            else
+            {
+                GetComponent<Health>().Died += _ => Characters.CharacterAnimator.PlayDeath(gameObject);
+                ShowWeapon(WeaponId.Value);
+                WeaponId.OnValueChanged += (_, now) => ShowWeapon(now);
+            }
+        }
+
+        void ShowWeapon(FixedString32Bytes id)
+        {
+            if (!id.IsEmpty && TryGetComponent<Characters.CharacterAnimator>(out var ca)) ca.SetWeapon(id.ToString());
+        }
+
+        void Update()
+        {
+            if (!IsSpawned || !IsServer || !_bot || _bot.Weapon == null) return;
+            var id = _bot.Weapon.Stats.id;
+            if (WeaponId.Value.ToString() != id) WeaponId.Value = id;
         }
     }
 }

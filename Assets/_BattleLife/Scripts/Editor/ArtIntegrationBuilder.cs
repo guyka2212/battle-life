@@ -1,0 +1,209 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BattleLife.Lobby;
+using BattleLife.UI;
+using BattleLife.Weapons;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace BattleLife.EditorTools
+{
+    /// <summary>Part of "Battle Life/Build Lobby Assets": md's first-person arms (clips, skin materials, reload frames),
+    /// team masks, weapon skins (WeaponSkins.json -> Resources/WeaponSkinSet), shop icons (Art/Icons ->
+    /// Resources/ShopIconSet) and the walk speed measured from each walk clip.</summary>
+    public static class ArtIntegrationBuilder
+    {
+        const string Root = "Assets/_BattleLife/Art";
+        const string Chars = Root + "/Models/Characters";
+        const string ArmsFbx = Chars + "/SK_FP_Arms.fbx";
+        const string ArmsAnims = Root + "/Animations/SK_FP_Arms_Anims.fbx";
+        const string SkinSetPath = "Assets/_BattleLife/Resources/WeaponSkinSet.asset";
+        const string IconSetPath = "Assets/_BattleLife/Resources/ShopIconSet.asset";
+
+        static readonly string[] ArmsSets = { "Rifle", "SMG", "Shotgun", "Pistol" };
+
+        /// Arms model, its 16 clips (A_FP_&lt;set&gt;_&lt;Idle|Walk|Fire|Reload&gt;), skins and team masks into WeaponViews.
+        public static void BuildArms(WeaponViews v)
+        {
+            v.arms = File.Exists(ArmsFbx) ? AssetDatabase.LoadAssetAtPath<GameObject>(ArmsFbx) : null;
+            v.armsSets = new WeaponViews.ArmsSet[0];
+            v.armsSkins = new List<WeaponViews.ArmsSkin>();
+            v.armsTeamMask = MaskTexture(Chars + "/Textures/T_FP_Arms_TeamMask.png");
+            v.soldierTeamMask = MaskTexture(Chars + "/Textures/T_Player_Soldier_TeamMask.png");
+            if (!v.arms || !File.Exists(ArmsAnims)) return;
+
+            SetupClips(ArmsAnims, n => n.EndsWith("_Idle") || n.EndsWith("_Walk"));
+            var clips = AssetDatabase.LoadAllAssetsAtPath(ArmsAnims).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToList();
+            var json = JObject.Parse(File.ReadAllText(Chars + "/FPArms.json"));
+            var sets = new List<WeaponViews.ArmsSet>();
+            foreach (var set in ArmsSets)
+            {
+                AnimationClip C(string kind) => clips.Find(c => c.name == $"A_FP_{set}_{kind}");
+                var s = new WeaponViews.ArmsSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), reload = C("Reload") };
+                if (json["reload"]?[set] is JObject r)
+                {
+                    s.detach = (int)r["detach"]; s.attach = (int)r["attach"]; s.frames = (int)r["frames"];
+                }
+                if (s.idle) sets.Add(s);
+            }
+            v.armsSets = sets.ToArray();
+
+            // Same skin ids and emission as the soldier (CharacterSkins.json), md's T_FP_Arms_<Skin>_* textures.
+            var skins = JObject.Parse(File.ReadAllText(Chars + "/CharacterSkins.json"))["skins"] as JArray;
+            string tex = Chars + "/Textures/T_FP_Arms_";
+            foreach (var sk in skins ?? new JArray())
+            {
+                string id = (string)sk["id"];
+                if (!File.Exists($"{tex}{id}_BaseColor.png")) continue;
+                float ei = (float?)sk["emissionIntensity"] ?? 1f;
+                var mat = LobbyAssetBuilder.Lit($"M_FP_Arms_{id}", $"{tex}{id}_BaseColor.png", tex + "MaskMap.png", tex + "Normal.png",
+                    $"{tex}{id}_Emission.png", ei * 40f);
+                v.armsSkins.Add(new WeaponViews.ArmsSkin { itemId = "skin_char_" + id.ToLowerInvariant(), material = mat });
+            }
+            Debug.Log($"[Arms] {sets.Count} clip sets ({string.Join(",", sets.Select(x => x.set))}), {v.armsSkins.Count} skins");
+        }
+
+        /// Loop flags on every take, re-read from the file (a re-export may change frame ranges).
+        public static void SetupClips(string path, System.Func<string, bool> loop)
+        {
+            if (AssetImporter.GetAtPath(path) is not ModelImporter mi) return;
+            var clips = mi.defaultClipAnimations;
+            bool dirty = mi.clipAnimations.Length != clips.Length || mi.animationType != ModelImporterAnimationType.Generic;
+            foreach (var c in clips)
+            {
+                c.loopTime = loop(c.name);
+                var prev = System.Array.Find(mi.clipAnimations, o => o.name == c.name);
+                if (prev == null || prev.loopTime != c.loopTime || prev.firstFrame != c.firstFrame || prev.lastFrame != c.lastFrame) dirty = true;
+            }
+            if (!dirty) return;
+            mi.animationType = ModelImporterAnimationType.Generic;
+            mi.clipAnimations = clips;
+            mi.SaveAndReimport();
+        }
+
+        /// Team masks are data: linear, uncompressed so the hard plate edges stay clean.
+        static Texture2D MaskTexture(string path)
+        {
+            if (AssetImporter.GetAtPath(path) is not TextureImporter ti) return null;
+            if (ti.sRGBTexture || ti.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                ti.sRGBTexture = false;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// WeaponSkins.json -> Resources/WeaponSkinSet.asset.
+        public static void BuildWeaponSkins()
+        {
+            const string dir = Root + "/Models/Weapons";
+            if (!File.Exists(dir + "/WeaponSkins.json")) return;
+            var json = JObject.Parse(File.ReadAllText(dir + "/WeaponSkins.json"));
+            var set = AssetDatabase.LoadAssetAtPath<WeaponSkinSet>(SkinSetPath);
+            if (!set) { set = ScriptableObject.CreateInstance<WeaponSkinSet>(); AssetDatabase.CreateAsset(set, SkinSetPath); }
+            set.skins.Clear();
+            set.items.Clear();
+            Color Col(JToken t) => t is JArray a && a.Count >= 3 ? new Color((float)a[0], (float)a[1], (float)a[2]) : Color.black;
+            Texture2D Tex(JToken t) => t == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{(string)t}");
+            foreach (var skin in (json["skins"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
+            {
+                var s = new WeaponSkinSet.Skin { name = skin.Name };
+                foreach (var slot in ((JObject)skin.Value).Properties())
+                {
+                    var o = (JObject)slot.Value;
+                    s.slots.Add(new WeaponSkinSet.Slot
+                    {
+                        slot = slot.Name, baseColor = Col(o["baseColor"]), metallic = (float?)o["metallic"] ?? 0f,
+                        smoothness = (float?)o["smoothness"] ?? 0.5f, emission = Col(o["emission"]),
+                        emissionIntensity = (float?)o["emissionIntensity"] ?? 0f, baseMap = Tex(o["baseMap"]),
+                        emissionMap = Tex(o["emissionMap"]), tiling = (float?)o["tiling"] ?? 1f,
+                    });
+                }
+                set.skins.Add(s);
+            }
+            foreach (var item in (json["items"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
+                set.items.Add(new WeaponSkinSet.Item { itemId = item.Name, mesh = (string)item.Value["mesh"], skin = (string)item.Value["skin"] });
+            EditorUtility.SetDirty(set);
+            Debug.Log($"[WeaponSkins] {set.skins.Count} skins, {set.items.Count} items");
+        }
+
+        /// Art/Icons/icons.json -> Resources/ShopIconSet.asset (references md's PNGs, no copies).
+        public static void BuildShopIcons()
+        {
+            const string dir = Root + "/Icons";
+            if (!File.Exists(dir + "/icons.json")) return;
+            var json = JObject.Parse(File.ReadAllText(dir + "/icons.json"));
+            var set = AssetDatabase.LoadAssetAtPath<ShopIconSet>(IconSetPath);
+            if (!set) { set = ScriptableObject.CreateInstance<ShopIconSet>(); AssetDatabase.CreateAsset(set, IconSetPath); }
+            set.icons.Clear();
+            foreach (var p in (json["icons"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
+            {
+                string path = $"{dir}/{(string)p.Value["file"]}";
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti && (ti.mipmapEnabled || !ti.alphaIsTransparency))
+                {
+                    ti.mipmapEnabled = false;
+                    ti.alphaIsTransparency = true;
+                    ti.SaveAndReimport();
+                }
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex) set.icons.Add(new ShopIconSet.Entry { itemId = p.Name, texture = tex });
+            }
+            EditorUtility.SetDirty(set);
+            Debug.Log($"[ShopIcons] {set.icons.Count} icons");
+        }
+
+        /// The soldier's clip sets: A_Soldier_&lt;Rifle|Smg|Pistol&gt;&lt;Idle|Walk|Fire&gt; from the soldier anims file.
+        public static LobbyAssets.ClipSet[] SoldierSets(IEnumerable<AnimationClip> clips)
+        {
+            var list = clips.ToList();
+            var sets = new List<LobbyAssets.ClipSet>();
+            foreach (var set in new[] { "Rifle", "Smg", "Pistol" })
+            {
+                AnimationClip C(string k) => list.Find(c => c.name.EndsWith(set + k));
+                var s = new LobbyAssets.ClipSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") };
+                if (s.walk) sets.Add(s);
+            }
+            return sets.ToArray();
+        }
+
+        /// Ground speed (m/s, model at scale 1) of an in-place walk clip: how fast the planted foot slides back.
+        /// Samples the clip on the model; median foot speed while it is near its lowest.
+        /// 0 when it can't tell.
+        public static float MeasureWalkSpeed(GameObject model, AnimationClip clip)
+        {
+            if (!model || !clip || clip.length <= 0f) return 0f;
+            var go = Object.Instantiate(model);
+            go.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var anim = go.GetComponentInChildren<Animator>();
+                if (!anim || !anim.avatar || !anim.avatar.isHuman) return 0f;
+                var feet = new[] { anim.GetBoneTransform(HumanBodyBones.LeftFoot), anim.GetBoneTransform(HumanBodyBones.RightFoot) };
+                const int n = 90;
+                float dt = clip.length / n;
+                var pos = new Vector3[2, n + 1];
+                for (int i = 0; i <= n; i++)
+                {
+                    clip.SampleAnimation(anim.gameObject, i * dt);   // (an edit-time playable graph does not move the bones)
+                    for (int f = 0; f < 2; f++) pos[f, i] = go.transform.InverseTransformPoint(feet[f].position);
+                }
+                var speeds = new List<float>();
+                for (int f = 0; f < 2; f++)
+                {
+                    float minY = float.MaxValue;
+                    for (int i = 0; i <= n; i++) minY = Mathf.Min(minY, pos[f, i].y);
+                    for (int i = 1; i < n; i++)
+                        if (pos[f, i].y < minY + 0.015f)
+                            speeds.Add(-(pos[f, i + 1].z - pos[f, i - 1].z) / (2f * dt));
+                }
+                if (speeds.Count < 4) return 0f;
+                speeds.Sort();
+                return Mathf.Max(0f, speeds[speeds.Count / 2]);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+    }
+}

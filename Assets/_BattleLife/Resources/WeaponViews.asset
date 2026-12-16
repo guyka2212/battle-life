@@ -16,7 +16,59 @@ MonoBehaviour:
   smg: {fileID: 919132149155446097, guid: 01605cf4e51a2a6498c30b8b1ffd93bf, type: 3}
   shotgun: {fileID: 919132149155446097, guid: 31de962fd29c07044aa5549cb9cf877a, type: 3}
   rifle: {fileID: 919132149155446097, guid: 1e25e4915998c5a469d8bb0094a0621e, type: 3}
+  sniper: {fileID: 919132149155446097, guid: 6f783d015bde99e4eb19f9cab952ce0a, type: 3}
+  lmg: {fileID: 919132149155446097, guid: 2d9593284b170ce4d85406adea3b995d, type: 3}
+  energy: {fileID: 919132149155446097, guid: 195a4b42b8306be49a9a536911aaeb39, type: 3}
   pistolClear: 0.07000023
   smgClear: 0.13250017
   shotgunClear: 0.12250018
   rifleClear: 0.14750016
+  arms: {fileID: 919132149155446097, guid: 5b2c192e39cf34f49a69b98f5f09ae1e, type: 3}
+  armsSets:
+  - set: Rifle
+    idle: {fileID: -6347324412571581627, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    walk: {fileID: -8417638217445637502, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fire: {fileID: 7887519496761111626, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    reload: {fileID: -498895387618721243, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 13
+    attach: 46
+    frames: 60
+  - set: SMG
+    idle: {fileID: -5743755154441335164, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    walk: {fileID: -2499619848084220983, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fire: {fileID: -1816698372087170249, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    reload: {fileID: -4386491818848614760, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 13
+    attach: 46
+    frames: 60
+  - set: Shotgun
+    idle: {fileID: 2458028359798620072, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    walk: {fileID: 1062399768337092772, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fire: {fileID: 6623821037317903067, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    reload: {fileID: 8886422211924994790, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 13
+    attach: 46
+    frames: 60
+  - set: Pistol
+    idle: {fileID: -7165333363047049286, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    walk: {fileID: 1727848582547184201, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fire: {fileID: 1688409387245420839, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    reload: {fileID: 2894421185203957687, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 12
+    attach: 41
+    frames: 54
+  armsSkins:
+  - itemId: skin_char_recruit
+    material: {fileID: 2100000, guid: 0741f32768dee984daae022b5fad96f7, type: 2}
+  - itemId: skin_char_arctic
+    material: {fileID: 2100000, guid: 919b538ab1f24644c9d56befd73bd53f, type: 2}
+  - itemId: skin_char_desertops
+    material: {fileID: 2100000, guid: 0cd885d296ba35b4eb02730c0d90cc38, type: 2}
+  - itemId: skin_char_crimsonvanguard
+    material: {fileID: 2100000, guid: 8f352a00c18547748987eb2dcc3cb3ad, type: 2}
+  - itemId: skin_char_neoncyan
+    material: {fileID: 2100000, guid: 9ce3a649995a03c42b1199aa1f574e93, type: 2}
+  - itemId: skin_char_apexwarden
+    material: {fileID: 2100000, guid: d5f6ff277760d2744a3e2e2e1501d83d, type: 2}
+  armsTeamMask: {fileID: 2800000, guid: 6c2aff7532e3fbd49b982770b64ef666, type: 3}
+  soldierTeamMask: {fileID: 2800000, guid: eb2aeac810ab13045904c3509a066f08, type: 3}

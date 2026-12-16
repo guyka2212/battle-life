@@ -49,6 +49,11 @@ namespace BattleLife.BattleRoyale
             // md's soldier in a skin picked from the name (same on host and clients); graybox when missing.
             var model = CharacterAnimator.AttachSoldier(root, RandomSkin(name), local: false);
             if (!model) BuildGraybox(root, team);
+            else
+            {
+                model.SetTeam(team);
+                model.SetWeapon(weapon.id);
+            }
             if (!withBrain) return null;
 
             var agent = root.AddComponent<NavMeshAgent>();
@@ -89,7 +94,11 @@ namespace BattleLife.BattleRoyale
             visor.GetComponent<Renderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.6f, 0.1f), 3f);
         }
 
-        public void SetWeapon(WeaponStats stats) => _weapon = new WeaponInstance(stats);
+        public void SetWeapon(WeaponStats stats)
+        {
+            _weapon = new WeaponInstance(stats);
+            if (TryGetComponent<CharacterAnimator>(out var ca)) ca.SetWeapon(stats.id);
+        }
         public WeaponInstance Weapon => _weapon;
 
         void Awake()

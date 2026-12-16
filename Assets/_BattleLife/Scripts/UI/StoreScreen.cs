@@ -256,12 +256,26 @@ namespace BattleLife.UI
                 {
                     ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null);
                     var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
+                    if (x.info.kind == "weapon_skin") { WeaponSkinButton(btn, x.id); return; }
                     if (x.info.kind != "character_skin") return;
                     if (_profile.EquippedSkin == x.id) UiStyle.Text(btn, "EQUIPPED", UiStyle.TinyCenter, UiStyle.Good);
                     else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Run(() => BackendService.EquipSkin(x.id));
                 });
             }
             GUI.EndScrollView();
+        }
+
+        /// Weapon skins are cosmetic and local: equip shows it on that weapon model (view model and third-person gun).
+        static void WeaponSkinButton(Rect btn, string itemId)
+        {
+            var item = Weapons.WeaponSkinSet.Load()?.ItemFor(itemId);
+            if (item == null) return;
+            bool on = Weapons.WeaponSkinLoadout.Equipped(item.mesh) == itemId;
+            if (on)
+            {
+                if (GUI.Button(btn, "EQUIPPED - REMOVE", UiStyle.Button)) Weapons.WeaponSkinLoadout.Equip(item.mesh, null);
+            }
+            else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Weapons.WeaponSkinLoadout.Equip(item.mesh, itemId);
         }
 
         /// Name/kind/rarity for an owned id: from the shop or pass when listed there, else derived from the id.
@@ -317,7 +331,7 @@ namespace BattleLife.UI
 
         Texture2D Icon(string id)
         {
-            if (!_icons.TryGetValue(id, out var tex)) _icons[id] = tex = Resources.Load<Texture2D>("ShopIcons/" + id);
+            if (!_icons.TryGetValue(id, out var tex)) _icons[id] = tex = ShopIconSet.For(id);
             return tex;
         }
 
