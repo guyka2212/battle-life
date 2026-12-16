@@ -137,7 +137,9 @@ namespace BattleLife.UI
                 ve.MarkDirtyRepaint();
             });
             ve.RegisterCallback<GeometryChangedEvent>(_ => ve.MarkDirtyRepaint());
-            ve.generateVisualContent += ctx => Draw(ctx, ve.layout.size, s);
+            // Prepend so the panel is painted before the element's own content (a Button's text).
+            System.Action<MeshGenerationContext> paint = ctx => Draw(ctx, ve.layout.size, s);
+            ve.generateVisualContent = paint + ve.generateVisualContent;
         }
 
         static void Draw(MeshGenerationContext ctx, Vector2 size, State s)

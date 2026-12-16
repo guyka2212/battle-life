@@ -75,7 +75,9 @@
       "id": "ui",
       "name": "Full UI pass (all screens)",
       "weight": 8,
-      "done": false
+      "done": true,
+      "evidence": "UI Toolkit theme (Assets/_BattleLife/UI/Theme/Theme.uss, chamfered holo panels, Bahnschrift) + new screens: Settings (menu + pause), Pause with STOP cash-out, Results (zombies + BR), Update popup, F3 debug overlay, HUD minimap/blink ring/zombie kill feed. IMGUI HUD, inventory, upgrade, map, shop, Fight Pass, locker, lobby/party now scale with the same 1080p factor. Every screen captured in Play Mode at 1920x1080, 2560x1440 and 1280x720 (log/ui/*_1080|_1440|_720.png); input driven through the Input System (Esc/Tab/G/M/F3 key events, real mouse click on PAUSE > SETTINGS). EditMode: 60 passed, 0 failed (6 inconclusive = md character assets not built). 2026-12-16",
+      "pending_owner": "Shield bar not shown: the game has no shield stat yet (Health only)."
     },
     {
       "id": "art_env",

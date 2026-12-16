@@ -3,7 +3,7 @@
     left: 14px; top: 14px;
     width: 560px;
     padding: 12px 16px 12px 18px;
-    --chamfer-fill: rgba(3, 8, 13, 0.86);
+    --chamfer-fill: rgba(3, 8, 13, 0.96);
 }
 .debug-header { margin-bottom: 6px; padding-bottom: 4px; border-bottom-width: 1px; border-bottom-color: rgba(95, 208, 255, 0.3); }
 .debug-fps { font-size: 18px; -unity-font-style: bold; color: #59ff99; }
