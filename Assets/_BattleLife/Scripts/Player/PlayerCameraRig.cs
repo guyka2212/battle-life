@@ -88,32 +88,48 @@ namespace BattleLife.Player
                     break;
                 case ViewMode.ThirdPerson:
                 {
-                    var desired = Eye.position + Eye.rotation * thirdPersonOffset;
-                    ct.SetPositionAndRotation(Unclip(Eye.position, desired), Eye.rotation);
+                    // Shoulder pivot first (so the side offset can't poke through a wall), then the boom back from it.
+                    var side = Eye.rotation * new Vector3(thirdPersonOffset.x, thirdPersonOffset.y, 0f);
+                    float sideLen = side.magnitude;
+                    float sideFree = sideLen > 0.01f
+                        ? CameraCollision.FreeDistance(Eye.position, side / sideLen, sideLen, CameraCollision.Radius, transform)
+                        : 0f;
+                    var pivot = Eye.position + (sideLen > 0.01f ? side / sideLen * sideFree : Vector3.zero);
+                    var back = Eye.rotation * new Vector3(0f, 0f, thirdPersonOffset.z);
+                    float boom = back.magnitude;
+                    float free = boom > 0.01f
+                        ? CameraCollision.FreeDistance(pivot, back / boom, boom, CameraCollision.Radius, transform)
+                        : 0f;
+                    _boom = CameraCollision.Smooth(_boom < 0f ? free : _boom, free, Time.deltaTime);
+                    var pos = pivot + (boom > 0.01f ? back / boom * _boom : Vector3.zero);
+                    ct.SetPositionAndRotation(pos, Eye.rotation);
                     break;
                 }
                 case ViewMode.SecondPerson:
                 {
-                    var desired = Eye.position + Eye.forward * secondPersonDistance;
-                    var pos = Unclip(Eye.position, desired);
+                    float free = CameraCollision.FreeDistance(Eye.position, Eye.forward, secondPersonDistance, CameraCollision.Radius, transform);
+                    _boom = CameraCollision.Smooth(_boom < 0f ? free : _boom, free, Time.deltaTime);
+                    var pos = Eye.position + Eye.forward * Mathf.Max(0.05f, _boom);
                     ct.SetPositionAndRotation(pos, Quaternion.LookRotation(Eye.position - pos, Vector3.up));
                     break;
                 }
             }
+            if (EffectiveMode == ViewMode.FirstPerson) _boom = -1f;
+
+            // Near-body fade: once the boom is pulled in close the body would fill the lens (or the camera sits inside
+            // it), so it drops out of view like in first person and only its shadow stays.
+            bool hideBody = EffectiveMode == ViewMode.FirstPerson
+                || CameraCollision.HideBody(Vector3.Distance(ct.position, Eye.position));
             foreach (var r in hiddenSource != null ? hiddenSource() : hideInFirstPerson ?? System.Array.Empty<Renderer>())
-                if (r) r.shadowCastingMode = EffectiveMode == ViewMode.FirstPerson
+                if (r) r.shadowCastingMode = hideBody
                     ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
                     : UnityEngine.Rendering.ShadowCastingMode.On;
+            BodyHidden = hideBody;
         }
 
-        static Vector3 Unclip(Vector3 from, Vector3 to)
-        {
-            var dir = to - from;
-            float dist = dir.magnitude;
-            if (dist < 0.01f) return to;
-            if (Physics.SphereCast(from, 0.2f, dir / dist, out var hit, dist, ~(1 << 2), QueryTriggerInteraction.Ignore))
-                return from + dir / dist * Mathf.Max(0.2f, hit.distance);
-            return to;
-        }
+        /// Current boom length (third / second person), -1 when it should snap to the free length.
+        float _boom = -1f;
+        /// True while the local body is hidden (first person or the camera pulled in against it).
+        public bool BodyHidden { get; private set; }
     }
 }
