@@ -103,18 +103,24 @@ def crate_scifi(mb):
     return [((0, 0, Hh / 2), (W, Dp, Hh))]
 
 
-def crate_wood(mb):
+def crate_wood(mb, lod=0):
+    """hand-built LODs (decimating a box kit tears faces): 0 bevelled, 1 no bevels, 2 one box + label."""
     S = 1.0
+    if lod == 2:
+        mb.box((0, 0, S / 2), (S, S, S), WOD)
+        mb.box((0, -S / 2 - 0.002, S * 0.72), (0.4, 0.01, 0.12), HAZ)
+        return [((0, 0, S / 2), (S, S, S))]
+    bv = 0.006 if lod == 0 else 0.0
     mb.box((0, 0, S / 2), (S - 0.04, S - 0.04, S - 0.04), WOD)
     for ax in range(3):                                                              # edge battens
         for a in (-1, 1):
             for b in (-1, 1):
                 if ax == 0:
-                    mb.box((0, a * (S / 2 - 0.035), S / 2 + b * (S / 2 - 0.035)), (S, 0.07, 0.07), WOD, bevel=0.006)
+                    mb.box((0, a * (S / 2 - 0.035), S / 2 + b * (S / 2 - 0.035)), (S, 0.07, 0.07), WOD, bevel=bv)
                 elif ax == 1:
-                    mb.box((a * (S / 2 - 0.035), 0, S / 2 + b * (S / 2 - 0.035)), (0.07, S, 0.07), WOD, bevel=0.006)
+                    mb.box((a * (S / 2 - 0.035), 0, S / 2 + b * (S / 2 - 0.035)), (0.07, S, 0.07), WOD, bevel=bv)
                 else:
-                    mb.box((a * (S / 2 - 0.035), b * (S / 2 - 0.035), S / 2), (0.07, 0.07, S), WOD, bevel=0.006)
+                    mb.box((a * (S / 2 - 0.035), b * (S / 2 - 0.035), S / 2), (0.07, 0.07, S), WOD, bevel=bv)
     for sy in (-1, 1):                                                               # diagonal braces
         L = math.hypot(S - 0.1, S - 0.1)
         mb.box((0, sy * (S / 2 - 0.01), S / 2), (L, 0.03, 0.09), WOD, rot=Matrix.Rotation(math.radians(45 * sy), 3, 'Y').to_euler())
@@ -263,13 +269,20 @@ PROPS = {
     "SM_Prop_DebrisPile_Large": lambda mb: debris(mb, 2.0, 48, 82),
 }
 RATIOS = {"SM_Prop_DebrisPile_Small": (0.45, 0.2), "SM_Prop_DebrisPile_Large": (0.45, 0.2)}
+HAND_LODS = {"SM_Prop_Crate_Wood": crate_wood}
 report, lod0s = {}, {}
 for name, fn in PROPS.items():
     mb = MB()
     cols = fn(mb)
     o = finish(name + "_tmp0", mb, PMATS, coll, smooth_angle=40, weighted=True, uv_scale=0.5, merge=0.0005)
     r1, r2 = RATIOS.get(name, (0.5, 0.25))
-    lods = [o, lod_copy(o, r1, 1), lod_copy(o, r2, 2)]
+    if name in HAND_LODS:
+        lods = [o]
+        for i in (1, 2):
+            mbi = MB(); HAND_LODS[name](mbi, i)
+            lods.append(finish(name + "_tmp%d" % i, mbi, PMATS, coll, smooth_angle=40, weighted=True, uv_scale=0.5, merge=0.0005))
+    else:
+        lods = [o, lod_copy(o, r1, 1), lod_copy(o, r2, 2)]
     fbx = export_lods(name, lods, OUT)
     colliders_save(name, cols)
     report[name] = {"tris": [tris(x) for x in lods], "fbx": rel(fbx), "dims": [round(v, 2) for v in o.dimensions]}
