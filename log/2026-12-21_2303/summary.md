@@ -1,0 +1,50 @@
+# Battle Life log - 2026-12-21 23:03
+
+**Progress: 85.2%** (92 / 108 weight in `log/progress.json`, unchanged)
+
+**No new work since the previous log.** That log (23:00) was committed about a minute before this run started. There are no new commits and no source changes since then.
+
+## What changed since the previous log (2026-12-21 23:00)
+- Commits: none.
+- Uncommitted source changes: none.
+- Milestones: none flipped.
+
+The 23:00 log covers the most recent work (effect art and audio, from 2026-12-16): [2026-12-21_2300](../2026-12-21_2300/summary.md).
+
+## Media
+No images or clips in this log.
+- Game: **not captured** - the Unity Editor is not running (only Unity Hub is open).
+- UI: **not captured** - needs the Unity Editor.
+- Blender: **no renders** - Blender is not running.
+
+Still uncommitted on the PC: the original 35 MB showcase video (over the 20 MB limit), its 3 MB tile sheet, and three 1.3 MB screenshots from 2026-12-16 21:00. Compressed copies are in the 23:00 log.
+
+## Code stats (C# files / lines, unchanged)
+| Folder | Files | Lines |
+|---|---|---|
+| Scripts/Audio | 6 | 781 |
+| Scripts/Backend | 2 | 239 |
+| Scripts/BattleRoyale | 5 | 796 |
+| Scripts/Characters | 5 | 1,003 |
+| Scripts/Core | 15 | 1,466 |
+| Scripts/Debug | 3 | 971 |
+| Scripts/Editor | 8 | 1,497 |
+| Scripts/Fx | 11 | 2,115 |
+| Scripts/Lobby | 2 | 755 |
+| Scripts/Network | 8 | 664 |
+| Scripts/Player | 6 | 567 |
+| Scripts/UI | 12 | 2,328 |
+| Scripts/Weapons | 6 | 905 |
+| Scripts/Zombies | 2 | 352 |
+| Tests (EditMode) | 11 | 1,527 |
+| backend/ | 6 | 941 |
+| **Total** | **108** | **16,907** |
+
+## Milestones still open
+- `lobby` (8), `qa` (6), `release` (2).
+
+## Blocked / waiting
+- Lobby: online play over Relay still needs a test.
+- Backend live use: no evidence yet that the owner steps are done (schema.sql and seed.sql in Turso, Cloud Code secrets, module deployed).
+- New captures need the Unity Editor open with this project.
+- Blender renders need Blender open and its MCP add-on updated (`uvx mcp-for-blender install-addon`, then re-enable it in Blender).
