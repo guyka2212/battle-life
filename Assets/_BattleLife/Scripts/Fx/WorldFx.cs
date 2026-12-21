@@ -25,17 +25,49 @@ namespace BattleLife.Fx
             r.sharedMaterial = _mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _phase = Random.value * 6f;
+            var art = FxAssets.Art;
+            if (art && art.lootBeam && art.lootBeamTex)
+            {   // md's loot beam: two crossed quads, 3 m tall, pivot at the base
+                var b = new GameObject("LootBeam") { layer = 2 };
+                _beam = b.transform;
+                _beam.SetParent(transform, false);
+                b.AddComponent<MeshFilter>().sharedMesh = art.lootBeam;
+                _beamR = b.AddComponent<MeshRenderer>();
+                _beamR.sharedMaterial = FxAssets.ArtAdditive(art.lootBeamTex, 1.2f);
+                _beamR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _mpb = new MaterialPropertyBlock();
+            }
         }
+
+        Transform _beam;
+        MeshRenderer _beamR;
+        MaterialPropertyBlock _mpb;
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly Color BeamTint = new(1f, 0.78f, 0.35f);   // crate gold
 
         void LateUpdate()
         {
-            if (!_crate || _crate.Opened) { if (_halo) Destroy(_halo.gameObject); Destroy(this); return; }
+            if (!_crate || _crate.Opened)
+            {
+                if (_halo) Destroy(_halo.gameObject);
+                if (_beam) Destroy(_beam.gameObject);
+                Destroy(this); return;
+            }
             var cam = Camera.main;
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 3f + _phase);
             _halo.position = transform.position + Vector3.up * 0.55f;
             if (cam) _halo.rotation = Quaternion.LookRotation(_halo.position - cam.transform.position);
             float s = 1.6f * pulse;
             var ls = transform.lossyScale;
+            if (_beam)
+            {   // world-sized, upright, slowly turning, gentle ~1 Hz pulse
+                _beam.position = transform.position;
+                _beam.rotation = Quaternion.Euler(0f, Time.time * 20f + _phase * 30f, 0f);
+                _beam.localScale = new Vector3(1f / Mathf.Max(0.01f, ls.x), 1f / Mathf.Max(0.01f, ls.y), 1f / Mathf.Max(0.01f, ls.z));
+                var c = BeamTint; c.a = 0.8f + 0.2f * Mathf.Sin(Time.time * 6.28f + _phase);
+                _mpb.SetColor(ColorId, c);
+                _beamR.SetPropertyBlock(_mpb);
+            }
             _halo.localScale = new Vector3(s / Mathf.Max(0.01f, ls.x), s / Mathf.Max(0.01f, ls.y), 1f);
             if (Time.time >= _nextSpark)
             {

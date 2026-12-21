@@ -81,6 +81,15 @@ namespace BattleLife.Audio
             ApplyVolumes();
         }
 
+        // AudioMixer.SetFloat is ignored until the mixer is running: Awake is too early, so apply again here
+        // and once more a moment later (first frame of a freshly loaded mixer).
+        System.Collections.IEnumerator Start()
+        {
+            ApplyVolumes();
+            yield return null;
+            ApplyVolumes();
+        }
+
         void OnDestroy()
         {
             if (Instance == this) { Instance = null; GameSettings.AudioHook = null; }
@@ -106,15 +115,18 @@ namespace BattleLife.Audio
             if (mixer)
             {
                 mixer.SetFloat(MasterParam, ToDecibels(master));
-                for (int i = 0; i < 4; i++) mixer.SetFloat(BusParams[i], ToDecibels(levels[i]));
+                for (int i = 0; i < 4; i++) mixer.SetFloat(BusParams[i], Mathf.Max(-80f, ToDecibels(levels[i]) + BusHeadroomDb[i]));
                 _busScale = new float[] { 1, 1, 1, 1 };
             }
             else
             {
-                for (int i = 0; i < 4; i++) _busScale[i] = levels[i] * master;
+                for (int i = 0; i < 4; i++) _busScale[i] = levels[i] * master * Mathf.Pow(10f, BusHeadroomDb[i] / 20f);
             }
             foreach (var l in _loops) l.Refresh();
         }
+
+        /// Fixed trim per bus (SFX, Music, UI, Ambience) so a firefight with a horde stays under full scale.
+        public static readonly float[] BusHeadroomDb = { -5f, 0f, -2f, 0f };
 
         /// 0..1 slider -> mixer attenuation (-80 dB = off).
         public static float ToDecibels(float linear) => linear <= 0.0001f ? -80f : Mathf.Max(-80f, 20f * Mathf.Log10(linear));
@@ -161,7 +173,7 @@ namespace BattleLife.Audio
             if ((!_listener || !_listener.gameObject.activeInHierarchy) && Time.unscaledTime >= _nextListenerCheck)
             {
                 _nextListenerCheck = Time.unscaledTime + 0.5f;
-                var al = FindFirstObjectByType<AudioListener>();
+                var al = FindAnyObjectByType<AudioListener>();
                 _listener = al ? al.transform : null;
             }
             return _listener;

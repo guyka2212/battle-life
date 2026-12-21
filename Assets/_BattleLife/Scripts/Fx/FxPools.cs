@@ -158,7 +158,7 @@ namespace BattleLife.Fx
 
         static void Place(DecalProjector d, string tex, Vector3 point, Vector3 normal, float size, float depth)
         {
-            var mat = FxAssets.Decal(tex);
+            var mat = FxAssets.Decal(FxAssets.DecalVariant(tex));
             if (!mat) return;
             d.material = mat;
             d.size = new Vector3(size, size, depth);
@@ -235,7 +235,8 @@ namespace BattleLife.Fx
         static float[] _born;
         static RingSlots _slots;
         static Transform _root;
-        static Material _brass, _shell, _steel;
+        static Material _brass, _shell, _steel, _artMat;
+        static CapsuleCollider[] _colliders;
 
         public static int Live => _slots?.Live(Time.time) ?? 0;
 
@@ -247,8 +248,20 @@ namespace BattleLife.Fx
             var rb = _bodies[i];
             var t = rb.transform;
             var art = FxAssets.Art;
-            Mesh mesh = kind == "shell" ? art?.casingShell : kind == "pistol" ? art?.casingSmall : art?.casingRifle;
+            Mesh mesh = !art ? null : kind switch
+            {
+                "shell" => art.casingShell, "pistol" => art.casingSmall, "big" => art.casingBig ? art.casingBig : art.casingRifle,
+                _ => art.casingRifle,
+            };
             _filters[i].sharedMesh = mesh ? mesh : CylinderMesh;
+            var col = _colliders[i];
+            if (mesh)
+            {   // md's casings: real size, long axis +Z
+                var b = mesh.bounds;
+                col.direction = 2; col.center = b.center;
+                col.radius = Mathf.Max(0.002f, Mathf.Min(b.extents.x, b.extents.y)); col.height = b.size.z;
+            }
+            else { col.direction = 1; col.center = Vector3.zero; col.radius = 0.5f; col.height = 2f; }
             t.localScale = mesh ? Vector3.one : kind switch
             {
                 "pistol" => new Vector3(0.009f, 0.0095f, 0.009f),
@@ -256,7 +269,7 @@ namespace BattleLife.Fx
                 "big" => new Vector3(0.012f, 0.026f, 0.012f),
                 _ => new Vector3(0.01f, 0.02f, 0.01f),
             };
-            _renderers[i].sharedMaterial = kind == "shell" ? _shell : _brass;
+            _renderers[i].sharedMaterial = mesh && _artMat ? _artMat : kind == "shell" ? _shell : _brass;
             rb.gameObject.SetActive(true);
             t.SetPositionAndRotation(port, Quaternion.LookRotation(forward) * Quaternion.Euler(90f, 0, 0));
             rb.linearVelocity = right * Random.Range(1.6f, 2.6f) + Vector3.up * Random.Range(1.2f, 2.0f) - forward * Random.Range(0.1f, 0.6f);
@@ -285,6 +298,13 @@ namespace BattleLife.Fx
             _root.gameObject.AddComponent<CasingDriver>();
             _brass = Metal(new Color(0.78f, 0.58f, 0.25f));
             _shell = Metal(new Color(0.6f, 0.08f, 0.06f), 0.2f);
+            var art = FxAssets.Art;
+            if (art && art.casingBaseColor)
+            {   // md's shared casing atlas (brass body, red hull, head stamp)
+                _artMat = Metal(Color.white, 0.7f);
+                _artMat.SetTexture("_BaseColorMap", art.casingBaseColor);
+            }
+            _colliders = new CapsuleCollider[Capacity];
             _bodies = new Rigidbody[Capacity]; _renderers = new MeshRenderer[Capacity]; _filters = new MeshFilter[Capacity];
             _born = new float[Capacity];
             _slots = new RingSlots(Capacity);
@@ -295,7 +315,7 @@ namespace BattleLife.Fx
                 _filters[i] = go.AddComponent<MeshFilter>();
                 _renderers[i] = go.AddComponent<MeshRenderer>();
                 _renderers[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var col = go.AddComponent<CapsuleCollider>();
+                var col = _colliders[i] = go.AddComponent<CapsuleCollider>();
                 col.radius = 0.5f; col.height = 2f;
                 var rb = go.AddComponent<Rigidbody>();
                 rb.mass = 0.01f;

@@ -74,18 +74,61 @@ namespace BattleLife.Fx
             m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             m.SetFloat("_ExposureWeight", 0f);
             m.SetFloat("_AmbientWeight", 1f);
+            m.SetFloat("_NearFade", 1.5f);
             return Mats[key] = m;
         }
 
-        /// HDRP decal material (bullet holes, blood). Base colour + opacity from the texture's alpha.
-        public static Material Decal(string texName)
+        /// md's additive art (black background, colour premultiplied): One/One, faded by the particle alpha.
+        public static Material ArtAdditive(Texture2D tex, float intensity = 1f)
         {
-            string key = "decal:" + texName;
+            string key = $"artadd:{tex.name}:{intensity}";
+            if (Mats.TryGetValue(key, out var m)) return m;
+            m = new Material(Shader) { name = key, renderQueue = 3100 };
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Intensity", intensity);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_ExposureWeight", 0f);
+            m.SetFloat("_AmbientWeight", 0f);
+            m.SetFloat("_AlphaFade", 1f);
+            return Mats[key] = m;
+        }
+
+        /// md's alpha art (straight alpha: dust, blood spray), lit by the scene ambient.
+        public static Material ArtAlpha(Texture2D tex, float intensity = 1f)
+        {
+            string key = $"artalpha:{tex.name}:{intensity}";
+            if (Mats.TryGetValue(key, out var m)) return m;
+            m = new Material(Shader) { name = key, renderQueue = 3000 };
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Intensity", intensity);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ExposureWeight", 0f);
+            m.SetFloat("_AmbientWeight", 1f);
+            m.SetFloat("_NearFade", 1.5f);
+            return Mats[key] = m;
+        }
+
+        /// A decal texture for this spawn: one of md's variations if delivered, else the placeholder.
+        public static Texture2D DecalVariant(string texName)
+        {
+            var art = Art ? Art.Pick(texName) : null;
+            return art ? art : Texture(texName);
+        }
+
+        /// HDRP decal material (bullet holes, blood). Base colour + opacity from the texture's alpha.
+        public static Material Decal(string texName) => Decal(Texture(texName));
+
+        public static Material Decal(Texture2D tex)
+        {
+            if (!tex) return null;
+            string key = "decal:" + tex.name;
             if (Mats.TryGetValue(key, out var m)) return m;
             var sh = Shader.Find("HDRP/Decal");
             if (!sh) return null;
             m = new Material(sh) { name = key };
-            m.SetTexture("_BaseColorMap", Texture(texName));
+            m.SetTexture("_BaseColorMap", tex);
             m.SetFloat("_DecalBlend", 1f);
             m.SetFloat("_AffectAlbedo", 1f);
             m.SetFloat("_AffectNormal", 0f);

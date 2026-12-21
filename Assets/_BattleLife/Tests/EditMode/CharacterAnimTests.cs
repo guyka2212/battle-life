@@ -178,7 +178,7 @@ namespace BattleLife.Tests
                 var go = new GameObject("ZombieTest");
                 try
                 {
-                    var ca = CharacterAnimator.AttachZombie(go, t);
+                    var ca = CharacterAnimator.AttachZombie(go, t, 0);   // base look (-1 = random variant)
                     Assert.IsNotNull(ca, t.ToString());
                     Assert.AreEqual(CharacterKind.Zombie, ca.Kind);
                     int i = System.Array.FindIndex(a.zombies, z => z.name.EndsWith(t.ToString()));

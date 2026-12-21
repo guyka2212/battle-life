@@ -19,6 +19,7 @@ namespace BattleLife.Fx
         public static CombatFx Instance { get; private set; }
 
         FxEmitter _sparks, _glow, _smoke, _debris, _blood, _bloodMist, _tpSparks, _flashFront, _flashSide;
+        FxEmitter _sparkCard, _dustCard, _bloodCard;   // md's 8x8 flipbooks (null until delivered)
         GameObject _localPlayer;
         Health _lastHitTarget;
         float _lastHitTime;
@@ -86,6 +87,28 @@ namespace BattleLife.Fx
                 color = FxEmitter.Fade(Color.white, Color.white, 0.5f),
             });
 
+            var art = FxAssets.Art;
+            if (art && art.sparksSheet)
+                _sparkCard = new FxEmitter(transform, new FxEmitter.Settings
+                {
+                    name = "SparkCards", material = FxAssets.ArtAdditive(art.sparksSheet, 1.6f), max = 40, sheet = art.sheetTiles, sheetPlay = true,
+                    color = FxEmitter.Fade(Color.white, Color.white, 0.75f),
+                });
+            if (art && art.dustSheet)
+                _dustCard = new FxEmitter(transform, new FxEmitter.Settings
+                {
+                    name = "DustCards", material = FxAssets.ArtAlpha(art.dustSheet), max = 60, sheet = art.sheetTiles, sheetPlay = true, gravity = -0.01f,
+                    color = FxEmitter.Fade(Color.white, Color.white, 0.6f),
+                });
+            if (art && art.bloodSheet)
+                _bloodCard = new FxEmitter(transform, new FxEmitter.Settings
+                {
+                    name = "BloodCards", material = FxAssets.ArtAlpha(art.bloodSheet, 1.1f), max = 40, sheet = art.sheetTiles, sheetPlay = true,
+                    color = FxEmitter.Fade(Color.white, Color.white, 0.8f),
+                });
+
+            if (_sparkCard != null) _sparkCard.System.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_NearFade", 1.5f);
+
             WeaponFire.Discharged += OnDischarged;
             WeaponFire.Impacted += OnImpacted;
             Health.AnyDied += OnAnyDied;
@@ -130,7 +153,7 @@ namespace BattleLife.Fx
             var nl = Network.NetPlayer.Local;
             if (nl) return nl.gameObject;
             if (Network.NetBootstrap.IsRunning) return null;
-            var h = FindFirstObjectByType<WeaponHolder>();
+            var h = FindAnyObjectByType<WeaponHolder>();
             return h ? h.gameObject : null;
         }
 
@@ -174,10 +197,12 @@ namespace BattleLife.Fx
             }
             // Muzzle: where the visible gun is (view model in first person, the body's gun otherwise).
             Vector3 pos = muzzle, fwd = dir.sqrMagnitude > 0.01f ? dir.normalized : shooter.transform.forward, right = Vector3.Cross(Vector3.up, fwd).normalized;
+            bool firstPerson = false;
             if (local && shooter.TryGetComponent<ViewModel>(out var vm) && shooter.TryGetComponent<PlayerCameraRig>(out var rig)
                 && rig.EffectiveMode == ViewMode.FirstPerson)
             {
                 pos = vm.MuzzlePosition;
+                firstPerson = true;
                 fwd = rig.Cam.transform.forward; right = rig.Cam.transform.right;
             }
             else if (shooter.TryGetComponent<CharacterAnimator>(out var ca) && ca.Weapon)
@@ -185,7 +210,7 @@ namespace BattleLife.Fx
                 var m = FindMuzzle(ca.Weapon);
                 pos = m ? m.position : ca.Weapon.position + fwd * 0.45f;
             }
-            MuzzleFlash(pos, fwd, cls);
+            MuzzleFlash(pos, fwd, cls, firstPerson);
             if (local && shooter.TryGetComponent<CameraFeedback>(out var cf)) cf.AddShake(FxMath.FireShake(cls));
             string casing = FxMath.CasingKind(cls);
             if (casing != null && (local || DistanceToListener(pos) < 25f))
@@ -204,13 +229,18 @@ namespace BattleLife.Fx
             return m;
         }
 
-        public void MuzzleFlash(Vector3 pos, Vector3 fwd, string cls)
+        public void MuzzleFlash(Vector3 pos, Vector3 fwd, string cls, bool firstPerson = false)
         {
             float s = FxMath.FlashSize(cls);
             var c = cls == "energy" ? new Color(0.5f, 0.85f, 1f) : Color.white;
+            if (MuzzleCards.Available)
+                MuzzleCards.Show(pos, fwd, cls, FxMath.FlashMeshScale(cls) * (firstPerson ? 0.75f : 1f), Color.white);
+            else
+            {
             _flashFront.Burst(pos + fwd * s * 0.2f, fwd, 1, new Vector2(0f, 0f), new Vector2(s * 0.9f, s * 1.2f), new Vector2(0.03f, 0.045f), c, 0f);
             // side flame: a stretched particle flying forward a little
             _flashSide.Burst(pos + fwd * s * 0.3f, fwd, 2, new Vector2(5f, 9f), new Vector2(s * 0.45f, s * 0.6f), new Vector2(0.025f, 0.04f), c, 8f);
+            }
             if (cls == "shotgun" || cls == "sniper") _smoke.Burst(pos + fwd * 0.1f, fwd, 2, new Vector2(0.4f, 1.2f), new Vector2(0.15f, 0.3f), new Vector2(0.5f, 0.9f), new Color(0.8f, 0.8f, 0.8f, 0.35f), 40f);
             FlashLights.Flash(pos + fwd * 0.2f, FxMath.FlashColor(cls), cls == "shotgun" || cls == "sniper" ? 30000f : 15000f, 7f, 0.045f);
         }
@@ -267,6 +297,7 @@ namespace BattleLife.Fx
             }
             am?.Play(Surfaces.ImpactKey(kind), p, shotgun ? 0.55f : 1f);
             var refl = Vector3.Reflect(shotDir, n);
+            ImpactCards(p, n, kind, shotgun ? 0.6f : cls == "sniper" ? 1.3f : 1f);
             switch (kind)
             {
                 case SurfaceKind.Metal:
@@ -296,8 +327,34 @@ namespace BattleLife.Fx
                 Decals.BulletHole(p, n, kind, shotgun ? 0.08f : cls == "sniper" ? 0.2f : 0.13f);
         }
 
+        /// md's flipbooks on top of the streaks: a spark burst card on metal/concrete, a dust puff on
+        /// concrete/dirt/wood. Cards are billboards, so the pivot (impact point low in the frame) is
+        /// matched by lifting the card centre along the surface normal and world up.
+        void ImpactCards(Vector3 p, Vector3 n, SurfaceKind kind, float scale)
+        {
+            if (DistanceToListener(p) < 1.2f) return;   // a card at the lens would fill the screen
+            var lift = (n + Vector3.up).normalized;
+            if (_sparkCard != null && (kind == SurfaceKind.Metal || (kind == SurfaceKind.Concrete && Random.value < 0.5f)))
+            {
+                float s = (kind == SurfaceKind.Metal ? 0.7f : 0.45f) * scale;
+                _sparkCard.Burst(p + lift * s * 0.32f, n, 1, Vector2.zero, new Vector2(s * 0.85f, s * 1.15f), new Vector2(0.4f, 0.55f), Color.white, 0f);
+            }
+            if (_dustCard != null && kind != SurfaceKind.Metal)
+            {
+                float s = (kind == SurfaceKind.Dirt || kind == SurfaceKind.Grass ? 1.1f : 0.8f) * scale;
+                var tint = kind == SurfaceKind.Wood ? new Color(0.75f, 0.62f, 0.48f, 0.8f)
+                         : kind == SurfaceKind.Concrete ? new Color(0.85f, 0.84f, 0.82f, 0.75f) : new Color(0.72f, 0.6f, 0.46f, 0.85f);
+                _dustCard.Burst(p + lift * s * 0.4f, n, 1, new Vector2(0.05f, 0.2f), new Vector2(s * 0.85f, s * 1.15f), new Vector2(0.9f, 1.3f), tint, 30f);
+            }
+        }
+
         void BloodBurst(Vector3 p, Vector3 n, Vector3 shotDir, float mul)
         {
+            if (_bloodCard != null)
+            {
+                float s = Mathf.Lerp(0.55f, 0.9f, mul);
+                _bloodCard.Burst(p + Vector3.up * s * 0.2f, n, 1, Vector2.zero, new Vector2(s * 0.85f, s * 1.15f), new Vector2(0.45f, 0.6f), Color.white, 0f);
+            }
             var spray = Vector3.Lerp(n, shotDir, 0.5f).normalized;
             _blood.Burst(p, spray, (int)(12 * mul) + 3, new Vector2(1.5f, 4.5f), new Vector2(0.03f, 0.07f), new Vector2(0.35f, 0.7f), Color.white, 55f);
             _blood.Burst(p, shotDir, (int)(6 * mul) + 1, new Vector2(2f, 5f), new Vector2(0.03f, 0.06f), new Vector2(0.3f, 0.6f), Color.white, 30f);   // exit spray
@@ -396,6 +453,7 @@ namespace BattleLife.Fx
             _tpSparks.Burst(p, Vector3.up, 1, new Vector2(0.2f, 0.6f), new Vector2(0.025f, 0.05f), new Vector2(0.6f, 1.1f), new Color(0.5f, 0.9f, 1f), 60f, 0.4f);
 
         /// For the debug overlay and tests: particles alive in all emitters.
-        public int LiveParticles => _sparks.Alive + _glow.Alive + _smoke.Alive + _debris.Alive + _blood.Alive + _bloodMist.Alive + _tpSparks.Alive + _flashFront.Alive + _flashSide.Alive;
+        public int LiveParticles => _sparks.Alive + _glow.Alive + _smoke.Alive + _debris.Alive + _blood.Alive + _bloodMist.Alive + _tpSparks.Alive + _flashFront.Alive + _flashSide.Alive
+            + (_sparkCard?.Alive ?? 0) + (_dustCard?.Alive ?? 0) + (_bloodCard?.Alive ?? 0);
     }
 }

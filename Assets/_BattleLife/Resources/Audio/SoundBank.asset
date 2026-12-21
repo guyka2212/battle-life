@@ -1,0 +1,1524 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f47b268e075fe5244b631e255da07422, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Audio.SoundBank
+  mixer: {fileID: 24100000, guid: 59fcf9b241bbea645b9fc76fc98f98ac, type: 2}
+  entries:
+  - key: amb_lamp_hum_loop
+    clips:
+    - {fileID: 8300000, guid: ae557d6f83eb83542ab29103b176c470, type: 3}
+    spec:
+      bus: 3
+      spatial: 1
+      loop: 1
+      volume: 0.35
+      minDistance: 1
+      maxDistance: 9
+      pitchJitter: 0
+      volumeJitter: 0
+      group: ambience
+      priority: 8
+  - key: amb_rumble_loop
+    clips:
+    - {fileID: 8300000, guid: e8f23a916e4106c4997c30c65dc3da83, type: 3}
+    spec:
+      bus: 3
+      spatial: 0
+      loop: 1
+      volume: 0.4
+      minDistance: 1
+      maxDistance: 9
+      pitchJitter: 0
+      volumeJitter: 0
+      group: ambience
+      priority: 8
+  - key: amb_wind_loop
+    clips:
+    - {fileID: 8300000, guid: 7de202446496fe74db8656b1eb96c030, type: 3}
+    spec:
+      bus: 3
+      spatial: 0
+      loop: 1
+      volume: 0.4
+      minDistance: 1
+      maxDistance: 9
+      pitchJitter: 0
+      volumeJitter: 0
+      group: ambience
+      priority: 8
+  - key: hit_flesh
+    clips:
+    - {fileID: 8300000, guid: f3edff97e66ff3746b05c464b461bde0, type: 3}
+    - {fileID: 8300000, guid: daeec167cebddb947808ded6b7a9f2d6, type: 3}
+    - {fileID: 8300000, guid: 5a9d007dca2712a4798f51f6fa4740a1, type: 3}
+    - {fileID: 8300000, guid: edfd24f09048fd147b454618b03a6ebb, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.85
+      minDistance: 2
+      maxDistance: 30
+      pitchJitter: 0.08
+      volumeJitter: 0.1
+      group: impact
+      priority: 3
+  - key: hit_flesh_player
+    clips:
+    - {fileID: 8300000, guid: 7cb1564bfc7e18346b4a8c183cc2b47f, type: 3}
+    - {fileID: 8300000, guid: f15982d2843baea44930b1a2e0b76acd, type: 3}
+    - {fileID: 8300000, guid: fcee0875076d7b443864d15559c9385c, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.85
+      minDistance: 2
+      maxDistance: 30
+      pitchJitter: 0.08
+      volumeJitter: 0.1
+      group: impact
+      priority: 3
+  - key: imp_concrete
+    clips:
+    - {fileID: 8300000, guid: 0bcc8e50323cfa44f9cffd170bf7aea6, type: 3}
+    - {fileID: 8300000, guid: f8f52a04905f8ad4db45a9df6a2725b7, type: 3}
+    - {fileID: 8300000, guid: e3105dec29c1ea741956be2a5be4c696, type: 3}
+    - {fileID: 8300000, guid: ad93160f7eed61647b45b28e1126045f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 1.5
+      maxDistance: 35
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: impact
+      priority: 2
+  - key: imp_dirt
+    clips:
+    - {fileID: 8300000, guid: 39ae91382c4fc344e8ec1f180ed47507, type: 3}
+    - {fileID: 8300000, guid: b6949c7ac66bd2a469a5f2448b6cf47d, type: 3}
+    - {fileID: 8300000, guid: 41bcae184c09d34469447b768e851a88, type: 3}
+    - {fileID: 8300000, guid: b6359a4c5fba17741a785e8f3d7a5d8b, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 1.5
+      maxDistance: 35
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: impact
+      priority: 2
+  - key: imp_metal
+    clips:
+    - {fileID: 8300000, guid: 532ded9d71535bb4b8a267e71937ecc7, type: 3}
+    - {fileID: 8300000, guid: 4ba35986e39752243a7cfc7b363a3b9a, type: 3}
+    - {fileID: 8300000, guid: 7f45871a47316da4e83f7510e4dd5ce7, type: 3}
+    - {fileID: 8300000, guid: a0748cb591a588f49ba3618822899683, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 1.5
+      maxDistance: 35
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: impact
+      priority: 2
+  - key: imp_wood
+    clips:
+    - {fileID: 8300000, guid: b7212a8960ba3034aa83f7ec2c9cbc97, type: 3}
+    - {fileID: 8300000, guid: b9cd49a5b95eb614cb356d68e6183648, type: 3}
+    - {fileID: 8300000, guid: 6ed76744c3b58dc45a3e4563139bbd2e, type: 3}
+    - {fileID: 8300000, guid: e987dff1ce3c27446ab3fc36b93a1739, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 1.5
+      maxDistance: 35
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: impact
+      priority: 2
+  - key: mus_combat_loop
+    clips:
+    - {fileID: 8300000, guid: b9b48043d638a9b41b1b6fa80ff5bddc, type: 3}
+    spec:
+      bus: 1
+      spatial: 0
+      loop: 1
+      volume: 0.5
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0
+      volumeJitter: 0
+      group: music
+      priority: 9
+  - key: mus_menu_loop
+    clips:
+    - {fileID: 8300000, guid: 7f3e47814b9dbab4380446d47a7390fc, type: 3}
+    spec:
+      bus: 1
+      spatial: 0
+      loop: 1
+      volume: 0.5
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0
+      volumeJitter: 0
+      group: music
+      priority: 9
+  - key: ply_death
+    clips:
+    - {fileID: 8300000, guid: 762fa44f5cfe55345a0d8027c36768bc, type: 3}
+    - {fileID: 8300000, guid: 280983ca57f4da543ad8d289e945bbf7, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_heartbeat_loop
+    clips:
+    - {fileID: 8300000, guid: b26e1293ba132eb4fa77d804734f0a7f, type: 3}
+    spec:
+      bus: 0
+      spatial: 0
+      loop: 1
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_hurt
+    clips:
+    - {fileID: 8300000, guid: dbda04b4b629b4a4ba75c70e0d6bff0f, type: 3}
+    - {fileID: 8300000, guid: e08774e1d76bb4c47b77b4f814bb25d0, type: 3}
+    - {fileID: 8300000, guid: 325bc2e1a0b83e44e9e65c4e8be9b478, type: 3}
+    - {fileID: 8300000, guid: 4b858435f221a9d4099a9194a9ff42e0, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_jump
+    clips:
+    - {fileID: 8300000, guid: be5100de723558d41b80505b1ebe017e, type: 3}
+    - {fileID: 8300000, guid: 214b771132faba54995594009d06ce7d, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_land
+    clips:
+    - {fileID: 8300000, guid: e8775cb6f2ce295419cf1f6cfc2b9499, type: 3}
+    - {fileID: 8300000, guid: 60114b34bcb96ce42a3e61943e4a8a28, type: 3}
+    - {fileID: 8300000, guid: 8b8851fd7b79f2344bd3935358a64558, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_roll
+    clips:
+    - {fileID: 8300000, guid: 9502952b3b8fcc846a6c1236e9fbebc0, type: 3}
+    - {fileID: 8300000, guid: 8941dac23f560104c9a33b6630a0972f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_slide_loop
+    clips:
+    - {fileID: 8300000, guid: 45b038d1fc79c404eab6b56e7e0466a2, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 1
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.05
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_tp_charge
+    clips:
+    - {fileID: 8300000, guid: edb5074e67338ab4f8afedb5030e3d4e, type: 3}
+    - {fileID: 8300000, guid: 0ceeeff6eedcece47b74c8fd56cc7d0f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 45
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: ply_tp_whoosh
+    clips:
+    - {fileID: 8300000, guid: 6cdbd9e0bf9559c4dab112b36fb943ee, type: 3}
+    - {fileID: 8300000, guid: 4953abdefc28fa84e9808b7ee059b937, type: 3}
+    - {fileID: 8300000, guid: 6b8089c47ef5e0b478271829cb09b9cb, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.8
+      minDistance: 1.5
+      maxDistance: 45
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: player
+      priority: 4
+  - key: step_concrete
+    clips:
+    - {fileID: 8300000, guid: 2f1047beda8e3ad4f9e5b0bdbcdb8e47, type: 3}
+    - {fileID: 8300000, guid: 59e246103ff34c242b62d0b482c252a2, type: 3}
+    - {fileID: 8300000, guid: f8b30152677af6b4194048d5d924f2e9, type: 3}
+    - {fileID: 8300000, guid: ea5e0e0f26f61b44a9cfd7e0d6eb1600, type: 3}
+    - {fileID: 8300000, guid: 3b740bf7f63e9834abb418a8e55a82b2, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.45
+      minDistance: 1
+      maxDistance: 22
+      pitchJitter: 0.08
+      volumeJitter: 0.15
+      group: steps
+      priority: 1
+  - key: step_dirt
+    clips:
+    - {fileID: 8300000, guid: 523f72c6b681f5a4e87cbd836ab75d0c, type: 3}
+    - {fileID: 8300000, guid: 648aac4092d68c6449d3d497ac425652, type: 3}
+    - {fileID: 8300000, guid: 154777b9c1380d24186949774d1d7192, type: 3}
+    - {fileID: 8300000, guid: 98518dc31f611de4ea38ffeed5a460c9, type: 3}
+    - {fileID: 8300000, guid: ab510a13c1a81d54385a32e4132c4cb9, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.45
+      minDistance: 1
+      maxDistance: 22
+      pitchJitter: 0.08
+      volumeJitter: 0.15
+      group: steps
+      priority: 1
+  - key: step_grass
+    clips:
+    - {fileID: 8300000, guid: 8b3f49ccb9ad4c44586653901610e28c, type: 3}
+    - {fileID: 8300000, guid: 2b980ba196464e7489ee64db0457cf2a, type: 3}
+    - {fileID: 8300000, guid: 8e0b6802bc952d8469ab7d43fc47a207, type: 3}
+    - {fileID: 8300000, guid: fad18b0bb628f4041a34050eba325c28, type: 3}
+    - {fileID: 8300000, guid: 0b03f05e593ce7d4087abc9f1745f5c1, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.45
+      minDistance: 1
+      maxDistance: 22
+      pitchJitter: 0.08
+      volumeJitter: 0.15
+      group: steps
+      priority: 1
+  - key: step_metal
+    clips:
+    - {fileID: 8300000, guid: 24f5e7855f5d0a34880d1aca1b9bded0, type: 3}
+    - {fileID: 8300000, guid: badaec701fdcd0e4db7a05220cd4290b, type: 3}
+    - {fileID: 8300000, guid: 0381a32fcf5a9014b9a81ff395761788, type: 3}
+    - {fileID: 8300000, guid: 096c2b52d72de6a43ae9e9f53d81d9d4, type: 3}
+    - {fileID: 8300000, guid: 23bbd3c953129c447bddc5548d74fd0f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.45
+      minDistance: 1
+      maxDistance: 22
+      pitchJitter: 0.08
+      volumeJitter: 0.15
+      group: steps
+      priority: 1
+  - key: ui_cashout
+    clips:
+    - {fileID: 8300000, guid: 9ad8ec7d119c5d341995044d566ca5bf, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_click
+    clips:
+    - {fileID: 8300000, guid: 5ffd05afa06243948b5bf422e0d4bf97, type: 3}
+    - {fileID: 8300000, guid: 83e9f5a58f8f23f47a50474350afa719, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_error
+    clips:
+    - {fileID: 8300000, guid: 9609c1280004a6f40bebd20ce00609e0, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_headshot
+    clips:
+    - {fileID: 8300000, guid: 18228113b4632b9419f5cef29f232564, type: 3}
+    - {fileID: 8300000, guid: 01c19a2d61ee98d4bb5bdf8714973324, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_hitmarker
+    clips:
+    - {fileID: 8300000, guid: 92749a3bc039bef4a9aa052f22412b72, type: 3}
+    - {fileID: 8300000, guid: 5401c680a63441541afd235b05dfea80, type: 3}
+    - {fileID: 8300000, guid: a8449ec858301fa4d8795d6ec4201566, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_hover
+    clips:
+    - {fileID: 8300000, guid: 4cd750cffa7a1a64291fc933c9397266, type: 3}
+    - {fileID: 8300000, guid: f7dc083d45a85314d9ceebb50829cef2, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_kill
+    clips:
+    - {fileID: 8300000, guid: 7a1cf9bd3dcf37241ad36c6ba5bc1c14, type: 3}
+    - {fileID: 8300000, guid: b9839b7bf1b27ab449ec98884a047af2, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_levelup
+    clips:
+    - {fileID: 8300000, guid: 36834a97f5ee9c2429e0424a4df9caf4, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_purchase
+    clips:
+    - {fileID: 8300000, guid: 3b1c978f2292e88408e77d7533ec45b1, type: 3}
+    - {fileID: 8300000, guid: 033e657b11fd4bf48bc0aacc026c9a88, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_wave_clear
+    clips:
+    - {fileID: 8300000, guid: 15009d2d22dffb14ebc2702d071e23a7, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_wave_start
+    clips:
+    - {fileID: 8300000, guid: 203ebf7ccfe791f4ea585539d835d51c, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: ui_zone_warning
+    clips:
+    - {fileID: 8300000, guid: 5f7da06f23a6426419ed4e71831c4e30, type: 3}
+    spec:
+      bus: 2
+      spatial: 0
+      loop: 0
+      volume: 0.7
+      minDistance: 1.5
+      maxDistance: 30
+      pitchJitter: 0.02
+      volumeJitter: 0.04
+      group: ui
+      priority: 6
+  - key: wpn_energy_bolt
+    clips:
+    - {fileID: 8300000, guid: 918e4623d89a39a40be2398f66a28a80, type: 3}
+    - {fileID: 8300000, guid: f33f741fe6cd9e641aa7dc7d9fd486d0, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_energy_dry
+    clips:
+    - {fileID: 8300000, guid: e608e758f9412284e8a5999b0adae882, type: 3}
+    - {fileID: 8300000, guid: 119e098c0805c094cb4ca2bcbac12098, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_energy_equip
+    clips:
+    - {fileID: 8300000, guid: ddca44141cb233a409a73dd2a1636fbb, type: 3}
+    - {fileID: 8300000, guid: f76dcf38979d49b418cabae84c3beaf0, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_energy_fire
+    clips:
+    - {fileID: 8300000, guid: 3756381ea387dea46a87803dbfadbb4f, type: 3}
+    - {fileID: 8300000, guid: c3ad93403f73ffb4bb33425af4003ddf, type: 3}
+    - {fileID: 8300000, guid: 1c86bf95705ad164dab48cf598040718, type: 3}
+    - {fileID: 8300000, guid: a2a65780442ce2f4bb115e6142d2d44e, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_energy_magin
+    clips:
+    - {fileID: 8300000, guid: 9d54a19c45d320445b290c239b6e4e43, type: 3}
+    - {fileID: 8300000, guid: 7f7c45450b5bc024f93524e2b3c2376e, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_energy_magout
+    clips:
+    - {fileID: 8300000, guid: aee601617142bef42991ca123e43bfe4, type: 3}
+    - {fileID: 8300000, guid: 6e825630e5b22264388df8fde5cbf6b6, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_energy_tail
+    clips:
+    - {fileID: 8300000, guid: 9af830b9bacc8e14c94f4a654a7d642c, type: 3}
+    - {fileID: 8300000, guid: 1d813a8434808b74ba89ccb80fa6b725, type: 3}
+    - {fileID: 8300000, guid: 68b9e9f9b4225634b9be1a10fc2ab3dc, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_lmg_bolt
+    clips:
+    - {fileID: 8300000, guid: ee12003c9cb17534389ddba7952490fe, type: 3}
+    - {fileID: 8300000, guid: b85035e8b2f0c6b4d82586681d8ae97f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_lmg_dry
+    clips:
+    - {fileID: 8300000, guid: 4b82cc4e8694a0e4a93e3f030e2ad3ed, type: 3}
+    - {fileID: 8300000, guid: db61903a74d935841ac4003fc2d00032, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_lmg_equip
+    clips:
+    - {fileID: 8300000, guid: df913d03f6ccfcc4f87c6bd5f7b9f1a0, type: 3}
+    - {fileID: 8300000, guid: 2f5e4a4c6203b0a4388c967feaa0d273, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_lmg_fire
+    clips:
+    - {fileID: 8300000, guid: 2d2445816e432b147ba4a1d427df6acd, type: 3}
+    - {fileID: 8300000, guid: 8b1daf026b7162942a45ea9eb753113d, type: 3}
+    - {fileID: 8300000, guid: b3d1dcae6c241864aa578359556c0b64, type: 3}
+    - {fileID: 8300000, guid: 9df987c44352a434da7d59673f472354, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_lmg_magin
+    clips:
+    - {fileID: 8300000, guid: 325e9fce4fce6714390894055699abe6, type: 3}
+    - {fileID: 8300000, guid: cec10a3735e83794895cf728bb7db7e8, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_lmg_magout
+    clips:
+    - {fileID: 8300000, guid: b651e90f439521c4da37e9cb60e99ab5, type: 3}
+    - {fileID: 8300000, guid: f55b6e0e4ea8b534da44a7cd862feae1, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_lmg_tail
+    clips:
+    - {fileID: 8300000, guid: 49a09006a3796034aaac4bf2f94e5d53, type: 3}
+    - {fileID: 8300000, guid: ddecf8c4a4d026e4099c23eaa35c39bc, type: 3}
+    - {fileID: 8300000, guid: d48e6ce5fde502d4cb81e5f26b17f950, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_pistol_bolt
+    clips:
+    - {fileID: 8300000, guid: 6d81a860742e15d429253d12224aa09c, type: 3}
+    - {fileID: 8300000, guid: 7325f4184459db041bab4fcaadcda8fc, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_pistol_dry
+    clips:
+    - {fileID: 8300000, guid: 0da1fcb5f31801b45bdd9cc37701dc4c, type: 3}
+    - {fileID: 8300000, guid: 4524a86dbb63fb54596b7799c95d9663, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_pistol_equip
+    clips:
+    - {fileID: 8300000, guid: e22365ae1686d53479ff33ca9fe1b8f2, type: 3}
+    - {fileID: 8300000, guid: 327799774c10d394b854a623b7371344, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_pistol_fire
+    clips:
+    - {fileID: 8300000, guid: 21b4c6c915f03d648a796c196e441750, type: 3}
+    - {fileID: 8300000, guid: e5febf893ca3a094eb205533b41a756d, type: 3}
+    - {fileID: 8300000, guid: e5e9949c01cda444ea7681ce47b500d2, type: 3}
+    - {fileID: 8300000, guid: 28d37fe578e6de54e900f4fc164346a8, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_pistol_magin
+    clips:
+    - {fileID: 8300000, guid: deab14fd39680574cbc7073e8bf87b21, type: 3}
+    - {fileID: 8300000, guid: 0fbf0e5bbafb8804aaaf71fc8dd4adf9, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_pistol_magout
+    clips:
+    - {fileID: 8300000, guid: 06bf54d90549f894f925fdc1884131bd, type: 3}
+    - {fileID: 8300000, guid: c1c0443eb74c2a745832870a8f916b38, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_pistol_tail
+    clips:
+    - {fileID: 8300000, guid: 1332ae2613e5c6440b188dd4ff89db76, type: 3}
+    - {fileID: 8300000, guid: f255130b3e0f27f4dbb0403df17adecd, type: 3}
+    - {fileID: 8300000, guid: 4e2c36b1ecb083c4db5f4b932f129064, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_rifle_bolt
+    clips:
+    - {fileID: 8300000, guid: a963bcab8040bdf4783875d875c51064, type: 3}
+    - {fileID: 8300000, guid: 94c3afe173a23b64da84c3a51c6f0195, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_rifle_dry
+    clips:
+    - {fileID: 8300000, guid: 42dfd55340bbff64b98ab5a720133c70, type: 3}
+    - {fileID: 8300000, guid: 5e7017740cfc25449bd2a825e0e91531, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_rifle_equip
+    clips:
+    - {fileID: 8300000, guid: ddc60b736d3768a419da9754cb1e3fd0, type: 3}
+    - {fileID: 8300000, guid: 610353618dbfa944dbfab26a2e51f354, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_rifle_fire
+    clips:
+    - {fileID: 8300000, guid: ecd37189bcfaf2f4582ace4321eca26a, type: 3}
+    - {fileID: 8300000, guid: 3eb4cd9103bd6144f88e077f0973cf99, type: 3}
+    - {fileID: 8300000, guid: 4bfffecae84bb5247bda651962e65edb, type: 3}
+    - {fileID: 8300000, guid: ac14c64046df97945a702e8c54c0a0b4, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_rifle_magin
+    clips:
+    - {fileID: 8300000, guid: a0474aaf5be2b61479f161d5748011cf, type: 3}
+    - {fileID: 8300000, guid: 71373ce8a4073bf4db3849245b9cd72f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_rifle_magout
+    clips:
+    - {fileID: 8300000, guid: 18b704f8c3a29a6469a96af327492eaf, type: 3}
+    - {fileID: 8300000, guid: 57bc26a72390cd84fb46e8321e86ff89, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_rifle_tail
+    clips:
+    - {fileID: 8300000, guid: be8c4688dc45cba488d8d8ec4e4ae6cf, type: 3}
+    - {fileID: 8300000, guid: 06e27dc35d1a6f643a87c6617ae46ebb, type: 3}
+    - {fileID: 8300000, guid: 3a17f903230a39a409f58f2662bd5a38, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_shotgun_bolt
+    clips:
+    - {fileID: 8300000, guid: 196c9753940c77c4a8a724f9c964d980, type: 3}
+    - {fileID: 8300000, guid: d570318d54ccefd48a005004e098717e, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_shotgun_dry
+    clips:
+    - {fileID: 8300000, guid: c7192a2aeb1f87b4f9853a03b88b7ab0, type: 3}
+    - {fileID: 8300000, guid: 40ab57c10eccf5c4385d897ef350c354, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_shotgun_equip
+    clips:
+    - {fileID: 8300000, guid: 612ae43218bdb9449b07db9cec37b382, type: 3}
+    - {fileID: 8300000, guid: b02f4c82c701eb4468b72dcb8db7edb6, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_shotgun_fire
+    clips:
+    - {fileID: 8300000, guid: 0c333e38e27c69e4890685959a644e25, type: 3}
+    - {fileID: 8300000, guid: 731f7937059c32647a1554a3e7ac0252, type: 3}
+    - {fileID: 8300000, guid: 23c8c4aa66b48cd49bb7eb34e0036366, type: 3}
+    - {fileID: 8300000, guid: a446ffa0c37a67b4986601daf30e96ef, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_shotgun_magin
+    clips:
+    - {fileID: 8300000, guid: c123b280a74a48b4191bd939799938a6, type: 3}
+    - {fileID: 8300000, guid: a4dbcf93453c8384ebaeb6ceeb8d6f5b, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_shotgun_magout
+    clips:
+    - {fileID: 8300000, guid: 8a172a2b6f55cf34db3627dab7faa862, type: 3}
+    - {fileID: 8300000, guid: 8355ebe8a6673d94f8906c26c36fbc2f, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_shotgun_tail
+    clips:
+    - {fileID: 8300000, guid: 692240befd5572347853606d916fc310, type: 3}
+    - {fileID: 8300000, guid: e3b74a19d46a7af40a75268ecc10da9b, type: 3}
+    - {fileID: 8300000, guid: 0936e73853f344e42ac338e3b8fac83e, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_smg_bolt
+    clips:
+    - {fileID: 8300000, guid: d720f5b476f09794b9403feb9f4d423a, type: 3}
+    - {fileID: 8300000, guid: 2a88b2c3807edb04ba5a8e5764ff2534, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_smg_dry
+    clips:
+    - {fileID: 8300000, guid: 2d9d3c14be7ceea42be3d916b153a117, type: 3}
+    - {fileID: 8300000, guid: 97d41c489685fdf41b9787f7504e98e0, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_smg_equip
+    clips:
+    - {fileID: 8300000, guid: 987d205e8fb52c94ebcf5c829898f22f, type: 3}
+    - {fileID: 8300000, guid: db5ff907b9c957c4eb30b08a5cb527b6, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_smg_fire
+    clips:
+    - {fileID: 8300000, guid: 8ed7a296b76cad24f9acd8c26b4cc676, type: 3}
+    - {fileID: 8300000, guid: 40613f48f917ac54a81a64595fd23f7c, type: 3}
+    - {fileID: 8300000, guid: 0f0476b3b4f19a24bbe75d888fb20918, type: 3}
+    - {fileID: 8300000, guid: de12f38df880950479e110851a7345a1, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_smg_magin
+    clips:
+    - {fileID: 8300000, guid: 301d1c68f9035d94b9b5edfd21053f26, type: 3}
+    - {fileID: 8300000, guid: 398c232b32589b94c9829a1b4775e0b6, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_smg_magout
+    clips:
+    - {fileID: 8300000, guid: 2cb1d6c273cf628449f19deaea97d2e2, type: 3}
+    - {fileID: 8300000, guid: 58f0acc111e2d61469cf6ac9b8c613c3, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_smg_tail
+    clips:
+    - {fileID: 8300000, guid: 0a4343b3ab937c5408bcec3e2b893f50, type: 3}
+    - {fileID: 8300000, guid: 0bd0f4c6be05a5344be7664b0af7ee48, type: 3}
+    - {fileID: 8300000, guid: ac49f9d064d89f1438892b71fa2c6b95, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: wpn_sniper_bolt
+    clips:
+    - {fileID: 8300000, guid: da377ec14a7fef341b99f21386d3051c, type: 3}
+    - {fileID: 8300000, guid: 21b4d6d281bc5d04e9c0a10e15216c95, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_sniper_dry
+    clips:
+    - {fileID: 8300000, guid: 9df4eefe0c0de1844b45cd7c4433ef30, type: 3}
+    - {fileID: 8300000, guid: 3bd8b43f6b423be468581944e579b78b, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_sniper_equip
+    clips:
+    - {fileID: 8300000, guid: accc2d228236a39449d886382f35a8b0, type: 3}
+    - {fileID: 8300000, guid: 41680f0c969e37d4b856b4bf7455bc14, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_sniper_fire
+    clips:
+    - {fileID: 8300000, guid: eb030fda1511855419b3ea298be6e805, type: 3}
+    - {fileID: 8300000, guid: 01b81bdba39a8ab4ca4ee5035721fdd8, type: 3}
+    - {fileID: 8300000, guid: 396d878101da1bf4088a2bf166037611, type: 3}
+    - {fileID: 8300000, guid: 40492b5186cf97649b6cb4da251039d3, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 1
+      minDistance: 4
+      maxDistance: 90
+      pitchJitter: 0.04
+      volumeJitter: 0.1
+      group: gunfire
+      priority: 5
+  - key: wpn_sniper_magin
+    clips:
+    - {fileID: 8300000, guid: c42555c1130526947a21393f83af7064, type: 3}
+    - {fileID: 8300000, guid: 8a7ac1cd4b3fdf24a97eb893195e9b78, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_sniper_magout
+    clips:
+    - {fileID: 8300000, guid: d9401aee4da0ccd42831d586cf953fef, type: 3}
+    - {fileID: 8300000, guid: 3082168eec1656b48a75fd6a21daa73b, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.7
+      minDistance: 1
+      maxDistance: 14
+      pitchJitter: 0.03
+      volumeJitter: 0.1
+      group: foley
+      priority: 4
+  - key: wpn_sniper_tail
+    clips:
+    - {fileID: 8300000, guid: 207fe286d29baaa4cbaaf3e565580c70, type: 3}
+    - {fileID: 8300000, guid: 4383bd3b113eeca4ba2729fc5f09c474, type: 3}
+    - {fileID: 8300000, guid: 5ed55ab1a74c0b642949508d6dbd92f0, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.55
+      minDistance: 22
+      maxDistance: 320
+      pitchJitter: 0.06
+      volumeJitter: 0.1
+      group: guntail
+      priority: 3
+  - key: zmb_runner_death
+    clips:
+    - {fileID: 8300000, guid: d9d18706d32bd42438475ea1097d4b33, type: 3}
+    - {fileID: 8300000, guid: 2baac054e9244c045a085487f264a4dc, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 4
+  - key: zmb_runner_idle
+    clips:
+    - {fileID: 8300000, guid: 16e2e94f158a32146aa3eda5f4bb072e, type: 3}
+    - {fileID: 8300000, guid: 0efca432d31b3fe4da818d0a4acee71e, type: 3}
+    - {fileID: 8300000, guid: 3d6f008c0b2b2ea48976e7fe372332e2, type: 3}
+    - {fileID: 8300000, guid: 5c8a757f0ebd08e4aaf5d8576ce5bb8f, type: 3}
+    - {fileID: 8300000, guid: a4223f8026b9e814b980da2412f6c477, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2
+  - key: zmb_runner_pain
+    clips:
+    - {fileID: 8300000, guid: 299b5d4a2f97e914186430303bfb26e8, type: 3}
+    - {fileID: 8300000, guid: 330b58b911d6f5b47a4c90ed4e5f9caa, type: 3}
+    - {fileID: 8300000, guid: f02b2be6e20bec54dbe13e29f0e3419a, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2
+  - key: zmb_step
+    clips:
+    - {fileID: 8300000, guid: 684a89f6a264cbf4193ebd61d91ed85d, type: 3}
+    - {fileID: 8300000, guid: df601a7a4ae00444689b17b70b49bb4c, type: 3}
+    - {fileID: 8300000, guid: 3151df67533f34f4a9fa8eaa98b617f7, type: 3}
+    - {fileID: 8300000, guid: 513c29094f8983246b09afa2497c71ce, type: 3}
+    - {fileID: 8300000, guid: 26251f70c04ec524e932bf1059a9823d, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.6
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: steps
+      priority: 2
+  - key: zmb_swipe
+    clips:
+    - {fileID: 8300000, guid: ac5235e5cdf5fa44794e9bb67e3195e9, type: 3}
+    - {fileID: 8300000, guid: 7f91e10944f91da47b21772884220567, type: 3}
+    - {fileID: 8300000, guid: ff855ccdea0f1ea49b9cad5c868555e1, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.6
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombie
+      priority: 2
+  - key: zmb_tank_death
+    clips:
+    - {fileID: 8300000, guid: a2cb0319ffc8b9146acbbde0b082f173, type: 3}
+    - {fileID: 8300000, guid: cdbfe116fb7bb4c41a9e5030ddc9a95e, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.9
+      minDistance: 4
+      maxDistance: 45
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 4
+  - key: zmb_tank_idle
+    clips:
+    - {fileID: 8300000, guid: a5df3e2496a133c41bdf8d0710f479b9, type: 3}
+    - {fileID: 8300000, guid: 5aa684a9850ad194ebbb19cf7dc4a625, type: 3}
+    - {fileID: 8300000, guid: 82e51fa22bdb8c5409e467913a93798e, type: 3}
+    - {fileID: 8300000, guid: 08ecc29587cec1f408a49d532e746072, type: 3}
+    - {fileID: 8300000, guid: c97fa3ea392e9e54d9f577456a02cf64, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.9
+      minDistance: 4
+      maxDistance: 45
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2
+  - key: zmb_tank_pain
+    clips:
+    - {fileID: 8300000, guid: ca8847dc6b29b584a9f109d83488bd76, type: 3}
+    - {fileID: 8300000, guid: 42e53376eefaa3b4796e038fd5458490, type: 3}
+    - {fileID: 8300000, guid: e70fd2d1131cda64f8fa475112c0508c, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.9
+      minDistance: 4
+      maxDistance: 45
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2
+  - key: zmb_tank_step
+    clips:
+    - {fileID: 8300000, guid: 463a20d05bac2cc47aab9ce9ca88b6d6, type: 3}
+    - {fileID: 8300000, guid: 081b2afd4cd296a49a3eb89ba2104874, type: 3}
+    - {fileID: 8300000, guid: dfe85187f37c8f340a6ef4d5f3ccc1a7, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.9
+      minDistance: 4
+      maxDistance: 45
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: steps
+      priority: 2
+  - key: zmb_walker_death
+    clips:
+    - {fileID: 8300000, guid: d15e014a4d9f9e142ae9f4c66d6dcaf9, type: 3}
+    - {fileID: 8300000, guid: d7520ff25f66cb94ba99f318e52771a8, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 4
+  - key: zmb_walker_idle
+    clips:
+    - {fileID: 8300000, guid: 37fa00950c9aad345afe6aa28162b2e2, type: 3}
+    - {fileID: 8300000, guid: 0152f6002f13cb447aec9ea761ac1b18, type: 3}
+    - {fileID: 8300000, guid: 5c8da2fcb51758648a0dd933d6e2cd9c, type: 3}
+    - {fileID: 8300000, guid: cf41f49ebc5ccf3458697e8d2d469930, type: 3}
+    - {fileID: 8300000, guid: 8dd8b757718d8bb44b8068deb4609733, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2
+  - key: zmb_walker_pain
+    clips:
+    - {fileID: 8300000, guid: d94c4ff85b658e644977817c78973d84, type: 3}
+    - {fileID: 8300000, guid: 0e641a28160bc664c9d7810f6f8c4af0, type: 3}
+    - {fileID: 8300000, guid: 5f87397d5b25ef646b416b8b5db51952, type: 3}
+    spec:
+      bus: 0
+      spatial: 1
+      loop: 0
+      volume: 0.75
+      minDistance: 2
+      maxDistance: 32
+      pitchJitter: 0.1
+      volumeJitter: 0.1
+      group: zombievoice
+      priority: 2

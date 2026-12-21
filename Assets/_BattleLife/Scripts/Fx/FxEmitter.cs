@@ -25,6 +25,9 @@ namespace BattleLife.Fx
             public AnimationCurve size;   // over lifetime
             public bool mesh;             // render debris as small cubes
             public float rotationSpeed;
+            public int sheet;             // >1: texture sheet of sheet x sheet tiles
+            public bool sheetPlay;        // true: play every tile over the particle's life (flipbook);
+                                          // false: one random tile per particle (variations atlas)
         }
 
         public FxEmitter(Transform parent, Settings s)
@@ -71,6 +74,26 @@ namespace BattleLife.Fx
                 var rot = System.rotationOverLifetime;
                 rot.enabled = true;
                 rot.z = new ParticleSystem.MinMaxCurve(-s.rotationSpeed, s.rotationSpeed);
+            }
+            if (s.sheet > 1)
+            {
+                var ts = System.textureSheetAnimation;
+                ts.enabled = true;
+                ts.mode = ParticleSystemAnimationMode.Grid;
+                ts.numTilesX = s.sheet; ts.numTilesY = s.sheet;
+                ts.animation = ParticleSystemAnimationType.WholeSheet;
+                if (s.sheetPlay)
+                {
+                    ts.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+                    ts.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0, 1, 1));
+                    ts.startFrame = 0f;
+                }
+                else
+                {
+                    ts.frameOverTime = 0f;
+                    ts.startFrame = new ParticleSystem.MinMaxCurve(0f, s.sheet * s.sheet - 0.01f);
+                }
+                ts.cycleCount = 1;
             }
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = s.material;

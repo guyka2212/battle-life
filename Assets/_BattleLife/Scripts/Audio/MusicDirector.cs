@@ -36,7 +36,7 @@ namespace BattleLife.Audio
             if (Time.unscaledTime >= _nextScan)
             {
                 _nextScan = Time.unscaledTime + 1f;
-                bool match = ZombiesMode.Instance || BattleMode.Instance || FindFirstObjectByType<UI.GameHud>();
+                bool match = ZombiesMode.Instance || BattleMode.Instance || FindAnyObjectByType<UI.GameHud>();
                 if (match != _inMatch || _bed == null || !_bed.Alive) SwitchScene(am, match);
                 var p = GameObject.FindGameObjectWithTag("Player");
                 _player = p && p.GetComponent<Weapons.WeaponHolder>() ? p.transform : FindLocalPlayer();
@@ -59,7 +59,7 @@ namespace BattleLife.Audio
         {
             var nl = Network.NetPlayer.Local;
             if (nl) return nl.transform;
-            var h = FindFirstObjectByType<Weapons.WeaponHolder>();
+            var h = FindAnyObjectByType<Weapons.WeaponHolder>();
             return h ? h.transform : null;
         }
 

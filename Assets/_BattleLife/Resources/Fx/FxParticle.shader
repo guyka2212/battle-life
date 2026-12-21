@@ -12,6 +12,8 @@ Shader "BattleLife/FxParticle"
         _Intensity ("Intensity", Float) = 1
         _ExposureWeight ("Exposure weight", Range(0,1)) = 0
         _AmbientWeight ("Ambient weight", Range(0,1)) = 0
+        _AlphaFade ("Fade rgb by alpha (One/One art)", Range(0,1)) = 0
+        _NearFade ("Fade out closer than (m, 0 = off)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 1
     }
@@ -43,6 +45,8 @@ Shader "BattleLife/FxParticle"
             float _Intensity;
             float _ExposureWeight;
             float _AmbientWeight;
+            float _AlphaFade;
+            float _NearFade;
             float4 _BL_FxAmbient;   // set globally by the game (rgb = scene ambient for alpha particles)
 
             struct Attributes
@@ -65,6 +69,9 @@ Shader "BattleLife/FxParticle"
                 float3 ws = TransformObjectToWorld(v.positionOS);
                 o.positionCS = TransformWorldToHClip(ws);
                 o.color = v.color;
+                // cards and smoke right in front of the lens would fill the screen: fade them out
+                float dist = length(GetCameraRelativePositionWS(ws));
+                o.color.a *= _NearFade > 0 ? saturate((dist - 0.3 * _NearFade) / (0.7 * _NearFade)) : 1.0;
                 o.uv = v.uv * _MainTex_ST.xy + _MainTex_ST.zw;
                 return o;
             }
@@ -75,7 +82,7 @@ Shader "BattleLife/FxParticle"
                 float4 c = tex * i.color * _Color;
                 float exposure = lerp(1.0, GetCurrentExposureMultiplier(), _ExposureWeight);
                 float3 ambient = lerp(float3(1, 1, 1), _BL_FxAmbient.rgb, _AmbientWeight);
-                c.rgb *= _Intensity * exposure * ambient;
+                c.rgb *= _Intensity * exposure * ambient * lerp(1.0, i.color.a * _Color.a, _AlphaFade);
                 return c;
             }
             ENDHLSL

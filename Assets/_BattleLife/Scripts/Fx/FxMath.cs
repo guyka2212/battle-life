@@ -30,6 +30,12 @@ namespace BattleLife.Fx
             "pistol" => 0.16f, "smg" => 0.15f, "shotgun" => 0.32f, "sniper" => 0.34f, "lmg" => 0.24f, "energy" => 0.2f, _ => 0.22f,
         };
 
+        /// Scale of md's flash mesh (authored for the rifle), per md's README.
+        public static float FlashMeshScale(string cls) => cls switch
+        {
+            "pistol" => 0.6f, "smg" => 0.8f, "shotgun" => 1.2f, "sniper" or "lmg" => 1.4f, _ => 1f,
+        };
+
         public static Color FlashColor(string cls) => cls == "energy" ? new Color(0.35f, 0.8f, 1f) : new Color(1f, 0.72f, 0.38f);
         public static Color TracerColor(string cls) => cls == "energy" ? new Color(0.35f, 0.85f, 1f) : new Color(1f, 0.82f, 0.45f);
 

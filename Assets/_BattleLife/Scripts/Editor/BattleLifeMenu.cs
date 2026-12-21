@@ -137,18 +137,20 @@ namespace BattleLife.EditorTools
 
         /// Records the Game view with the game's audio (Recorder audio input = the AudioListener mix).
         /// folder: absolute output folder (default: the latest log/&lt;date&gt;/game).
-        public static void RecordClip(float seconds, string folder, string fileName = null)
+        public static void RecordClip(float seconds, string folder, string fileName = null, bool highQuality = false)
         {
             if (!EditorApplication.isPlaying) { Debug.LogWarning("[BattleLife] Enter Play Mode first."); return; }
             var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
             var movie = ScriptableObject.CreateInstance<MovieRecorderSettings>();
             movie.name = "BattleLifeClip";
             movie.Enabled = true;
-            movie.EncoderSettings = new CoreEncoderSettings
+            var enc = new CoreEncoderSettings
             {
                 Codec = CoreEncoderSettings.OutputCodec.MP4,
-                EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Low
+                EncodingQuality = highQuality ? CoreEncoderSettings.VideoEncodingQuality.Custom : CoreEncoderSettings.VideoEncodingQuality.Low
             };
+            if (highQuality) { enc.TargetBitRate = 24f; enc.KeyframeDistance = 15; }   // Mbps: particles + flashes need it
+            movie.EncoderSettings = enc;
             movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1280, OutputHeight = 720 };
             movie.CaptureAudio = true;
             if (folder != null) Directory.CreateDirectory(folder);
@@ -160,10 +162,12 @@ namespace BattleLife.EditorTools
             _recorder = new RecorderController(settings);
             _recorder.PrepareRecording();
             _recorder.StartRecording();
-            double stopAt = EditorApplication.timeSinceStartup + seconds;
+            // The recorder captures at a fixed 30 fps and slows game time to match when the editor is slower,
+            // so stop after seconds x 30 recorded frames (game time), not after wall-clock seconds.
+            int stopFrame = Time.frameCount + Mathf.CeilToInt(seconds * settings.FrameRate) + 1;
             void Tick()
             {
-                if (EditorApplication.isPlaying && EditorApplication.timeSinceStartup < stopAt) return;
+                if (EditorApplication.isPlaying && Time.frameCount < stopFrame) return;
                 EditorApplication.update -= Tick;
                 if (_recorder != null && _recorder.IsRecording()) _recorder.StopRecording();
                 Debug.Log("[BattleLife] Clip finished.");

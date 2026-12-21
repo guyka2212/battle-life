@@ -89,7 +89,6 @@ namespace BattleLife.EditorTools
             var addChild = ctrlT.GetMethod("AddChildToParent", all);
             var addExposed = ctrlT.GetMethod("AddExposedParameter", all);
             var volGuid = groupT.GetMethod("GetGUIDForVolume", all);
-            var addView = ctrlT.GetMethod("AddGroupToCurrentView", all);
 
             var exposedNames = new List<(GUID guid, string name)>();
             void Expose(object group, string name)
@@ -105,7 +104,6 @@ namespace BattleLife.EditorTools
             {
                 var g = create.Invoke(ctrl, new object[] { Buses[i], false });
                 addChild.Invoke(ctrl, new[] { g, master });
-                addView?.Invoke(ctrl, new[] { g });
                 Expose(g, param[i]);
             }
 

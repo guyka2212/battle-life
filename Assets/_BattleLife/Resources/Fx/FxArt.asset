@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 548760415d03c1a4d99e27808806c374, type: 3}
+  m_Name: FxArt
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Fx.FxArt
+  textures:
+  - name: hole_concrete
+    texture: {fileID: 2800000, guid: 75fa133fa645a4c40ba8f8e6a6637875, type: 3}
+  - name: hole_concrete
+    texture: {fileID: 2800000, guid: 06b09cff7c96e2041a2b18ce71ea92da, type: 3}
+  - name: hole_metal
+    texture: {fileID: 2800000, guid: 9c5b74f5e5fec7c4b8ec3549bf93546d, type: 3}
+  - name: hole_metal
+    texture: {fileID: 2800000, guid: 6f84b26dd74d76946864b28f821fe8aa, type: 3}
+  - name: hole_wood
+    texture: {fileID: 2800000, guid: 7021621e1261edf4b87a414869aed05e, type: 3}
+  - name: hole_wood
+    texture: {fileID: 2800000, guid: 5d9192b798a16c445b61d6eeaf3a006e, type: 3}
+  - name: hole_dirt
+    texture: {fileID: 2800000, guid: 9788ad73a11d9f44ca18571fc656fa32, type: 3}
+  - name: hole_dirt
+    texture: {fileID: 2800000, guid: edf26f558caea9c4ebf23206a27d5906, type: 3}
+  - name: blood_splat
+    texture: {fileID: 2800000, guid: 698c448d53a11694486a20b718519434, type: 3}
+  - name: blood_splat
+    texture: {fileID: 2800000, guid: 7e3556621f93cf64eb6a3c1479ae0550, type: 3}
+  - name: blood_splat
+    texture: {fileID: 2800000, guid: bfbe252113451e74bae9321ea2274660, type: 3}
+  - name: blood_splat
+    texture: {fileID: 2800000, guid: 47810f3f8368d8a4a985fa35a4d8cb82, type: 3}
+  - name: scorch
+    texture: {fileID: 2800000, guid: d0c3b13f3387a6e4cb42851ae8fe941a, type: 3}
+  - name: scorch
+    texture: {fileID: 2800000, guid: fbcf3c7cf74b34a46a67f5478172d7ca, type: 3}
+  flashAtlases:
+  - name: flash_front_pistol
+    texture: {fileID: 2800000, guid: 468ff3911aa16924693045d7146ea533, type: 3}
+  - name: flash_side_pistol
+    texture: {fileID: 2800000, guid: 423e0f97903e4384c816de2e7eca2be3, type: 3}
+  - name: flash_front_rifle
+    texture: {fileID: 2800000, guid: 8f453fdd983ca5343916d907da5e9214, type: 3}
+  - name: flash_side_rifle
+    texture: {fileID: 2800000, guid: 67d498a45a092d04182f62f03d628b6a, type: 3}
+  - name: flash_front_shotgun
+    texture: {fileID: 2800000, guid: 87312c646aee7df4b88af5b7386feda1, type: 3}
+  - name: flash_side_shotgun
+    texture: {fileID: 2800000, guid: 837bd598a51b14f44a47786dd35f5748, type: 3}
+  - name: flash_front_heavy
+    texture: {fileID: 2800000, guid: 282317e0a6c62704b9f24f27b729a011, type: 3}
+  - name: flash_side_heavy
+    texture: {fileID: 2800000, guid: 639e714a14eb7894ba81bbf7de853eeb, type: 3}
+  - name: flash_front_energy
+    texture: {fileID: 2800000, guid: 46956a9366847da4fb33c08162c7f213, type: 3}
+  - name: flash_side_energy
+    texture: {fileID: 2800000, guid: b42ada224e3787a40932f2e5e0717bb8, type: 3}
+  sparksSheet: {fileID: 2800000, guid: 21cf88327b9d25e40addb88377f44c09, type: 3}
+  dustSheet: {fileID: 2800000, guid: 0410d24d697bc404497ce8895de93aa5, type: 3}
+  bloodSheet: {fileID: 2800000, guid: a2cb0833c7894aa41ad343cac69e4ff8, type: 3}
+  sheetTiles: 8
+  casingSmall: {fileID: -614094590137832731, guid: 54799049c944dcc488399ca8f89a6c1a, type: 3}
+  casingRifle: {fileID: 7466456520547430022, guid: fa3a4bfe19bb4a1419fecedfb1d16321, type: 3}
+  casingShell: {fileID: 3984165771426551877, guid: b3d4a16b5698b2a4daf650f9c2aebce0, type: 3}
+  casingBig: {fileID: 6627382583647531427, guid: 358fab618fd117d4a9dcddbb63705c6b, type: 3}
+  casingBaseColor: {fileID: 2800000, guid: 610c0c9d0f750f04b9447df000151099, type: 3}
+  muzzleFlash: {fileID: 4300000, guid: f2b956c001a3c4248aa9f264de01100b, type: 2}
+  teleportRing: {fileID: 4300000, guid: 375a9e4a5ff4d0a48b01cf853d3c4c6b, type: 2}
+  teleportRingTex: {fileID: 2800000, guid: a8e0606247806724fbc721da1149f3ee, type: 3}
+  lootBeam: {fileID: 4300000, guid: 60dd3befdad0af84fb7f9bb0b0be5081, type: 2}
+  lootBeamTex: {fileID: 2800000, guid: a2a66a28fa8654e4d9ddef51ef71a1d5, type: 3}
