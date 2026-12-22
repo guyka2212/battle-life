@@ -27,6 +27,9 @@ namespace BattleLife.Weapons
         public float adsSensitivity = 0.6f; // mouse speed while aiming
         /// Ground speed at which the arms' walk clip plays at rate 1 (md's A_FP_*_Walk: one 1 s cycle).
         public float armsWalkClipSpeed = 4.5f;
+        /// A soft fill on the arms and gun only (its own rendering layer), so they don't go black against a low sun.
+        public float viewModelFillLumen = 15000f;   // tuned by eye at sunset: readable, still darker than sunlit parts
+        public const int ViewModelLightLayer = 1 << 7;
 
         /// 0 = hip, 1 = fully aimed.
         public float Ads { get; private set; }
@@ -234,6 +237,7 @@ namespace BattleLife.Weapons
             _sightT.localPosition = _sight;
             AddRedDot(ViewModelMath.RedDotScale(id));
             PrepareRenderers(_pivot.gameObject);
+            AddFill();
             if (_set != null) BuildGraph();
         }
 
@@ -312,6 +316,7 @@ namespace BattleLife.Weapons
             {
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = true;
+                r.renderingLayerMask |= ViewModelLightLayer;   // also lit by the view model's own fill
             }
             foreach (var lg in root.GetComponentsInChildren<LODGroup>(true)) lg.enabled = false;
         }
@@ -337,6 +342,24 @@ namespace BattleLife.Weapons
             Box("Holo_Top", new Vector3(0, _sight.y + h / 2f + bar / 2f, z), new Vector3(w + 2 * bar, bar, depth * 2f), frameMat);
             Box("Holo_Left", new Vector3(-w / 2f - bar / 2f, _sight.y, z), new Vector3(bar, h, depth), frameMat);
             Box("Holo_Right", new Vector3(w / 2f + bar / 2f, _sight.y, z), new Vector3(bar, h, depth), frameMat);
+        }
+
+        void AddFill()
+        {
+            var l = new GameObject("ViewModelFill").AddComponent<Light>();
+            l.transform.SetParent(_pivot.parent, false);              // the camera; removed with the view model
+            l.transform.localPosition = new Vector3(-0.25f, 0.3f, -0.1f);
+            l.type = LightType.Point;
+            var hd = l.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            l.lightUnit = LightUnit.Lumen;
+            l.intensity = viewModelFillLumen;
+            l.range = 1.6f;
+            l.color = new Color(1f, 0.93f, 0.85f);
+            l.shadows = LightShadows.None;
+            // lights the view model only, never the world (HDRP reads the layers from its light data)
+            hd.lightlayersMask = (UnityEngine.Rendering.HighDefinition.RenderingLayerMask)ViewModelLightLayer;
+            l.renderingLayerMask = ViewModelLightLayer;
+            l.transform.SetParent(_pivot, true);
         }
 
         void AddRedDot(float scale)
