@@ -7,8 +7,9 @@ import bpy, bmesh, math, os, json, random
 from mathutils import Vector, Matrix
 
 PROJECT = r"C:/Users/User/Documents/battle life/battle lifebattle life"
-LOG_BLENDER = PROJECT + "/log/blender"
-ART = PROJECT + "/Assets/_BattleLife/Art/Models"
+# BL_LOG_OUT / BL_ART_OUT: build into a staging folder first, copy into Assets when checked (Unity may be in use)
+LOG_BLENDER = os.environ.get("BL_LOG_OUT") or PROJECT + "/log/blender"
+ART = os.environ.get("BL_ART_OUT") or PROJECT + "/Assets/_BattleLife/Art/Models"
 
 
 # ---------------------------------------------------------------- collections

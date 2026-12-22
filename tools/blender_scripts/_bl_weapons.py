@@ -75,6 +75,41 @@ def open_sight(b, yc, depth, base_z, zb, w, h, t, glass_back=0.25):
     return (0, yc, zc)
 
 
+def lathe_y(b, zc, pts, seg=32):
+    """hollow turned part around the Y axis at height zc. pts = closed (y, radius, material of the wall to the next point),
+    walked outside front-to-back or back-to-front, then back along the inside."""
+    angs = [2 * math.pi * i / seg for i in range(seg)]
+    rings = [[b.bm.verts.new((math.cos(a) * r, y, zc + math.sin(a) * r)) for a in angs] for y, r, _ in pts]
+    faces = []
+    for k, (_, _, mi) in enumerate(pts):
+        A, B = rings[k], rings[(k + 1) % len(pts)]
+        for i in range(seg):
+            j = (i + 1) % seg
+            f = b.bm.faces.new((A[i], A[j], B[j], B[i])); f.material_index = mi; faces.append(f)
+    bmesh.ops.recalc_face_normals(b.bm, faces=faces)
+    return faces
+
+
+def front_lens(b, y, zc, r, dome=0.003, seg=32):
+    """domed Glass lens with faces toward the muzzle only: others see a lens, the shooter looks through its back faces
+    (culled by the single-sided imported material), so no haze or reflection lies on the target."""
+    rows = [(r, 0.0), (r * 0.6, dome * 0.64)]
+    rings = [[b.bm.verts.new((math.cos(2 * math.pi * i / seg) * q, y - d, zc + math.sin(2 * math.pi * i / seg) * q))
+              for i in range(seg)] for q, d in rows]
+    c = b.bm.verts.new((0, y - dome, zc))
+    faces = []
+    for i in range(seg):
+        j = (i + 1) % seg
+        faces.append(b.bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i])))
+        faces.append(b.bm.faces.new((rings[1][i], rings[1][j], c)))
+    for f in faces:
+        f.material_index = GLASS
+        f.normal_update()
+        if f.normal.y > 0:
+            f.normal_flip()
+    return faces
+
+
 def write_skins_json():
     out = {}
     for skin, slots in SKINS.items():

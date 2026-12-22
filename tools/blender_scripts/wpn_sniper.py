@@ -1,6 +1,6 @@
 # md: SM_Wpn_Sniper ("Longbow") - long-range precision rifle, ~1.27 m. Original design: slab-sided chassis with a
-# skeleton stock and cheek riser, fluted heavy barrel inside a short shroud, two-port brake, long scope with a hooded
-# objective and a thin Glass lens, folded bipod legs, 5-round box magazine (SM_Wpn_Sniper_Mag).
+# skeleton stock and cheek riser, fluted heavy barrel inside a short shroud, two-port brake, hollow see-through scope with a
+# hooded objective, a Glass front lens and a fine reticle, folded bipod legs, 5-round box magazine (SM_Wpn_Sniper_Mag).
 # Origin = top of the pistol grip. Barrel along Blender -Y (Unity +Z).
 D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"
 exec(open(D + "_bl_common.py", encoding="utf-8").read())
@@ -30,10 +30,10 @@ for a in range(6):
     ang = a * math.pi / 3
     b.box((math.cos(ang) * 0.0135, -0.86, 0.03 + math.sin(ang) * 0.0135), (0.003, 0.26, 0.003), GRIP,
           rot=Matrix.Rotation(-ang, 3, 'Y').to_euler())
-side(b, [(-1.02, 0.05), (-1.1, 0.05), (-1.1, 0.01), (-1.02, 0.01)], 0.044, METAL, bevel=0.004)
+side(b, [(-1.02, 0.044), (-1.1, 0.044), (-1.1, 0.014), (-1.02, 0.014)], 0.044, METAL, bevel=0.004)
 for k in range(2):
     for sx in (-1, 1):
-        b.box((sx * 0.022, -1.045 - k * 0.03, 0.03), (0.006, 0.016, 0.028), GRIP)
+        b.box((sx * 0.022, -1.045 - k * 0.03, 0.03), (0.006, 0.016, 0.02), GRIP)
 # skeleton stock + cheek riser + butt pad
 side(b, [(0.11, 0.07), (0.44, 0.064), (0.47, 0.05), (0.47, -0.1), (0.43, -0.11), (0.37, -0.06), (0.2, -0.04), (0.11, -0.03)],
      0.046, BODY, bevel=0.006, seg=2)
@@ -55,19 +55,35 @@ for sx in (-1, 1):
 b.box((0, -0.1, 0.086), (0.024, 0.36, 0.012), METAL, bevel=0.002)
 for k in range(13):
     b.box((0, 0.06 - k * 0.026, 0.094), (0.026, 0.012, 0.005), METAL)
-for y in (0.0, -0.17):
-    b.box((0, y, 0.108), (0.03, 0.026, 0.028), METAL, bevel=0.003)                                    # rings
-SZ = 0.135
-b.cyl((0, -0.085, SZ), 0.021, 0.3, axis='Y', mi=BODY, seg=20, bevel=0.002)                             # tube
-b.cyl((0, -0.27, SZ), 0.034, 0.1, axis='Y', mi=BODY, seg=20, r2=0.022, bevel=0.003)                    # objective bell
-b.cyl((0, -0.33, SZ), 0.035, 0.03, axis='Y', mi=METAL, seg=20, bevel=0.002)                            # hood
-b.cyl((0, 0.08, SZ), 0.026, 0.05, axis='Y', mi=METAL, seg=20, r2=0.022, bevel=0.002)                   # eyepiece
-b.cyl((0, -0.085, SZ + 0.03), 0.011, 0.022, axis='Z', mi=ACCENT, seg=12, bevel=0.002)                  # turret top
-b.cyl((0.03, -0.085, SZ), 0.011, 0.022, axis='X', mi=ACCENT, seg=12, bevel=0.002)                      # turret side
-b.box((0, -0.346, SZ), (0.06, 0.0012, 0.06), GLASS)                                                    # front lens
-b.cyl((0, 0.106, SZ), 0.019, 0.002, axis='Y', mi=GLOW, seg=16)                                         # rear lens glow
-b.box((-0.022, -0.17, SZ + 0.005), (0.004, 0.08, 0.006), GLOW)                                         # range strip
-ADS = (0, 0.11, SZ)
+# hollow scope: the shooter looks through it. The game puts the eye 0.13 m behind Socket_ADS (0.1625 in design units), near
+# clip 0.05 m, vertical FOV 22. Every inner wall stays outside the 6 degree cone from that eye, the front rim is the edge of
+# the picture, and SZ keeps the forend and brake below the cone.
+SZ = 0.177
+EYE = 0.155
+b.box((0, -0.03, 0.1), (0.032, 0.15, 0.012), METAL, bevel=0.003)                                       # one-piece mount
+side(b, [(0.03, 0.104), (-0.01, 0.104), (0.0, 0.153), (0.028, 0.153)], 0.022, METAL, bevel=0.002)
+side(b, [(-0.05, 0.104), (-0.09, 0.104), (-0.062, 0.153), (-0.034, 0.153)], 0.022, METAL, bevel=0.002)
+for y0, y1 in ((0.028, 0.006), (-0.036, -0.058)):                                                       # rings
+    lathe_y(b, SZ, [(y0, 0.0305, METAL), (y1, 0.0305, METAL), (y1, 0.0275, METAL), (y0, 0.0275, METAL)])
+lathe_y(b, SZ, [
+    (0.08, 0.0255, METAL), (0.077, 0.0275, METAL), (0.045, 0.0275, METAL), (0.042, 0.028, BODY),       # eyepiece, tube
+    (-0.075, 0.028, BODY), (-0.17, 0.0445, BODY), (-0.176, 0.047, METAL), (-0.217, 0.047, METAL),      # bell, hood
+    (-0.22, 0.045, METAL), (-0.22, 0.0394, GRIP), (-0.214, 0.0415, GRIP), (-0.18, 0.0405, GRIP),       # front rim
+    (-0.055, 0.0238, GRIP), (0.05, 0.0238, GRIP), (0.07, 0.0165, GRIP), (0.08, 0.0165, METAL)], seg=48)        # inside, eye cup
+front_lens(b, -0.206, SZ, 0.041, seg=48)
+b.cyl((0, -0.018, SZ + 0.036), 0.011, 0.02, axis='Z', mi=ACCENT, seg=16, bevel=0.002)                   # turret top
+b.cyl((-0.036, -0.018, SZ), 0.011, 0.02, axis='X', mi=ACCENT, seg=16, bevel=0.002)                      # turret side
+b.box((0.0275, -0.018, SZ), (0.004, 0.036, 0.005), GLOW)                                                 # range strip
+ADS = (0, round(EYE - 0.1625, 4), SZ)
+# fine reticle at Socket_ADS: dark posts, thin lit hairlines, and an open
+# centre (1 degree) so nothing but the game's red dot lies on a distant target
+R0, R1, R2, RW = 0.0239, 0.0085, 0.003, 0.00012
+for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+    def bar(r_in, r_out, w, mi):
+        m_, l_ = (r_in + r_out) / 2, r_out - r_in
+        b.box((dx * m_, ADS[1], SZ + dz * m_), (l_ if dx else w, 0.0003, l_ if dz else w), mi)
+    bar(R1, R0, 0.0007, GRIP)
+    bar(R2, R1, RW, GLOW)
 
 # 5-round box magazine, pivot at its top in the magwell
 m = MB()

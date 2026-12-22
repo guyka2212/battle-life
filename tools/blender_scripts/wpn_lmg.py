@@ -20,10 +20,10 @@ for k in range(5):
 for sx in (-1, 1):
     b.box((sx * (W / 2 + 0.0015), -0.1, 0.05), (0.004, 0.3, 0.02), ACCENT, bevel=0.0015)
     b.box((sx * (W / 2 + 0.0015), 0.08, 0.025), (0.004, 0.08, 0.06), METAL, bevel=0.0015)
-# carry handle
-b.box((0, -0.32, 0.165), (0.024, 0.16, 0.018), GRIP, bevel=0.005, seg=2)
-for y in (-0.39, -0.25):
-    b.box((0, y, 0.135), (0.02, 0.018, 0.05), METAL, bevel=0.003)
+# carry handle, low over the jacket: its top (0.116) stays under the sight line through the window (ADS z 0.161)
+b.box((0, -0.335, 0.109), (0.024, 0.14, 0.014), GRIP, bevel=0.005, seg=2)
+b.box((0, -0.285, 0.095), (0.02, 0.018, 0.024), METAL, bevel=0.003)
+b.box((0, -0.39, 0.087), (0.02, 0.018, 0.04), METAL, bevel=0.003)
 # cooling jacket with holes (holes = GRIP-coloured insets)
 b.cyl((0, -0.47, 0.035), 0.036, 0.34, axis='Y', mi=BODY, seg=16, bevel=0.003)
 for k in range(6):
@@ -70,6 +70,6 @@ m.box((0, -0.175, -0.21), (0.06, 0.04, 0.02), GRIP, bevel=0.004)                
 MAG_PIVOT = (0, -0.175, -0.045)
 
 body, mag, objs = make_weapon(NAME, b, m, MAG_PIVOT, {
-    "Socket_Muzzle": (0, -0.86, 0.035), "Socket_ADS": ADS, "Socket_LeftHand": (0, -0.32, 0.18),
+    "Socket_Muzzle": (0, -0.86, 0.035), "Socket_ADS": ADS, "Socket_LeftHand": (0, -0.335, 0.124),
     "Socket_Eject": (W / 2 + 0.01, -0.1, 0.05)}, coll, scale=0.86)   # 1.31 m design -> ~1.13 m
 result = render_and_export(NAME, body, mag, objs, coll, yaw=62, pitch=10, zoom=0.6)
