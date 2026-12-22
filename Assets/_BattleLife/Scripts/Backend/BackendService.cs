@@ -49,6 +49,25 @@ namespace BattleLife.Backend
         /// For looking at the Shop and Fight Pass before the Cloud Code module is deployed.</summary>
         public static bool Preview { get; set; }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Development only (compiled out of release builds): start in Preview before the first scene,
+        /// so the menu's early GetProfile never reaches the live backend. Editor: EditorPrefs key
+        /// <see cref="ForcePreviewKey"/>; development build: the -bl-preview command-line argument.</summary>
+        public const string ForcePreviewKey = "BattleLife.ForcePreview";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void DevForcePreview()
+        {
+            bool on = System.Array.IndexOf(Environment.GetCommandLineArgs(), "-bl-preview") >= 0;
+#if UNITY_EDITOR
+            on |= UnityEditor.EditorPrefs.GetBool(ForcePreviewKey, false);
+#endif
+            if (!on) return;
+            Preview = true;
+            Debug.Log("[Backend] development Preview forced on: nothing is saved");
+        }
+#endif
+
         static async Task<T> Call<T>(string fn, Dictionary<string, object> args = null)
         {
             if (Preview) return PreviewStore.Call<T>(fn, args);
