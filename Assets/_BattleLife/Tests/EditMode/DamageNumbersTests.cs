@@ -100,6 +100,22 @@ namespace BattleLife.Tests
             Assert.Greater(DamageNumberPool.Height(0.5f), DamageNumberPool.Height(0.1f));
         }
 
+        [Test] public void NumbersStayOnScreen_BelowTheTopHud()
+        {
+            var p = DamageNumberPool.KeepOnScreen(new Vector2(960f, 20f), 1920f, 1080f);
+            Assert.GreaterOrEqual(p.y, 1080f * 0.17f - 0.01f, "a target right in front pushes the number up onto the stage banner");
+            Assert.AreEqual(960f, p.x, 0.01f);
+            var q = DamageNumberPool.KeepOnScreen(new Vector2(-50f, 2000f), 1920f, 1080f);
+            Assert.That(q.x, Is.InRange(0f, 1920f)); Assert.That(q.y, Is.InRange(0f, 1080f));
+            var mid = new Vector2(700f, 500f);
+            Assert.AreEqual(mid, DamageNumberPool.KeepOnScreen(mid, 1920f, 1080f), "ordinary positions are untouched");
+        }
+
+        [Test] public void Bloom_ScatterStaysTight_SoTheLowSunCannotWashTheFrame()
+        {
+            Assert.LessOrEqual(BattleLife.Core.EnvironmentLighting.BloomScatter, 0.4f);
+        }
+
         [Test] public void Settings_HaveTheToggle_OnByDefault()
         {
             // default on: a missing pref reads as 1 (checked in source so the test doesn't touch real settings)

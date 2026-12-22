@@ -20,6 +20,8 @@ namespace BattleLife.DebugTools
     {
         public enum Mode { Washout, DamageNumbers }
         public Mode mode;
+        /// <summary>Let zombies hurt the player (100k HP) so the hurt overlay shows. Set Backend Preview first.</summary>
+        public static bool TakeHits;
         public bool Done { get; private set; }
         public string Log => string.Join("; ", _log);
 
@@ -84,42 +86,45 @@ namespace BattleLife.DebugTools
         IEnumerator DamageNumbersRun()
         {
             var f = Flat; var side = Vector3.Cross(Vector3.up, f);
-            var a = Spawn(ZombieType.Walker, _player.transform.position + f * 9f - side * 2.5f, true, 1f);
-            var b = Spawn(ZombieType.Walker, _player.transform.position + f * 11f, true, 1f);
-            var c = Spawn(ZombieType.Runner, _player.transform.position + f * 13f + side * 3f, true, 1f);
-            var d = Spawn(ZombieType.Tank, _player.transform.position + f * 15f + side * 1f, true, 1f);
+            var p0 = _player.transform.position;
+            var a = Spawn(ZombieType.Walker, p0 + f * 9f - side * 3f, true, 1f);
+            var b = Spawn(ZombieType.Walker, p0 + f * 8f + side * 0.5f, false, 1f);   // stands still for the head taps
+            var c = Spawn(ZombieType.Runner, p0 + f * 16f + side * 4f, true, 1f);
+            var d = Spawn(ZombieType.Tank, p0 + f * 15f + side * 1.5f, true, 1f);
+            Spawn(ZombieType.Walker, p0 - f * 4f + side * 2f, true, 1f);               // two from behind: they reach the player
+            Spawn(ZombieType.Walker, p0 - f * 4.5f - side * 2f, true, 1f);
+            if (TakeHits) _player.GetComponent<Health>().Invulnerable = null;           // hurt overlay on screen (100k HP)
             _holder.Give(WeaponCatalog.Get("wpn_ar_vanguard"));
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(0.6f);
             // body hits with the rifle (auto fire merges into one growing number)
             _aimAt = d.transform; _aimHeight = 1.4f;
-            yield return new WaitForSeconds(0.5f);
-            _fire = true; yield return new WaitForSeconds(0.9f); _fire = false;
-            yield return new WaitForSeconds(0.5f);
-            // head shot taps
-            _aimAt = b.transform; _aimHeight = HeadHeight(b);
-            yield return new WaitForSeconds(0.6f);
-            for (int i = 0; i < 3; i++) { _fire = true; yield return null; yield return null; _fire = false; yield return new WaitForSeconds(0.35f); }
-            // shotgun blast into whoever is closest
-            _holder.Give(WeaponCatalog.Get("wpn_shotgun_breach"));
-            yield return new WaitForSeconds(0.7f);
-            var near = Nearest(); if (near) { _aimAt = near.transform; _aimHeight = 1.2f; }
             yield return new WaitForSeconds(0.4f);
-            _fire = true; yield return null; yield return null; _fire = false;
-            yield return new WaitForSeconds(1.1f);
-            near = Nearest(); if (near) { _aimAt = near.transform; _aimHeight = 1.2f; }
-            _fire = true; yield return null; yield return null; _fire = false;
-            yield return new WaitForSeconds(1.1f);
+            _fire = true; yield return new WaitForSeconds(0.9f); _fire = false;
+            // head shot taps on the still one (the second one kills)
+            _aimAt = b.transform; _aimHeight = HeadHeight(b);
+            yield return new WaitForSeconds(0.5f);
+            for (int i = 0; i < 3 && !b.IsDead; i++) { _fire = true; yield return null; yield return null; _fire = false; yield return new WaitForSeconds(0.5f); }
+            // shotgun blast into whoever is closest, at chest height
+            _holder.Give(WeaponCatalog.Get("wpn_shotgun_breach"));
+            yield return new WaitForSeconds(0.6f);
+            for (int k = 0; k < 2; k++)
+            {
+                var near = Nearest(); if (near) { _aimAt = near.transform; _aimHeight = 1.1f; }
+                yield return new WaitForSeconds(0.35f);
+                _fire = true; yield return null; yield return null; _fire = false;
+                yield return new WaitForSeconds(0.9f);
+            }
             // rifle until something dies
             _holder.Give(WeaponCatalog.Get("wpn_ar_vanguard"));
             yield return new WaitForSeconds(0.5f);
-            float until = Time.time + 4f;
+            float until = Time.time + 5.5f;   // keep fighting to the end of the clip
             int alive0 = _zombies.Count(z => z && !z.IsDead);
             while (Time.time < until)
             {
-                near = Nearest();
+                var near = Nearest();
                 _aimAt = near ? near.transform : null; _aimHeight = 1.3f;
                 _fire = near;
-                if (_zombies.Count(z => z && !z.IsDead) < alive0 - 1) break;
+                if (_zombies.Count(z => z && !z.IsDead) < alive0 && Time.time > until - 0.8f) break;
                 yield return null;
             }
             _fire = false;
@@ -168,7 +173,7 @@ namespace BattleLife.DebugTools
 
         void Cleanup()
         {
-            _fire = false;
+            _fire = false; TakeHits = false;
             if (ZombiesMode.Instance) ZombiesMode.Instance.enabled = true;
             if (_kb != null) { InputSystem.RemoveDevice(_kb); _kb = null; }
             if (_mouse != null) { InputSystem.QueueStateEvent(_mouse, new MouseState()); InputSystem.RemoveDevice(_mouse); _mouse = null; }

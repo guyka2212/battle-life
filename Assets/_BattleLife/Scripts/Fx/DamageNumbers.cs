@@ -76,6 +76,11 @@ namespace BattleLife.Fx
         public void Clear() { for (int i = 0; i < Items.Length; i++) Items[i].active = false; }
 
         /// Scale pop: big on a new hit, settling within ~0.12 s (re-pops when a merged hit lands).
+        /// <summary>GUI-space centre kept inside the view and below the top HUD band (stage banner, compass),
+        /// so a number over a target right in front of the camera doesn't sit on the banner or leave the screen.</summary>
+        public static Vector2 KeepOnScreen(Vector2 p, float w, float h) =>
+            new(Mathf.Clamp(p.x, w * 0.06f, w * 0.94f), Mathf.Clamp(p.y, h * 0.17f, h * 0.82f));
+
         public static float Pop(float sinceLastHit) => 1f + 0.4f * Mathf.Clamp01(1f - sinceLastHit / 0.12f);
 
         /// Opacity: solid, then fading out over the last 40% of its life.
@@ -216,7 +221,8 @@ namespace BattleLife.Fx
                 float a = DamageNumberPool.Alpha(since) * _vis[i];
                 _style.fontSize = Mathf.RoundToInt(size);
                 string text = DamageNumberPool.Format(e.amount);
-                var r = new Rect(sp.x / scale - 80f, (Screen.height - sp.y) / scale - 30f, 160f, 60f);
+                var c = DamageNumberPool.KeepOnScreen(new Vector2(sp.x / scale, (Screen.height - sp.y) / scale), Screen.width / scale, Screen.height / scale);
+                var r = new Rect(c.x - 80f, c.y - 30f, 160f, 60f);
                 // dark outline so white reads on bright sky and sand
                 _style.normal.textColor = new Color(0f, 0f, 0f, a * 0.85f);
                 for (int k = 0; k < 4; k++)

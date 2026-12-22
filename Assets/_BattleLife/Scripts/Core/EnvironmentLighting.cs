@@ -13,6 +13,7 @@ namespace BattleLife.Core
         // Tunables (lux, degrees, metres).
         public static float SunLux = 60000f, SunElevation = 22f, SunAzimuth = 30f, SunTemperature = 4700f;
         public static float FogMeanFreePath = 520f, ShadowDistance = 140f;
+        public static float BloomScatter = 0.3f;
         /// Auto exposure (EV100) clamped to a daylight band: it can't open up into murk or crush the shadows.
         public static float ExposureCompensation = 0.3f, ExposureMin = 11.6f, ExposureMax = 13.6f;
         /// Sky fill on shadowed surfaces (1 = physically based sky).
@@ -89,7 +90,9 @@ namespace BattleLife.Core
             tone.mode.Override(TonemappingMode.ACES);
             var bloom = p.Add<Bloom>();
             bloom.intensity.Override(0.22f);
-            bloom.scatter.Override(0.7f);
+            // Tight scatter: the low golden-hour sun disk is thousands of times over the threshold, and at 0.7
+            // its bloom spread over the whole frame whenever the view swung toward it (the yellow washout).
+            bloom.scatter.Override(BloomScatter);
             bloom.threshold.Override(0.9f);
             var color = p.Add<ColorAdjustments>();
             color.contrast.Override(8f);
