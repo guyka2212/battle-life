@@ -195,18 +195,15 @@ namespace BattleLife.Zombies
     public static class ZombieNav
     {
         public const float Climb = 1.75f;   // must stay below the agent height (2 m)
-        static int _id = -1;
 
-        /// The agent type zombies use; 0 (the project's Humanoid) until an arena builds the climbing mesh.
+        /// The agent type zombies use. The climbing mesh is baked for the project's own Humanoid type (climb
+        /// is only a bake setting), so agents bind to it as soon as they are created.
         public static int AgentTypeId { get; private set; }
 
         public static NavMeshBuildSettings Settings()
         {
-            var s = _id >= 0 && NavMesh.GetSettingsByID(_id).agentTypeID == _id ? NavMesh.GetSettingsByID(_id) : NavMesh.CreateSettings();
-            var basis = NavMesh.GetSettingsByIndex(0);
-            s.agentRadius = basis.agentRadius; s.agentHeight = basis.agentHeight; s.agentSlope = basis.agentSlope;
+            var s = NavMesh.GetSettingsByIndex(0);
             s.agentClimb = Climb;
-            _id = s.agentTypeID;
             return s;
         }
 

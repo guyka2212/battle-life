@@ -62,9 +62,19 @@ namespace BattleLife.Zombies
             StartCoroutine(StageLoop());
         }
 
+        /// Co-op host: players already given their starting gun this match (one each).
+        public readonly HashSet<ulong> StartingGunsGiven = new();
+
         public void BindLocalPlayer(GameObject player)
         {
             _playerHealth = player.GetComponent<Health>();
+            // gp-10: start with the pistol plus the Shop gun this player chose, holding the Shop gun.
+            var gun = StartingGun.ForMode(GameMode.Zombies);
+            if (gun != null)
+            {
+                if (!Networked) player.GetComponent<WeaponHolder>()?.Give(WeaponCatalog.Get(gun));
+                else player.GetComponent<NetPlayer>()?.StartingGunRpc(gun);   // the host checks, then gives it
+            }
             if (!Networked) _playerHealth.Died += _ => EndRun();   // co-op: you're only down until the next stage
         }
 

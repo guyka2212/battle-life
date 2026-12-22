@@ -186,6 +186,17 @@ namespace BattleLife.Network
             if (stats != null && TryGetComponent<WeaponHolder>(out var holder)) holder.Give(stats);
         }
 
+        /// gp-10: the owner asks for its Zombies starting gun; the host gives it once, if it is a Shop gun.
+        [Rpc(SendTo.Server)]
+        public void StartingGunRpc(FixedString32Bytes weaponId, RpcParams rpc = default)
+        {
+            if (rpc.Receive.SenderClientId != OwnerClientId) return;
+            var zm = ZombiesMode.Instance;
+            if (zm && StartingGun.HostAccepts(weaponId.ToString(), MatchConfig.Mode, OwnerClientId, zm.StartingGunsGiven))
+                GiveWeaponRpc(weaponId);
+            else Debug.LogWarning($"[Net] starting gun '{weaponId}' refused for client {OwnerClientId}");
+        }
+
         [Rpc(SendTo.Server)]
         public void RequestCrateRpc(int index) => LootCrate.ServerOpen(index, gameObject);
     }

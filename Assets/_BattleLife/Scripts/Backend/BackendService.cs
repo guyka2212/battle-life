@@ -105,7 +105,24 @@ namespace BattleLife.Backend
             return ticket.RunId;
         }
 
-        public static Task<Profile> GetProfile() => Call<Profile>("GetProfile");
+        public static async Task<Profile> GetProfile()
+        {
+            var p = await Call<Profile>("GetProfile");
+            if (p != null) Weapons.StartingGun.Remember(p.OwnedItemIds, PlayerKey());   // gp-10: Shop guns for Zombies
+            return p;
+        }
+
+        /// Whose local choices (starting gun) apply: the signed-in player, or one shared Preview slot.
+        static string PlayerKey()
+        {
+            if (Preview) return "preview";
+            try
+            {
+                var auth = Unity.Services.Authentication.AuthenticationService.Instance;
+                return auth.IsSignedIn ? auth.PlayerId : "local";
+            }
+            catch (Exception) { return "local"; }
+        }
         public static Task<List<ShopItem>> GetShop() => Call<List<ShopItem>>("GetShop");
         public static Task<BuyResult> BuyItem(string itemId) => Call<BuyResult>("BuyItem", new() { ["itemId"] = itemId });
         public static Task<BuyResult> EquipSkin(string itemId) => Call<BuyResult>("EquipSkin", new() { ["itemId"] = itemId });

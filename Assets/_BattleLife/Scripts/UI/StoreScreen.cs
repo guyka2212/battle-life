@@ -257,12 +257,22 @@ namespace BattleLife.UI
                     ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null);
                     var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
                     if (x.info.kind == "weapon_skin") { WeaponSkinButton(btn, x.id); return; }
+                    if (x.info.kind == "weapon") { StartingGunButton(btn, x.id); return; }
                     if (x.info.kind != "character_skin") return;
                     if (_profile.EquippedSkin == x.id) UiStyle.Text(btn, "EQUIPPED", UiStyle.TinyCenter, UiStyle.Good);
                     else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Run(() => BackendService.EquipSkin(x.id));
                 });
             }
             GUI.EndScrollView();
+        }
+
+        /// gp-10: pick which owned Shop gun Zombies starts with (next to the pistol). Saved on this PC.
+        static void StartingGunButton(Rect btn, string weaponId)
+        {
+            if (!Weapons.StartingGun.IsShopGun(weaponId)) return;   // the pistol is always carried
+            if (Weapons.StartingGun.Current == weaponId)
+                UiStyle.Text(btn, Weapons.StartingGun.Choice == weaponId ? "ZOMBIES START GUN" : "ZOMBIES START GUN (AUTO)", UiStyle.TinyCenter, UiStyle.Good);
+            else if (GUI.Button(btn, "START ZOMBIES WITH IT", UiStyle.Button)) Weapons.StartingGun.SetChoice(weaponId);
         }
 
         /// Weapon skins are cosmetic and local: equip shows it on that weapon model (view model and third-person gun).
