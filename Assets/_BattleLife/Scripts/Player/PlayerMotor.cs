@@ -133,10 +133,19 @@ namespace BattleLife.Player
             if (_cc.isGrounded && _velocity.y < 0f) _velocity.y = -2f;
             if (!GameInput.UiOpen && _cc.isGrounded && !rolling && GameInput.Jump.WasPressedThisFrame())
                 _velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-            _velocity.y += gravity * dt;
+            float dy = VerticalStep(ref _velocity.y, gravity, dt);
 
             _velocity.x = horizontal.x; _velocity.z = horizontal.z;
-            _cc.Move(_velocity * dt);
+            _cc.Move(new Vector3(_velocity.x * dt, dy, _velocity.z * dt));
+        }
+
+        /// Exact step under constant gravity (average of the start and end velocity), so jump height
+        /// doesn't depend on the frame rate. Returns the vertical displacement and advances the velocity.
+        public static float VerticalStep(ref float vy, float gravity, float dt)
+        {
+            float v0 = vy;
+            vy += gravity * dt;
+            return (v0 + vy) * 0.5f * dt;
         }
 
         /// After a blink keep momentum small and cancel falling so air blinks feel controllable.

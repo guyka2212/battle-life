@@ -517,18 +517,19 @@ namespace BattleLife.UI
             float yy = 0;
             foreach (var stats in list)
             {
-                bool can = zm.Money >= stats.matchPrice;
+                bool owned = _weapons.Owns(stats.id);   // gp-5: never sell a gun you have
+                bool can = !owned && zm.Money >= stats.matchPrice;
                 GUI.enabled = can;
                 var s = new Rect(0, yy, cz.width - 4, 50);
                 if (GUI.Button(s, "", UiStyle.Button))
                 {
-                    if (zm.TrySpend(stats.matchPrice)) { _weapons.Give(stats); Audio.Sfx.UI("ui_purchase"); }
+                    if (ZombiesRules.TryBuyGun(_weapons, stats, zm.TrySpend)) Audio.Sfx.UI("ui_purchase");
                     else Audio.Sfx.UI("ui_error");
                 }
                 UiStyle.Fill(new Rect(s.x + 12, s.y + 12, 3, s.height - 24), UiStyle.TierColor(stats.tier));
                 GUI.Label(new Rect(s.x + 26, s.y, 300, s.height), stats.name.ToUpper(), new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold });
                 UiStyle.Text(new Rect(s.x + 250, s.y, 120, s.height), UiStyle.TierName(stats.tier), new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleLeft }, UiStyle.TierColor(stats.tier));
-                UiStyle.Text(new Rect(s.x, s.y, s.width - 18, s.height), "$" + stats.matchPrice, new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, can ? UiStyle.Good : UiStyle.Danger);
+                UiStyle.Text(new Rect(s.x, s.y, s.width - 18, s.height), owned ? "OWNED" : "$" + stats.matchPrice, new GUIStyle(UiStyle.Body) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, owned ? UiStyle.Muted : can ? UiStyle.Good : UiStyle.Danger);
                 GUI.enabled = true;
                 yy += 58;
             }

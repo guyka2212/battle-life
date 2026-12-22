@@ -5,6 +5,7 @@ using BattleLife.Network;
 using Unity.Netcode;
 using BattleLife.Weapons;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace BattleLife.Zombies
 {
@@ -33,7 +34,18 @@ namespace BattleLife.Zombies
         Health _playerHealth;
         NetMatchState _state;
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            // gp-4: no blinking onto places the zombies can't walk to (roofs, tops of walls).
+            BattleLife.Player.BlinkTeleport.LandingAllowed = feet => ZombieReach.Reachable(feet, spawnPoints);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            BattleLife.Player.BlinkTeleport.LandingAllowed = null;
+        }
 
         /// Offline solo run.
         public void Begin(GameObject player)
@@ -171,6 +183,15 @@ namespace BattleLife.Zombies
     /// <summary>Pure rules, mirrored on the server in Rewards.cs. Unit tested.</summary>
     public static class ZombiesRules
     {
+        /// G armory purchase: refused for a gun already carried (gp-5), otherwise charged then given.
+        public static bool TryBuyGun(BattleLife.Weapons.WeaponHolder holder, BattleLife.Weapons.WeaponStats stats, System.Func<int, bool> spend)
+        {
+            if (!holder || stats == null || holder.Owns(stats.id)) return false;
+            if (!spend(stats.matchPrice)) return false;
+            holder.Give(stats);
+            return true;
+        }
+
         public static int ZombiesInStage(int stage) => 6 + stage * 3;
         public static float HealthScale(int stage) => 1f + 0.15f * (stage - 1);
 
@@ -193,5 +214,30 @@ namespace BattleLife.Zombies
     static class VecExt
     {
         public static Vector3 WithY(this Vector3 v, float y) => new(v.x, y, v.z);
+    }
+
+    /// <summary>gp-4: can the zombies walk to where a player would stand? The ground under the spot must be
+    /// on the walkable mesh and connected to where zombies spawn.</summary>
+    public static class ZombieReach
+    {
+        static readonly NavMeshPath Path = new();
+
+        public static bool Reachable(Vector3 feet, IReadOnlyList<Vector3> spawns)
+        {
+            if (spawns == null || spawns.Count == 0) return true;   // nothing to compare with: don't block
+            // where the player ends up standing (a blink in the air falls onto what's below)
+            if (!Physics.Raycast(feet + Vector3.up * 0.3f, Vector3.down, out var ground, 60f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                return false;
+            var filter = ZombieNav.Filter;
+            if (!NavMesh.SamplePosition(ground.point, out var onMesh, 1.2f, filter)) return false;
+            if (Mathf.Abs(onMesh.position.y - ground.point.y) > 1.0f) return false;   // only a mesh far below/above
+            foreach (var s in spawns)
+            {
+                if (!NavMesh.SamplePosition(s, out var from, 3f, filter)) continue;
+                if (NavMesh.CalculatePath(from.position, onMesh.position, filter, Path) && Path.status == NavMeshPathStatus.PathComplete)
+                    return true;
+            }
+            return false;
+        }
     }
 }

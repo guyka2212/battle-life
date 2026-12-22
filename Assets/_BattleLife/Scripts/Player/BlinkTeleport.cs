@@ -15,6 +15,9 @@ namespace BattleLife.Player
         /// Optional play-area limit; set by the level. Teleports outside are rejected.
         public static Bounds? MapBounds;
 
+        /// Optional landing rule set by the mode (Zombies: only where zombies can walk to, gp-4).
+        public static System.Func<Vector3, bool> LandingAllowed;
+
         CharacterController _cc;
         PlayerCameraRig _rig;
         DoubleTapDetector _tap;
@@ -77,7 +80,8 @@ namespace BattleLife.Player
             var bottom = feet + Vector3.up * (r + 0.05f);
             var top = feet + Vector3.up * (h - r);
             if (MapBounds.HasValue && !MapBounds.Value.Contains(feet)) return false;
-            return !Physics.CheckCapsule(bottom, top, r, blockingLayers, QueryTriggerInteraction.Ignore);
+            if (Physics.CheckCapsule(bottom, top, r, blockingLayers, QueryTriggerInteraction.Ignore)) return false;
+            return LandingAllowed == null || LandingAllowed(feet);
         }
     }
 }

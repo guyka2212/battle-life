@@ -73,6 +73,7 @@ namespace BattleLife.Zombies
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.4f * scale;
             agent.height = 2f * scale;
+            agent.agentTypeID = ZombieNav.AgentTypeId;   // the climbing navmesh when the arena built one
             agent.angularSpeed = 540f;
             agent.acceleration = 20f;
 
@@ -121,13 +122,50 @@ namespace BattleLife.Zombies
             }
             if (!_target) return;
 
-            float dist = Vector3.Distance(transform.position, _target.position);
-            if (dist <= attackRange && Time.time >= _nextAttack)
+            float dist = AttackDistance(transform.position, _target.position);
+            if (dist <= attackRange && Time.time >= _nextAttack && ClearLine(transform.position, _target.position, transform, _target))
             {
                 _nextAttack = Time.time + attackInterval;
                 Attacked?.Invoke(this);
                 _target.GetComponent<IDamageable>()?.TakeDamage(attackDamage, gameObject);
             }
+        }
+
+        /// How far a swing must reach. Zombies reach up with their arms, so the first metre of height
+        /// above them doesn't count (a player on a crate next to them can be hit). Level ground: plain distance.
+        public const float ReachUp = 1.0f;
+        public static float AttackDistance(Vector3 self, Vector3 target)
+        {
+            var d = target - self;
+            float up = d.y > 0f ? Mathf.Max(0f, d.y - ReachUp) : d.y;
+            return new Vector3(d.x, up, d.z).magnitude;
+        }
+
+        static readonly RaycastHit[] LineHits = new RaycastHit[12];
+
+        /// gp-3: a swing needs a clear line to the target. Checked chest-to-chest and head-to-head, so a step
+        /// or slope between them (which cuts one line) doesn't stop the hit, but a wall (which cuts both) does.
+        /// Characters in between (other zombies, players) never block.
+        public static bool ClearLine(Vector3 fromFeet, Vector3 toFeet, Transform self, Transform target)
+        {
+            return Unblocked(fromFeet + Vector3.up * 1.2f, toFeet + Vector3.up * 1.1f, self, target)
+                || Unblocked(fromFeet + Vector3.up * 1.6f, toFeet + Vector3.up * 1.55f, self, target);
+        }
+
+        static bool Unblocked(Vector3 a, Vector3 b, Transform self, Transform target)
+        {
+            var d = b - a; float len = d.magnitude;
+            if (len < 1e-3f) return true;
+            int n = Physics.RaycastNonAlloc(a, d / len, LineHits, len, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var t = LineHits[i].collider.transform;
+                if (self && t.IsChildOf(self)) continue;
+                if (target && t.IsChildOf(target)) continue;
+                if (t.GetComponentInParent<Health>()) continue;
+                return false;
+            }
+            return true;
         }
 
         static Transform FindClosestPlayer(Vector3 from)
@@ -150,5 +188,45 @@ namespace BattleLife.Zombies
             PlayDeath(gameObject);
             Destroy(gameObject, 2f);   // on a network zombie this despawns it for everyone
         }
+    }
+
+    /// <summary>gp-4: zombies walk on their own navmesh that climbs as high as a player can jump
+    /// (1.3 m jump + 0.4 m step), so no low prop (car, crate, barrier) is out of their reach.</summary>
+    public static class ZombieNav
+    {
+        public const float Climb = 1.75f;   // must stay below the agent height (2 m)
+        static int _id = -1;
+
+        /// The agent type zombies use; 0 (the project's Humanoid) until an arena builds the climbing mesh.
+        public static int AgentTypeId { get; private set; }
+
+        public static NavMeshBuildSettings Settings()
+        {
+            var s = _id >= 0 && NavMesh.GetSettingsByID(_id).agentTypeID == _id ? NavMesh.GetSettingsByID(_id) : NavMesh.CreateSettings();
+            var basis = NavMesh.GetSettingsByIndex(0);
+            s.agentRadius = basis.agentRadius; s.agentHeight = basis.agentHeight; s.agentSlope = basis.agentSlope;
+            s.agentClimb = Climb;
+            _id = s.agentTypeID;
+            return s;
+        }
+
+        public static void Use(int agentTypeId) => AgentTypeId = agentTypeId;
+
+        /// Bakes the climbing navmesh from the colliders under <paramref name="level"/> and makes zombies use it.
+        public static NavMeshDataInstance Build(Transform level, Bounds bounds)
+        {
+            var settings = Settings();
+            var sources = new System.Collections.Generic.List<NavMeshBuildSource>();
+            NavMeshBuilder.CollectSources(level, ~(1 << 2), NavMeshCollectGeometry.PhysicsColliders, 0,
+                new System.Collections.Generic.List<NavMeshBuildMarkup>(), sources);
+            var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+            var inst = NavMesh.AddNavMeshData(data);
+            foreach (var link in level.GetComponentsInChildren<Unity.AI.Navigation.NavMeshLink>())
+                link.agentTypeID = settings.agentTypeID;
+            Use(settings.agentTypeID);
+            return inst;
+        }
+
+        public static NavMeshQueryFilter Filter => new() { agentTypeID = AgentTypeId, areaMask = NavMesh.AllAreas };
     }
 }

@@ -11,6 +11,9 @@ namespace BattleLife.Core
     /// <summary>Zombies graybox level: builds the arena, bakes the NavMesh, spawns the player, starts the mode.</summary>
     public class GrayboxArena : MonoBehaviour
     {
+        UnityEngine.AI.NavMeshDataInstance _nav;
+        void OnDestroy() { _nav.Remove(); Zombies.ZombieNav.Use(0); }
+
         public float size = 90f;
 
         void Awake()
@@ -39,10 +42,10 @@ namespace BattleLife.Core
             EnvironmentDresser.DressZombies(level, size, 7);
             EnvironmentLighting.Apply(level, bigMap: false);
 
-            var surface = level.gameObject.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Children;
-            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
-            surface.BuildNavMesh();
+            // gp-4: the zombies' navmesh climbs as high as a player can get by jumping (cars, crates,
+            // barriers), so there is no low perch out of their reach. Built here with its own settings;
+            // NavMeshSurface can only use the project's agent types.
+            _nav = Zombies.ZombieNav.Build(level, new Bounds(Vector3.zero, new Vector3(size + 10f, 80f, size + 10f)));
 
             BlinkTeleport.MapBounds = new Bounds(new Vector3(0, 20, 0), new Vector3(size - 2, 44, size - 2));
 

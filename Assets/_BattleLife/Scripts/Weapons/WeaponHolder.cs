@@ -36,6 +36,13 @@ namespace BattleLife.Weapons
             if (Slots.Count == 0) Give(WeaponCatalog.Get("wpn_pistol_m9"));
         }
 
+        /// Continuous fire: the next shot is due one interval after the previous one was due, so frame
+        /// timing doesn't stretch the interval. After a pause (or the first shot) it counts from now.
+        public static float NextShotTime(float previousDue, float now, float interval) =>
+            now - previousDue < interval ? previousDue + interval : now + interval;
+
+        public bool Owns(string weaponId) => Slots.Exists(w => w.Stats.id == weaponId);
+
         public void Give(WeaponStats stats)
         {
             var existing = Slots.FindIndex(w => w.Stats.id == stats.id);
@@ -68,7 +75,11 @@ namespace BattleLife.Weapons
             if (wantsFire && Time.time >= _nextShot)
             {
                 if (Active.Ammo <= 0) { if (!IsReloading) DryFired?.Invoke(); StartReload(); return; }
-                Shoot();
+                // Automatic fire keeps its rate at low frame rates: every shot that came due this frame
+                // (a few at most), each timed from the previous one rather than from the frame.
+                int shots = 0;
+                do { Shoot(); shots++; }
+                while (Active.Stats.automatic && Active.Ammo > 0 && Time.time >= _nextShot && shots < 4);
             }
         }
 
@@ -92,7 +103,7 @@ namespace BattleLife.Weapons
         {
             var w = Active;
             w.Ammo--;
-            _nextShot = Time.time + w.FireInterval;
+            _nextShot = NextShotTime(_nextShot, Time.time, w.FireInterval);
             if (!_view) _view = GetComponent<ViewModel>();
             bool aiming = _view ? _view.Aiming : GameInput.Aim.IsPressed();
             var cam = _rig.Cam.transform;

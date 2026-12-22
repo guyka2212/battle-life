@@ -36,12 +36,15 @@ namespace BattleLife.BattleRoyale
             var crate = go.AddComponent<LootCrate>();
             var pool = WeaponCatalog.All;
             WeaponStats pick;
-            do { pick = pool[rng.Next(pool.Count)]; } while (pick.tier > 3 || pick.tier < 1);
+            do { pick = pool[rng.Next(pool.Count)]; } while (!IsLoot(pick));
             crate._contents = pick;
             crate.Index = All.Count;
             All.Add(crate);
             return crate;
         }
+
+        /// Crate contents: tiers 1-3, never the free starter pistol (worth only 100 points).
+        public static bool IsLoot(WeaponStats w) => w.tier >= 1 && w.tier <= 3 && w.matchPrice > 0;
 
         public bool CanInteract(GameObject who) => !_opened;
 
