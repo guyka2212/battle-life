@@ -232,7 +232,7 @@ namespace BattleLife.Weapons
             _sightT = new GameObject("SightPoint").transform;
             _sightT.SetParent(_gun, false);
             _sightT.localPosition = _sight;
-            AddRedDot();
+            AddRedDot(ViewModelMath.RedDotScale(id));
             PrepareRenderers(_pivot.gameObject);
             if (_set != null) BuildGraph();
         }
@@ -339,7 +339,7 @@ namespace BattleLife.Weapons
             Box("Holo_Right", new Vector3(w / 2f + bar / 2f, _sight.y, z), new Vector3(bar, h, depth), frameMat);
         }
 
-        void AddRedDot()
+        void AddRedDot(float scale)
         {
             // The red dot sits in the window, on the sight line.
             var dot = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -347,7 +347,7 @@ namespace BattleLife.Weapons
             dot.name = "RedDot";
             dot.transform.SetParent(_gun, false);
             dot.transform.localPosition = _sight + new Vector3(0, 0, -0.003f);   // just behind the glass, no z-fighting
-            dot.transform.localScale = Vector3.one * 0.0012f;
+            dot.transform.localScale = Vector3.one * scale;
             dot.GetComponent<MeshRenderer>().sharedMaterial = GrayboxMaterials.Glow(new Color(1f, 0.12f, 0.08f), 14f);
             _dot = dot.transform;
             _dot.gameObject.SetActive(false);
@@ -368,7 +368,15 @@ namespace BattleLife.Weapons
 
         /// Per clip set lift at the hip (camera space): md's pistol sits low enough that the hands drop out of the
         /// 78 degree view, so it comes up and in a little to keep both hands on screen.
-        public static Vector3 HipNudge(string set) => set == "Pistol" ? new Vector3(0f, 0.055f, -0.03f) : Vector3.zero;
+        public static Vector3 HipNudge(string set) => set switch
+        {
+            "Pistol" => new Vector3(0f, 0.055f, -0.03f),
+            "Rifle" => new Vector3(0f, 0.03f, 0.10f),   // rifle, LMG, sniper: right hand out of the view's corner
+            _ => Vector3.zero,
+        };
+
+        /// The sniper's 22 degree scope magnifies the dot: a fine one, so it doesn't cover a head at 50 m.
+        public static float RedDotScale(string weaponId) => weaponId == "wpn_sniper_longbow" ? 0.0004f : 0.0012f;
 
         /// True while the magazine is in the hand: between md's detach and attach frames of the reload clip.
         public static bool MagOnHand(float reloadProgress, int detach, int attach, int frames)
