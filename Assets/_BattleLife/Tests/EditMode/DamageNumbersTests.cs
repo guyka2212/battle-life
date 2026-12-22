@@ -103,10 +103,12 @@ namespace BattleLife.Tests
         [Test] public void NumbersStayOnScreen_BelowTheTopHud()
         {
             var p = DamageNumberPool.KeepOnScreen(new Vector2(960f, 20f), 1920f, 1080f);
-            Assert.GreaterOrEqual(p.y, 1080f * 0.17f - 0.01f, "a target right in front pushes the number up onto the stage banner");
+            Assert.GreaterOrEqual(p.y - 30f, 1080f * 0.17f, "a target right in front pushes the number up onto the stage banner");
             Assert.AreEqual(960f, p.x, 0.01f);
             var q = DamageNumberPool.KeepOnScreen(new Vector2(-50f, 2000f), 1920f, 1080f);
             Assert.That(q.x, Is.InRange(0f, 1920f)); Assert.That(q.y, Is.InRange(0f, 1080f));
+            Assert.LessOrEqual(DamageNumberPool.KeepOnScreen(new Vector2(1900f, 250f), 1920f, 1080f).x + 80f, 1920f * 0.86f, "clear of the kill feed");
+            Assert.GreaterOrEqual(DamageNumberPool.KeepOnScreen(new Vector2(20f, 250f), 1920f, 1080f).x - 80f, 1920f * 0.165f, "clear of the minimap");
             var mid = new Vector2(700f, 500f);
             Assert.AreEqual(mid, DamageNumberPool.KeepOnScreen(mid, 1920f, 1080f), "ordinary positions are untouched");
         }

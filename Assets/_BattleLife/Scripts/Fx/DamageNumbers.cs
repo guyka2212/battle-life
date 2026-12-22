@@ -78,8 +78,14 @@ namespace BattleLife.Fx
         /// Scale pop: big on a new hit, settling within ~0.12 s (re-pops when a merged hit lands).
         /// <summary>GUI-space centre kept inside the view and below the top HUD band (stage banner, compass),
         /// so a number over a target right in front of the camera doesn't sit on the banner or leave the screen.</summary>
-        public static Vector2 KeepOnScreen(Vector2 p, float w, float h) =>
-            new(Mathf.Clamp(p.x, w * 0.06f, w * 0.94f), Mathf.Clamp(p.y, h * 0.17f, h * 0.82f));
+        public static Vector2 KeepOnScreen(Vector2 p, float w, float h)
+        {
+            // p is the text's centre: leave half a (large) number between it and the banner.
+            float y = Mathf.Clamp(p.y, h * 0.215f, h * 0.82f);
+            // Beside the banner the top corners belong to the minimap (left) and the kill feed (right).
+            bool corner = y < h * 0.36f;
+            return new Vector2(Mathf.Clamp(p.x, w * (corner ? 0.21f : 0.06f), w * (corner ? 0.80f : 0.94f)), y);
+        }
 
         public static float Pop(float sinceLastHit) => 1f + 0.4f * Mathf.Clamp01(1f - sinceLastHit / 0.12f);
 
