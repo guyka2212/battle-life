@@ -9,9 +9,9 @@ CACHE, OUT, WHICH = SCRIPT_ARGS[:3]; VIEWS = SCRIPT_ARGS[3] if len(SCRIPT_ARGS) 
 os.makedirs(CACHE, exist_ok=True); result = {}
 todo = [] if WHICH == "none" else list(PARTS) if WHICH == "all" else WHICH.split(",")
 for n in todo:
-    f, p, (lo, hi), h, *_ = PARTS[n]; t0 = time.time(); v, q = mesh(f, lo, hi, h); s = p(v).astype(np.int8)
+    f, p, (lo, hi), h, *_ = PARTS[n]; t0 = time.time(); FINE = False; v, q = mesh(f, lo, hi, h); FINE = True; s = p(v).astype(np.int8)
     np.savez(CACHE + "/" + n + ".npz", v=v, q=q, s=s); result[n] = [len(q), round(time.time() - t0, 1)]
-COL = {0: (.03, .033, .035), 1: (.15, .17, .095), 2: (.2, .21, .22), 3: (.05, .055, .06), 4: (.02, .02, .02), 5: (.55, .3, .05), 6: (1, .6, .2), 7: (.085, .08, .055), 8: (.55, .36, .12), 9: (.035, .035, .036)}
+COL = {0: (.035, .042, .050), 1: (.17, .20, .095), 2: (.34, .35, .35), 3: (.055, .06, .068), 4: (.014, .014, .015), 5: (.60, .30, .04), 6: (1, .6, .2), 7: (.24, .19, .11), 8: (.80, .33, .05), 9: (.075, .068, .058)}
 mats = []
 for i in range(10):
     m = bpy.data.materials.new("s%d" % i); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs["Base Color"].default_value = (*COL[i], 1); b.inputs["Roughness"].default_value = [.8, .5, .45, .4, .75, .08, .5, .8, .35, .7][i]

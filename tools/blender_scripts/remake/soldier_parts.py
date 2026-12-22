@@ -46,12 +46,12 @@ chest_l = Loft((0, 0, 0), (0, 0, 1), FR, [1.14, 1.20, 1.29, 1.38, 1.45, 1.50, 1.
                [.110, .120, .134, .138, .128, .108, .088], cb=[0, 0, .004, .004, -.006, -.016, -.02], n=3.0, cap=.02)
 def cbase(P):
     Q = mir(P)
-    return facet(chest_l(P), Q, [((0, -1, .06), .2125), ((.52, -.84, .10), .3290), ((0, -.80, .60), .940), ((.34, -.78, .52), .868), ((.60, .80, 0), .196)], .016)
+    return facet(chest_l(P), Q, [((0, -1, .06), .2060), ((.52, -.84, .10), .3290), ((0, -.80, .60), .940), ((.34, -.78, .52), .868), ((.60, .80, 0), .196)], .009)
 def tuv(P, back=False):
     a = np.arctan2(np.abs(P[:, 0]), P[:, 1] if back else -P[:, 1]); return a * .17, P[:, 2]
-CH = [(-.05, 1.232), (.045, 1.222), (.085, 1.246), (.165, 1.262), (.232, 1.300), (.250, 1.360), (.234, 1.420), (.190, 1.468), (.130, 1.512), (.066, 1.516), (.046, 1.488), (-.05, 1.480)]
-PEC = [(.018, 1.326), (.040, 1.300), (.158, 1.300), (.206, 1.334), (.212, 1.378), (.184, 1.430), (.122, 1.470), (.064, 1.468), (.036, 1.440), (.018, 1.432)]
-RIBP = [(.018, 1.312), (.036, 1.290), (.160, 1.290), (.200, 1.312), (.176, 1.278), (.096, 1.262), (.046, 1.240), (.018, 1.246)]
+CH = [(-.05, 1.232), (.045, 1.222), (.085, 1.246), (.196, 1.254), (.258, 1.282), (.268, 1.360), (.250, 1.428), (.200, 1.476), (.140, 1.522), (.066, 1.532), (.046, 1.512), (-.05, 1.504)]
+PEC = [(.018, 1.326), (.040, 1.300), (.200, 1.300), (.238, 1.322), (.246, 1.376), (.220, 1.436), (.128, 1.484), (.064, 1.488), (.036, 1.462), (.018, 1.454)]
+RIBP = [(.018, 1.310), (.036, 1.288), (.204, 1.288), (.242, 1.308), (.244, 1.286), (.196, 1.266), (.086, 1.258), (.046, 1.236), (.018, 1.242)]
 STER = [(-.05, 1.33), (.010, 1.33), (.010, 1.41), (-.05, 1.41)]
 def chest_f(P):
     b = cbase(P); u, v = tuv(P); fr = P[:, 1] - .03
@@ -124,22 +124,26 @@ def lumbar_f(P):
 def lumbar_p(P):
     u, v = tuv(P, True); s = np.full(len(P), ARM_B); s[u < .027] = FRAME; return s
 def collar_f(P):
-    b = cbase(P); n = neck(P); z = P[:, 2] - .22 * (P[:, 1] - .02)
-    f = cmax(cmax(n - .028, 1.500 - z, .004), z - 1.584, .006); f = np.maximum(f, .010 - n); f = np.maximum(f, -np.maximum(np.abs(z - 1.552) - .0014, .0275 - n))
+    b = cbase(P); n = np.maximum(smin(neck(P), torso(P), .06), neck(P) - .040); z = P[:, 2] - .22 * (P[:, 1] - .02)
+    f = cmax(cmax(n - .028, 1.500 - z, .004), z - 1.584, .006); f = np.maximum(f, .013 - n); f = np.maximum(f, -np.maximum(np.abs(z - 1.552) - .0014, .0275 - n))
     a = np.abs(np.arctan2(P[:, 0], -P[:, 1] + .02)); f = np.maximum(f, -np.maximum(a * .09 - .010, .0 - (P[:, 2] - 1.4)) if False else f)
     return f
 def collar_p(P):
     s = np.full(len(P), ARM_B); z = P[:, 2] - .22 * (P[:, 1] - .02); s[z > 1.5535] = RUBBER; return s
-def straps_f(P):
-    """webbing over the shoulders and round the ribs, with buckles"""
-    b = cbase(P); x = np.abs(P[:, 0]); f = plate(b, np.maximum(np.abs(x - .092 - .12 * np.maximum(1.5 - P[:, 2], 0)) - .031, 1.440 - P[:, 2]), .003, .0225, .004)
-    f = np.maximum(f, -np.maximum(np.abs(np.abs(x - .092 - .12 * np.maximum(1.5 - P[:, 2], 0)) - .0215) - .0008, .0212 - b))
-    b2 = smin(b, torso(P), .02)
-    for z0 in (1.262, 1.312): f = np.minimum(f, plate(b2, np.maximum(np.abs(P[:, 2] - z0) - .0125, np.abs(P[:, 1] - .004) - .062), .001, .0080, .0012))
-    for z0 in (1.262, 1.312): f = np.minimum(f, plate(b2, np.maximum(np.abs(P[:, 2] - z0) - .016, np.abs(np.abs(P[:, 1] - .004) - .012) - .0045), .002, .0125, .0015))
-    return np.maximum(f, .09 * 0 + .05 - x)
-def straps_p(P):
-    s = np.full(len(P), WEB); s[P[:, 2] > 1.4] = ARM_B; b2 = smin(cbase(P), torso(P), .02); s[(P[:, 2] < 1.34) & (np.abs(np.abs(P[:, 1] - .004) - .012) < .0055) & (b2 > .0083)] = FRAME; return s
+def yk(P): return np.abs(np.abs(P[:, 0]) - .092 - .12 * np.maximum(1.5 - P[:, 2], 0))
+def yoke_f(P):
+    """hard shoulder yoke hooked over the chest and back plates"""
+    b = cbase(P); x = np.abs(P[:, 0]); e = yk(P); f = plate(b, np.maximum(np.maximum(e - .035, 1.436 - P[:, 2]), .045 - x), .0045, .0225, .0045)
+    f = np.maximum(f, -np.maximum(np.abs(e - .0255) - .0008, .0212 - b)); z = P[:, 2]
+    return np.minimum(f, plate(b, np.maximum(np.maximum(e - .020, np.abs(z - 1.452) - .008), .045 - x), .004, .0285, .003))
+def yoke_p(P): s = np.full(len(P), ARM_B); s[(np.abs(P[:, 2] - 1.452) < .0084) & (yk(P) < .0205)] = FRAME; return s
+def sstrap_f(P):
+    """side webbing that ties chest and back plate together, with buckles"""
+    b2 = smin(cbase(P), torso(P), .02); f = np.full(len(P), 9., F); y = P[:, 1] - .004
+    for z0 in (1.262, 1.312):
+        f = np.minimum(f, plate(b2, np.maximum(np.abs(P[:, 2] - z0) - .0125, np.abs(y) - .062), .001, .0085, .0012)); f = np.minimum(f, plate(b2, np.maximum(np.abs(P[:, 2] - z0) - .0165, np.abs(np.abs(y) - .012) - .0045), .002, .0135, .0015))
+    return np.maximum(f, .05 - np.abs(P[:, 0]))
+def sstrap_p(P): s = np.full(len(P), WEB); b2 = smin(cbase(P), torso(P), .02); s[(np.abs(np.abs(P[:, 1] - .004) - .012) < .0055) & (b2 > .0088)] = FRAME; return s
 # ---------------------------------------------------------------- belt
 def hipuv(P): a = np.arctan2(np.abs(P[:, 0]), -P[:, 1]); return a * .165, P[:, 2]
 def pouch(P, th, z, w, h, d, tilt=.06):
@@ -153,18 +157,15 @@ def pouch(P, th, z, w, h, d, tilt=.06):
     st = np.maximum(np.abs(x) - .007, np.maximum(np.abs(zz - h * .10) - h * .30, np.abs(y - .001) - d / 2 - .0056 - bul)); f = np.minimum(f, st)
     f = np.minimum(f, cmax(np.maximum(np.abs(x) - .010, np.abs(zz + h * .06) - .0065), np.abs(y - .001) - d / 2 - .0086 - bul, .002)); return f, (np.abs(x) < .0108) & (np.abs(zz + h * .06) < .0075) & (y > d / 2 + .004)
 POU = [(50, 1.022, .062, .074, .034), (84, 1.018, .056, .082, .036), (128, 1.022, .070, .072, .038)]
-def belt_f(P):
-    Q = mir(P); b = torso(P); u, v = hipuv(P); zc = 1.046
-    f = plate(b, np.abs(P[:, 2] - zc) - .021, -.001, .0085, .002); f = np.maximum(f, -np.maximum(np.abs(np.abs(P[:, 2] - zc) - .0165) - .0006, .0075 - b))
-    f = np.minimum(f, plate(b, np.maximum(poly([(-.05, 1.022), (.030, 1.022), (.040, 1.034), (.040, 1.058), (.030, 1.070), (-.05, 1.070)], u, v), P[:, 1]), .004, .019, .004))
-    f = np.maximum(f, -np.maximum(np.maximum(np.abs(np.maximum(u / .024, np.abs(v - 1.046) / .013) - 1) * .013 - .0008, P[:, 1]), .0175 - b))
-    for p in POU: f = np.minimum(f, pouch(Q, *p)[0])
-    return f
-def belt_p(P):
-    Q = mir(P); u, v = hipuv(P); s = np.full(len(P), WEB); s[(u < .0415) & (torso(P) > .0088) & (P[:, 1] < 0) & (np.abs(v - 1.046) < .026)] = FRAME
-    s[(u < .012) & (np.abs(v - 1.046) < .0045) & (P[:, 1] < 0) & (torso(P) > .015)] = LIGHT
-    for p in POU: s[pouch(Q, *p)[1]] = FRAME
-    return s
+def belt_f(P): b = torso(P); z = np.abs(P[:, 2] - 1.046); f = plate(b, z - .021, -.001, .0085, .002); return np.maximum(f, -np.maximum(np.abs(z - .0165) - .0006, .0075 - b))
+def belt_p(P): return np.full(len(P), WEB)
+def buck_f(P):
+    b = torso(P); u, v = hipuv(P); f = plate(b, np.maximum(poly([(-.05, 1.022), (.030, 1.022), (.040, 1.034), (.040, 1.058), (.030, 1.070), (-.05, 1.070)], u, v), P[:, 1]), .004, .019, .004)
+    return np.maximum(f, -np.maximum(np.maximum(np.abs(np.maximum(u / .024, np.abs(v - 1.046) / .013) - 1) * .013 - .0008, P[:, 1]), .0175 - b))
+def buck_p(P): u, v = hipuv(P); s = np.full(len(P), FRAME); s[(u < .012) & (np.abs(v - 1.046) < .0045) & (torso(P) > .015)] = LIGHT; return s
+def mkpouch(a):
+    def p(P): s = np.full(len(P), WEB); s[pouch(P, *a)[1]] = FRAME; return s
+    return (lambda P: pouch(P, *a)[0]), p
 def groin_f(P):
     b = smin(torso(P), leg(mir(P)), .035); x, z = np.abs(P[:, 0]), P[:, 2]; o = poly([(-.05, 1.022), (.052, 1.022), (.062, .992), (.040, .930), (.020, .900), (-.05, .892)], x, z)
     f = plate(b, np.maximum(o, P[:, 1] + .02), .003, .015, .004); f = np.minimum(f, plate(b, np.maximum(poly([(-.05, .982), (.030, .990), (.026, .940), (.010, .915), (-.05, .912)], x, z), P[:, 1] + .02), .008, .021, .004))
@@ -178,12 +179,12 @@ def sacral_f(P):
 def auv(L, P, R): return L.uv(P, R, side=1.0 if L.s[0] > 0 or L.s[2] > 0 else -1.0)
 PAC = V(.206, .030, 1.494)
 def pbase(P):
-    d = ellipsoid(PAC, (.092, .098, .098))(P)
-    return facet(d, P - PAC, [((.34, 0, .94), .077), ((.90, 0, .43), .076), ((.52, -.80, .30), .078), ((.52, .80, .30), .078), ((.98, 0, -.2), .075), ((0, -1, .1), .078), ((0, 1, .1), .078)], .010)
+    d = ellipsoid(PAC, (.097, .102, .102))(P)
+    return facet(d, P - PAC, [((.34, 0, .94), .080), ((.90, 0, .43), .081), ((.52, -.80, .30), .082), ((.52, .80, .30), .082), ((.98, 0, -.2), .080), ((0, -1, .1), .082), ((0, 1, .1), .082)], .010)
 AAX = nrm(ELB - SHO)
 def paul_f(P):
     b = pbase(P); q = P - SHO; s = q @ AAX; q2 = P - PAC; hz = q2 @ nrm((.35, 0, .94)); th = np.abs(P[:, 1] - .03)
-    c = np.maximum(s - (.098 - .35 * np.maximum(th - .045, 0)), -hz - .010); c = np.maximum(c, .148 - .10 * (P[:, 2] - 1.5) - P[:, 0])
+    c = np.maximum(s - (.098 - .35 * np.maximum(th - .045, 0)), -hz - .010); c = np.maximum(c, .142 - .10 * (P[:, 2] - 1.5) - P[:, 0])
     f = plate(b, c, -.004, .008, .004); c2 = c + .0135; f = np.minimum(f, plate(b, np.maximum(c2, th - .062), .000, .0165, .005))
     f = groove(f, b, np.abs(s - .040), .0165); f = groove(f, b, np.maximum(np.abs(th - .030), .040 - s), .0165, .0016, .0016)
     for sg in (-1, 1):
@@ -206,15 +207,16 @@ def elbow_f(P):
     ax = nrm(WRI - SHO); q = P - (ELB + V(0, .006, 0)); b = ellipsoid(ELB + V(0, .002, 0), (.056, .058, .056))(P); s = q @ ax; w = q @ np.cross(ax, V(0, 1, 0))
     f = plate(b, np.maximum(poly([(-.030, -.028), (0, -.040), (.030, -.028), (.036, 0), (.030, .028), (0, .040), (-.030, .028), (-.036, 0)], s, w), -.010 - q[:, 1]), -.002, .009, .004)
     f = np.minimum(f, plate(b, np.maximum(poly([(-.018, -.018), (.018, -.018), (.022, 0), (.018, .018), (-.018, .018), (-.022, 0)], s, w), -q[:, 1]), 0, .0145, .004))
-    b2 = arm(P); return np.minimum(f, plate(b2, np.maximum(np.abs(np.abs(s) - .030) - .007, np.abs(w) * 0 - 1), -.001, .0052, .001))
+    return f
+def estrap_f(P): s = (P - ELB) @ nrm(WRI - SHO); return plate(arm(P), np.abs(np.abs(s) - .030) - .0075, -.001, .0056, .001)
+def web_p(P): return np.full(len(P), WEB)
 def elbow_p(P):
-    ax = nrm(WRI - SHO); b = ellipsoid(ELB + V(0, .002, 0), (.056, .058, .056))(P); s = np.full(len(P), WEB); q = P - ELB; w = q @ np.cross(ax, V(0, 1, 0)); t = q @ ax
-    s[(q[:, 1] > -.006) & (np.abs(w) < .0425) & (np.abs(t) < .038) & (b > -.003)] = FRAME; return s
+    ax = nrm(WRI - SHO); b = ellipsoid(ELB + V(0, .002, 0), (.056, .058, .056))(P); s = np.full(len(P), FRAME); q = P - ELB - V(0, .006, 0); w = q @ np.cross(ax, V(0, 1, 0)); s[poly([(-.018, -.018), (.018, -.018), (.022, 0), (.018, .018), (-.018, .018), (-.022, 0)], q @ ax, w) < .0012] = ARM_B; return s
 def fbase(P): b = farm(P); return b
-FA = [(-.052, .066), (.030, .046), (.140, .046), (.168, .072), (.172, .200), (.150, .262), (.040, .262), (-.030, .244), (-.058, .190)]
+FAP = [(-.052, .066), (.030, .046), (.140, .046), (.168, .072), (.172, .200), (.150, .262), (.040, .262), (-.030, .244), (-.058, .190)]
 RID = [(.046, .058), (.078, .050), (.112, .058), (.120, .110), (.108, .235), (.090, .250), (.066, .250), (.050, .235), (.040, .110)]
 def fore_f(P):
-    u, v = auv(farm, P, .055); b = facet(farm(P), P, [], .01); c = poly(FA, u, v); f = plate(b, c, .003, .0135, .004)
+    u, v = auv(farm, P, .055); b = facet(farm(P), P, [], .01); c = poly(FAP, u, v); f = plate(b, c, .003, .0135, .004)
     f = np.minimum(f, plate(b, poly(RID, u, v), .008, .0235, .006)); f = groove(f, b, np.abs(c + .010), .0135, .0014, .0012)
     f = groove(f, b, line([(.040, .150), (.120, .150)], u, v), .0235); f = np.maximum(f, -np.maximum(cmax(np.abs(u - .079) - .0062, np.abs(v - .195) - .032, .003), .0190 - b))
     f = np.minimum(f, np.maximum(np.maximum(np.abs(u - .079) - .0040, np.abs(v - .195) - .029), np.maximum(b - .0212, .015 - b)))
@@ -226,10 +228,14 @@ def fore_p(P):
     s[(np.abs(u - .079) < .030) & (np.abs(v - .142) < .0035) & (b > .02)] = TRIM; return s
 def cuff_f(P):
     b = farm(P); u, v = auv(farm, P, .055); f = plate(b, np.abs(v - .290) - .017, -.002, .0095, .003); f = np.maximum(f, -np.maximum(np.abs(v - .290) - .0022, .0068 - b))
-    f = np.minimum(f, plate(b, np.abs(v - .130) - .010, -.001, .0060, .001))
     return np.minimum(f, plate(b, np.maximum(np.abs(v - .290) - .013, np.abs(np.abs(u) - .172) - .012), .002, .0135, .003))
-def cuff_p(P):
-    u, v = auv(farm, P, .055); s = np.full(len(P), FRAME); s[v < .15] = WEB; return s
+def cuff_p(P): s = np.full(len(P), RUBBER); u, v = auv(farm, P, .055); s[(np.abs(np.abs(u) - .172) < .013) & (farm(P) > .0100)] = FRAME; return s
+def fstrap_f(P):
+    u, v = auv(farm, P, .055); b = farm(P); f = np.full(len(P), 9., F); u2 = np.abs(np.abs(u - .055) - .1728)
+    for v0 in (.110, .215): f = np.minimum(f, plate(b, np.abs(v - v0) - .010, 0, .0060, .001)); f = np.minimum(f, plate(b, np.maximum(np.abs(v - v0) - .0135, u2 - .010), .001, .0105, .002))
+    return f
+def fstrap_p(P): u, v = auv(farm, P, .055); s = np.full(len(P), WEB); s[farm(P) > .0064] = FRAME; return s
+
 # ---------------------------------------------------------------- gloves (one bone, so the fingers are sculpted holding the gun)
 def hand_frame(sx):
     d = nrm(HTIP - WRI); side = nrm(V(0, 1, 0) - d * d[1]); inw = V(-1, 0, 0) - d * (-d[0]); inw = nrm(inw - side * inw.dot(side)); return d, side, inw
@@ -308,13 +314,12 @@ def tass_p(P):
 def kbase(P): return smin(ellipsoid(KNEE + V(0, -.008, -.004), (.062, .066, .074))(P), leg(P), .02)
 def knee_f(P):
     b = facet(kbase(P), P - KNEE, [((0, -1, .0), .070), ((.62, -.78, 0), .066), ((-.62, -.78, 0), .066), ((0, -.86, .5), .070), ((0, -.86, -.5), .072)], .010); x, z = P[:, 0] - KNEE[0], P[:, 2] - KNEE[2]
-    f = plate(b, np.maximum(poly([(-.034, .066), (.034, .066), (.054, .030), (.054, -.030), (.032, -.078), (-.032, -.078), (-.054, -.030), (-.054, .030)], x, z), P[:, 1] - .002), .000, .0125, .004)
-    f = np.minimum(f, plate(b, np.maximum(poly([(-.024, .046), (.024, .046), (.038, .016), (.030, -.044), (-.030, -.044), (-.038, .016)], x, z), P[:, 1]), .004, .0215, .006))
-    f = groove(f, b, np.maximum(np.abs(z + .012), P[:, 1]), .0215); b2 = leg(P)
-    f = np.minimum(f, plate(b2, np.abs(np.abs(z + .005) - .052) - .0085, 0, .0058, .001)); return f
+    f = plate(b, np.maximum(poly([(-.034, .066), (.034, .066), (.054, .030), (.054, -.030), (.032, -.078), (-.032, -.078), (-.054, -.030), (-.054, .030)], x, z), P[:, 1] + .024), .000, .0125, .004)
+    f = np.minimum(f, plate(b, np.maximum(poly([(-.024, .046), (.024, .046), (.038, .016), (.030, -.044), (-.030, -.044), (-.038, .016)], x, z), P[:, 1] + .024), .004, .0215, .006))
+    return groove(f, b, np.maximum(np.abs(z + .012), P[:, 1]), .0215)
+def kstrap_f(P): z = P[:, 2] - KNEE[2]; return plate(leg(P), np.abs(np.abs(z + .005) - .052) - .0085, 0, .0060, .001)
 def knee_p(P):
-    x, z = P[:, 0] - KNEE[0], P[:, 2] - KNEE[2]; s = np.full(len(P), WEB); fr = P[:, 1] < .0035; a = poly([(-.034, .066), (.034, .066), (.054, .030), (.054, -.030), (.032, -.078), (-.032, -.078), (-.054, -.030), (-.054, .030)], x, z)
-    s[fr & (a < .001) & (leg(P) > .0063)] = FRAME; s[fr & (poly([(-.024, .046), (.024, .046), (.038, .016), (.030, -.044), (-.030, -.044), (-.038, .016)], x, z) < .002)] = ARM_B; return s
+    x, z = P[:, 0] - KNEE[0], P[:, 2] - KNEE[2]; s = np.full(len(P), FRAME); s[(poly([(-.024, .046), (.024, .046), (.038, .016), (.030, -.044), (-.030, -.044), (-.038, .016)], x, z) < .002)] = ARM_B; return s
 def cuv(P): return auv(calf, P, .062)
 SH = [(-.030, .076), (.030, .076), (.072, .108), (.088, .160), (.080, .260), (.052, .318), (.034, .334), (-.034, .334), (-.052, .318), (-.080, .260), (-.088, .160), (-.072, .108)]
 SH2 = [(-.016, .092), (.016, .092), (.034, .126), (.030, .240), (.016, .312), (-.016, .312), (-.030, .240), (-.034, .126)]
@@ -335,26 +340,31 @@ def calfp_p(P):
 # ---------------------------------------------------------------- boot
 FX = float(ANK[0]) + .004
 FOOT = [(-.034, .078), (-.018, .092), (.018, .092), (.034, .078), (.038, .030), (.036, -.030), (.047, -.090), (.049, -.140), (.040, -.182), (.018, -.205), (-.010, -.206), (-.034, -.186), (-.044, -.145), (-.045, -.095), (-.036, -.030), (-.037, .030)]
+def bco(P): return P[:, 0] - FX - .06 * np.maximum(-P[:, 1], 0), P[:, 1], P[:, 2]
+INS = [(-.019, -.108), (.019, -.108), (.026, -.050), (.021, -.012), (-.021, -.012), (-.026, -.050)]
+bshaft = Loft(ANK + V(.002, .004, -.045), ANK + V(-.004, .0, .16), FR, [0, .05, .11, .165, .20], [.042, .046, .050, .057, .060], [.052, .052, .054, .062, .066], cap=.01)
+def bup(P):
+    x, y, z = bco(P); fp = poly(FOOT, x, y); top = curve([-.21, -.17, -.12, -.06, -.01, .10], [.046, .066, .078, .104, .150, .170], y)
+    vamp = smax(smax(fp - .001 + .16 * np.maximum(z - .045, 0), z - top - .012 * (1 - (x / .05) ** 2), .036), .016 - z, .006); return smin(vamp, bshaft(P), .03)
 def boot_f(P):
-    x = P[:, 0] - FX - .06 * np.maximum(-P[:, 1], 0); y, z = P[:, 1], P[:, 2]; fp = poly(FOOT, x, y)
-    top = curve([-.21, -.17, -.12, -.06, -.01, .10], [.046, .066, .078, .104, .150, .170], y)
-    vamp = smax(smax(fp - .001 + .16 * np.maximum(z - .045, 0), z - top - .012 * (1 - (x / .05) ** 2), .036), .012 - z, .006)
-    shaft = Loft(ANK + V(.002, .004, -.045), ANK + V(-.004, .0, .16), FR, [0, .05, .11, .165, .20], [.040, .043, .046, .053, .056], [.050, .050, .051, .058, .062], cap=.01)
-    d = smin(vamp, shaft(P), .03); cr = np.exp(-((z - .125) / .03) ** 2); d = d - .0022 * np.sin((z + .35 * y) * 330 + 2 * noise(P, 20)) * cr - .0010 * fbm(P, 45, 2, 2)
-    # sole with chevron tread, midsole line, heel counter, toe cap, instep guard, straps
-    sole = cmax(cmax(fp - .0065 + .10 * z, z - .030 - .006 * sstep(.02, .06, y), .004), -z, .003); arch = np.exp(-((y + .035) / .018) ** 2); sole = np.maximum(sole, .010 * arch - z + .0001)
-    tr = np.abs(((y + .45 * np.abs(x)) / .021) % 1 - .5) * .021 - .0032; sole = np.maximum(sole, -np.maximum(np.maximum(tr, z - .0085), -.0 - (fp + .0085) * -1 if False else tr)); sole = np.maximum(sole, -np.maximum(np.abs(z - .0205) - .0011, -(fp - .0045 + .10 * z) - .0005))
-    toe = cmax(d - .0050, np.maximum(y + .128 + .5 * np.maximum(z - .05, 0) - .2 * np.abs(x), .0 - (z - .024)), .003); heel = cmax(d - .0048, np.maximum(.040 - y + .3 * np.maximum(z - .05, 0), z - .092), .003)
-    ins = cmax(d - .0075, np.maximum(poly([(-.024, -.110), (.024, -.110), (.034, -.050), (.028, -.012), (-.028, -.012), (-.034, -.050)], x, y), np.maximum(.06 - z, z - .118)), .003)
-    st = np.minimum(np.abs(z - .150 - .2 * y) - .011, 9); s1 = plate(d, st, 0, .0050, .001); s2 = plate(d, np.abs((z - .082) * .62 - (y + .004) * .78) - .0095 if False else np.abs(z + .9 * y - .072) * .74 - .0095, 0, .0052, .001)
-    s2 = np.maximum(s2, .034 - z); f = d
-    for g in (sole, toe, heel, ins, s1, s2): f = np.minimum(f, g)
-    return f
-def boot_p(P):
-    x = P[:, 0] - FX - .06 * np.maximum(-P[:, 1], 0); y, z = P[:, 1], P[:, 2]; s = np.full(len(P), RUBBER); fp = poly(FOOT, x, y)
-    s[(np.abs(z - .150 - .2 * y) < .0112)] = WEB; s[(np.abs(z + .9 * y - .072) * .74 < .0097) & (z > .035)] = WEB
-    s[(y + .128 + .5 * np.maximum(z - .05, 0) - .2 * np.abs(x) < .0008) & (z > .0255)] = FRAME; s[(.040 - y + .3 * np.maximum(z - .05, 0) < .0008) & (z < .0925) & (z > .037)] = FRAME
-    s[(poly([(-.024, -.110), (.024, -.110), (.034, -.050), (.028, -.012), (-.028, -.012), (-.034, -.050)], x, y) < .0005) & (z > .06) & (z < .1185)] = ARM_B; s[z < .030] = RUBBER; return s
+    x, y, z = bco(P); cr = np.exp(-((z - .125) / .03) ** 2); d = bup(P) - .0020 * np.sin((z + .35 * y) * 240 + 3 * noise(P, 20)) * cr - .0010 * fbm(P, 45, 2, 2)
+    d = np.maximum(d, -np.maximum(np.abs(np.abs(x) - .030) - .0009, np.maximum(z - .24, np.maximum(y + .05, -.0012 - d))))                                                       # stitched side seams
+    top = Loft(ANK + V(.002, .004, -.045), ANK + V(-.004, .0, .16), FR, [0, .05, .11, .165, .20], [.042, .046, .050, .057, .060], [.052, .052, .054, .062, .066])(P); return np.minimum(d, plate(top, np.abs(z - .243) - .011, -.004, .0055, .005))      # padded collar
+def boot_p(P): x, y, z = bco(P); s = np.full(len(P), GLOVE); s[np.abs(z - .243) < .0125] = RUBBER; return s
+def sole_f(P):
+    x, y, z = bco(P); fp = poly(FOOT, x, y); f = cmax(cmax(fp - .0075 + .10 * z, z - .030 - .007 * sstep(.02, .06, y), .004), -z, .003); f = np.maximum(f, .011 * np.exp(-((y + .035) / .018) ** 2) - z)
+    tr = np.abs(((y + .45 * np.abs(x)) / .021) % 1 - .5) * .021 - .0032; f = np.maximum(f, -np.maximum(tr, z - .0085)); return np.maximum(f, -np.maximum(np.abs(z - .0205) - .0012, -(fp - .0055 + .10 * z) - .0005))
+def sole_p(P): return np.full(len(P), RUBBER)
+def bguard_f(P):
+    """toe cap, heel counter and instep guard"""
+    x, y, z = bco(P); d = bup(P); lo = .0005 - d
+    toe = np.maximum(cmax(d - .0062, np.maximum(y + .128 + .5 * np.maximum(z - .05, 0) - .2 * np.abs(x), .033 - z), .003), lo); heel = np.maximum(cmax(d - .0060, np.maximum(.040 - y + .3 * np.maximum(z - .05, 0), np.maximum(z - .094, .040 - z)), .003), lo)
+    ins = np.maximum(cmax(d - .0085, np.maximum(poly(INS, x, y), np.maximum(.06 - z, z - .120)), .003), lo); ins = np.maximum(ins, -np.maximum(np.abs(y + .062) - .0010, .0070 - d)); return np.minimum(np.minimum(toe, heel), ins)
+def bguard_p(P): x, y, z = bco(P); s = np.full(len(P), FRAME); s[(poly(INS, x, y) < .0008) & (z > .058)] = ARM_B; return s
+def bstr(P): x, y, z = bco(P); return np.abs(z - .165 - .2 * y) - .011, np.maximum(np.abs(z + .9 * y - .072) * .74 - .0095, .036 - z)
+def bst_f(P):
+    x, y, z = bco(P); d = bup(P); a, c = bstr(P); f = np.minimum(plate(d, a, 0, .0056, .001), plate(d, c, 0, .0066, .001)); return np.minimum(f, plate(d, np.maximum(a - .003, np.maximum(np.abs(y + .012) - .011, -x)), .001, .0110, .002))
+def bst_p(P): x, y, z = bco(P); s = np.full(len(P), WEB); s[(bup(P) > .0072) & (np.abs(y + .012) < .0116)] = FRAME; return s
 # ---------------------------------------------------------------- helmet
 HC = V(0, -.004, 1.742)
 def hbase(P):
@@ -366,33 +376,38 @@ def D(*p): return [(a * .0021, e * .0021) for a, e in p]
 VIS = D((-20, 19), (30, 18), (58, 13), (74, 4), (70, -5), (44, -9), (30, -17), (13, -22), (-20, -22))
 BROW = D((-20, 25), (30, 24), (60, 19), (78, 24), (70, 38), (40, 46), (16, 44), (12, 34), (-20, 34))
 JAW = D((-20, -29), (14, -29), (32, -23), (46, -15), (72, -11), (80, -22), (70, -44), (40, -58), (-20, -60))
+EC = V(.100, .014, 1.738); FA = nrm((.55, -.80, -.24)); FL = V(.047, -.110, 1.668) - FA * .018
+def neckcut(P): q = P - HC; y = q[:, 1]; return -(q[:, 2] + .122 - .24 * np.maximum(y, 0) - .10 * np.maximum(-y - .05, 0))
 def helm_f(P):
     b = hbase(P); a, e = aze(P); q = P - HC; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; vis = poly(VIS, a, e)
     f = np.maximum(b, -np.maximum(vis - .0005, -.016 - b)); f = np.minimum(f, plate(b, np.maximum(np.abs(vis - .0062) - .0062, y - .05), -.010, .0042, .0025))    # opening + rim
-    f = np.minimum(f, plate(b, np.maximum(poly(BROW, a, e), y - .05), -.004, .0070, .004)); f = np.minimum(f, plate(b, np.maximum(poly(JAW, a, e), y - .06), -.004, .0070, .004))
-    f = np.maximum(f, -(z + .122 - .24 * np.maximum(y, 0) - .10 * np.maximum(-y - .05, 0)) )
-    # crown spine, side channel, rear shell with vent slats
-    f = np.minimum(f, plate(b, np.maximum(x - .017 - .05 * np.maximum(y, 0), np.maximum(-y - .078 if False else -(y + .072), -(z + .0))), -.004, .0060, .0035)); f = groove(f, b, np.maximum(np.abs(x - .052), .045 - z), 0, .0024, .0022)
+    f = np.minimum(f, plate(b, np.maximum(poly(BROW, a, e), y - .05), -.004, .0075, .004)); f = np.maximum(f, neckcut(P))
+    f = np.maximum(f, -np.maximum(np.maximum(poly(JAW, a, e) - .0022, y - .062), -.006 - b)); f = np.maximum(f, -cyl(mir(P), EC, (1, 0, .10), .0362, .050, .001))         # seats for the jaw and the ear modules
+    f = np.minimum(f, plate(b, np.maximum(x - .017 - .05 * np.maximum(y, 0), np.maximum(-(y + .072), -z)), -.004, .0060, .0035)); f = groove(f, b, np.maximum(np.abs(x - .054), .045 - z), 0, .0024, .0022)
     f = groove(f, b, np.maximum(np.abs(z - .010 - .15 * y), .042 - y), 0, .0022, .0020); f = np.minimum(f, plate(b, np.maximum(poly([(-.05, -.082), (.050, -.082), (.066, -.052), (.058, -.012), (-.05, -.012)], x, z), .03 - y), -.004, .0075, .004))
     for k in range(4): f = np.maximum(f, -np.maximum(np.maximum(np.abs(z + .026 + k * .0115) - .0032, x - .040), np.maximum(.03 - y, .0015 - b)))
-    ear = P.copy(); ear[:, 0] = np.abs(ear[:, 0]); ec = V(.098, .014, 1.738)
-    f = np.minimum(f, cyl(ear, ec, (1, 0, .10), .034, .034, .005)); f = np.maximum(f, -np.maximum(np.abs(np.hypot(ear[:, 1] - ec[1], ear[:, 2] - ec[2]) - .0235) - .0030, .1105 - ear[:, 0])); f = np.minimum(f, cyl(ear, ec + V(.004, 0, 0), (1, 0, .10), .0165, .034, .004))
-    f = np.minimum(f, box(ear, ec + V(-.001, .010, .040), (1, 0, .16), (0, 1, 0), (0, 0, 1), (.026, .034, .048), .006))                                     # comms block
-    fa = nrm((.55, -.80, -.24)); fl = V(.047, -.110, 1.668) - fa * .018; f = np.minimum(f, cyl(ear, fl, fa, .0205, .054, .004)); rr = np.linalg.norm((ear - fl) - ((ear - fl) @ fa)[:, None] * fa, axis=1)
-    f = np.maximum(f, -np.maximum(np.abs(((rr) / .0062) % 1 - .5) * .0062 - .0013, np.maximum(rr - .0155, .0245 - (ear - fl) @ fa)))
-    for k in range(3): f = np.maximum(f, -np.maximum(np.maximum(np.abs(z + .066 + k * .0098) - .0026, x - .017), np.maximum(y + .05, .0020 - b)))
-    return bolts(f, b, a, e, D((66, 30), (24, 40), (64, -26), (60, -40)), .0070, .0036)
+    return bolts(f, b, a, e, D((66, 30), (24, 40)), .0075, .0036)
 def helm_p(P):
     b = hbase(P); a, e = aze(P); q = P - HC; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; s = np.full(len(P), ARM_A); vis = poly(VIS, a, e)
-    s[(poly(JAW, a, e) < .0015) & (y < .065)] = ARM_B; s[(np.abs(vis - .0062) < .0068) & (y < .055) & (b < .0046)] = FRAME; s[(vis < .0005) & (b < -.002)] = FRAME
+    s[(np.abs(vis - .0062) < .0068) & (y < .055) & (b < .0046)] = FRAME; s[(vis < .0005) & (b < -.002)] = FRAME; s[(poly(JAW, a, e) < .0026) & (y < .0626)] = FRAME; s[(cyl(mir(P), EC, (1, 0, .10), .0362, .050, .001) < .0006) & (b < -.0008)] = FRAME
     s[(poly([(-.05, -.082), (.050, -.082), (.066, -.052), (.058, -.012), (-.05, -.012)], x, z) < .0015) & (y > .03)] = ARM_B
     for k in range(4): s[(np.abs(z + .026 + k * .0115) < .0036) & (x < .0405) & (y > .03) & (b < .0062)] = FRAME
-    for k in range(3): s[(np.abs(z + .066 + k * .0098) < .003) & (x < .0175) & (y < -.05) & (b < .0062)] = FRAME
-    s[(x < .0055) & (z > .03) & (y > -.066) & (b > .0045)] = TRIM
-    ear = P.copy(); ear[:, 0] = np.abs(ear[:, 0]); ec = V(.098, .014, 1.738); r = np.hypot(ear[:, 1] - ec[1], ear[:, 2] - ec[2]); s[(r < .0345) & (ear[:, 0] > .1015)] = FRAME
-    s[(np.abs(r - .0235) < .0034) & (ear[:, 0] > .104) & (ear[:, 0] < .1125)] = LIGHT; s[(box(ear, ec + V(-.001, .010, .040), (1, 0, .16), (0, 1, 0), (0, 0, 1), (.026, .034, .048), .006) < .0008) & (r > .03)] = FRAME
-    fa = nrm((.55, -.80, -.24)); fl = V(.047, -.110, 1.668) - fa * .018; rr = np.linalg.norm((ear - fl) - ((ear - fl) @ fa)[:, None] * fa, axis=1); s[(rr < .0210) & ((ear - fl) @ fa > .006) & (ear[:, 1] < -.06)] = FRAME
-    s[z < -.108] = RUBBER; return s
+    s[(x < .0055) & (z > .03) & (y > -.066) & (b > .0045)] = TRIM; s[z < -.108] = RUBBER; return s
+def jaw_f(P):
+    b = hbase(P); a, e = aze(P); q = P - HC; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; Q = mir(P)
+    f = np.maximum(plate(b, np.maximum(poly(JAW, a, e), y - .060), -.004, .0085, .0045), neckcut(P)); f = groove(f, b, np.abs(poly(JAW, a, e) + .010), .0085, .0014, .0012)
+    f = np.minimum(f, cyl(Q, FL, FA, .0205, .054, .004)); q2 = Q - FL; h = q2 @ FA; rr = np.linalg.norm(q2 - h[:, None] * FA, axis=1)
+    f = np.maximum(f, -np.maximum(np.abs((rr / .0062) % 1 - .5) * .0062 - .0013, np.maximum(rr - .0155, .0245 - h)))
+    for k in range(3): f = np.maximum(f, -np.maximum(np.maximum(np.abs(z + .066 + k * .0098) - .0026, x - .017), np.maximum(y + .05, .0020 - b)))
+    return bolts(f, b, a, e, D((64, -26), (58, -40)), .0085, .0036)
+def jaw_p(P):
+    b = hbase(P); q = P - HC; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; s = np.full(len(P), ARM_B)
+    for k in range(3): s[(np.abs(z + .066 + k * .0098) < .003) & (x < .0175) & (b < .0072)] = FRAME
+    q2 = mir(P) - FL; h = q2 @ FA; rr = np.linalg.norm(q2 - h[:, None] * FA, axis=1); s[(rr < .0210) & (h > .006)] = FRAME; s[z < -.110] = RUBBER; return s
+def ear_f(P):
+    f = cyl(P, EC, (1, 0, .10), .034, .034, .005); r = np.hypot(P[:, 1] - EC[1], P[:, 2] - EC[2]); f = np.maximum(f, -np.maximum(np.abs(r - .0235) - .0030, .1125 - P[:, 0])); f = np.minimum(f, cyl(P, EC + V(.004, 0, 0), (1, 0, .10), .0165, .034, .004))
+    return np.minimum(f, box(P, EC + V(-.001, .010, .044), (1, 0, .16), (0, 1, 0), (0, 0, 1), (.026, .034, .048), .006))
+def ear_p(P): r = np.hypot(P[:, 1] - EC[1], P[:, 2] - EC[2]); s = np.full(len(P), FRAME); s[(np.abs(r - .0235) < .0032) & (P[:, 0] > .106) & (P[:, 0] < .1145)] = LIGHT; return s
 def visor_f(P):
     q = mir(P); b = smin(ellipsoid((0, -.004, 1.742), (.104, .127, .112))(q), 9, 0); a, e = aze(P); return plate(b, np.maximum(poly(VIS, a, e) - .003, P[:, 1] - .03), -.010, .0012, .001)
 def visor_p(P): return np.full(len(P), VISOR)
@@ -422,17 +437,19 @@ GR, GL = glove("R"), glove("L")
 def bb(c, r): c, r = np.asarray(c), np.asarray(r); return c - r, c + r
 AM = (SHO + ELB) / 2; FM = (ELB + WRI) / 2
 PARTS = {  # name: field, paint, bounds, voxel, bones, LOD0 tris, mirrored, flip (built left, used on the right only)
-    "suit": (suit_f, suit_p, (V(-.78, -.18, .03), V(.78, .17, 1.70)), .0032, None, 13500, 0, 0),
+    "suit": (suit_f, suit_p, (V(-.78, -.18, .03), V(.78, .17, 1.70)), .0032, None, 11500, 0, 0),
     "chest": (chest_f, chest_p, (V(-.26, -.21, 1.18), V(.26, .06, 1.56)), .0016, "Chest", 3000, 0, 0), "back": (back_f, back_p, (V(-.26, -.04, 1.17), V(.26, .20, 1.56)), .0017, "Chest", 1900, 0, 0),
     "pack": (pack_f, pack_p, (V(-.13, .10, 1.19), V(.13, .27, 1.54)), .0015, "Chest", 2600, 0, 0), "abs": (abs_f, abs_p, (V(-.18, -.16, 1.07), V(.18, .02, 1.26)), .0015, "Spine", 1200, 0, 0),
     "lumbar": (lumbar_f, lumbar_p, (V(-.18, -.02, 1.07), V(.18, .16, 1.22)), .0016, "Spine", 1000, 0, 0), "collar": (collar_f, collar_p, (V(-.12, -.12, 1.47), V(.12, .15, 1.60)), .0016, "Chest", 700, 0, 0),
-    "straps": (straps_f, straps_p, (V(-.23, -.17, 1.23), V(.23, .18, 1.57)), .0017, "Chest", 1300, 0, 0), "belt": (belt_f, belt_p, (V(-.27, -.22, .95), V(.27, .22, 1.10)), .0016, "Hips", 4200, 0, 0),
+    "yoke": (yoke_f, yoke_p, (V(-.23, -.17, 1.42), V(.23, .18, 1.58)), .0016, "Chest", 1100, 0, 0), "sstrap": (sstrap_f, sstrap_p, (V(-.24, -.08, 1.23), V(.24, .09, 1.34)), .0015, "Chest", 700, 0, 0),
+    "belt": (belt_f, belt_p, (V(-.22, -.16, 1.01), V(.22, .16, 1.08)), .0016, "Hips", 600, 0, 0), "buckle": (buck_f, buck_p, (V(-.06, -.17, 1.01), V(.06, -.08, 1.08)), .0014, "Hips", 260, 0, 0),
+    "pouch1": (*mkpouch(POU[0]), (V(.05, -.20, .96), V(.22, -.02, 1.09)), .0015, "Hips", 520, 1, 0), "pouch2": (*mkpouch(POU[1]), (V(.11, -.09, .95), V(.27, .06, 1.09)), .0015, "HipSide", 520, 1, 0), "pouch3": (*mkpouch(POU[2]), (V(.05, .01, .96), V(.23, .20, 1.09)), .0015, "Hips", 520, 1, 0),
     "groin": (groin_f, groin_p, (V(-.1, -.18, .86), V(.1, 0, 1.05)), .0016, "Hips", 500, 0, 0), "sacral": (sacral_f, groin_p, (V(-.1, 0, .90), V(.1, .18, 1.05)), .0016, "Hips", 400, 0, 0),
-    "helmet": (helm_f, helm_p, (V(-.15, -.18, 1.58), V(.15, .17, 1.90)), .0013, "Head", 5600, 0, 0), "visor": (visor_f, visor_p, (V(-.13, -.16, 1.66), V(.13, .05, 1.82)), .0016, "Head", 700, 0, 0), "crest": (crest_f, crest_p, (V(-.13, -.12, 1.76), V(.02, .15, 1.96)), .0014, "Head", 260, 0, 0),
+    "helmet": (helm_f, helm_p, (V(-.15, -.18, 1.58), V(.15, .17, 1.90)), .0013, "Head", 3300, 0, 0), "jaw": (jaw_f, jaw_p, (V(-.13, -.18, 1.59), V(.13, .07, 1.73)), .0012, "Head", 1500, 0, 0), "ear": (ear_f, ear_p, (V(.06, -.04, 1.68), V(.15, .07, 1.83)), .0012, "Head", 480, 1, 0), "visor": (visor_f, visor_p, (V(-.13, -.16, 1.66), V(.13, .05, 1.82)), .0016, "Head", 700, 0, 0), "crest": (crest_f, crest_p, (V(-.13, -.12, 1.76), V(.02, .15, 1.96)), .0014, "Head", 260, 0, 0),
     "paul": (paul_f, paul_p, (V(.12, -.10, 1.36), V(.34, .16, 1.63)), .0016, "Pauldron", 1300, 1, 0), "lam": (lam_f, lam_p, (*bb(AM, (.14, .12, .14)),), .0016, "LeftUpperArm", 420, 1, 0), "bstrap": (bstrap_f, bstrap_p, (*bb(AM + V(.03, 0, -.02), (.12, .10, .12)),), .0016, "LeftUpperArm", 360, 1, 0),
-    "elbow": (elbow_f, elbow_p, (*bb(ELB, (.10, .09, .10)),), .0016, "Elbow", 560, 1, 0), "fore": (fore_f, fore_p, (*bb(FM, (.18, .10, .18)),), .0015, "LeftLowerArm", 1300, 1, 0), "cuff": (cuff_f, cuff_p, (*bb(FM + V(.02, 0, -.02), (.16, .08, .16)),), .0016, "LeftLowerArm", 560, 1, 0),
+    "elbow": (elbow_f, elbow_p, (*bb(ELB, (.10, .09, .10)),), .0016, "LeftLowerArm", 420, 1, 0), "estrap": (estrap_f, web_p, (*bb(ELB, (.10, .09, .10)),), .0016, None, 380, 1, 0), "fore": (fore_f, fore_p, (*bb(FM, (.18, .10, .18)),), .0015, "LeftLowerArm", 1300, 1, 0), "cuff": (cuff_f, cuff_p, (*bb(FM + V(.02, 0, -.02), (.16, .08, .16)),), .0016, "LeftLowerArm", 460, 1, 0), "fstrap": (fstrap_f, fstrap_p, (*bb(FM, (.16, .08, .16)),), .0016, "LeftLowerArm", 420, 1, 0),
     "gloveL": (GL[0], GL[1], (*bb(WRI + HD * .075 + HI * .03, (.135, .10, .135)),), .0013, "LeftHand", 3000, 0, 0), "gloveR": (GR[0], GR[1], (*bb(WRI + HD * .075 + HI * .03, (.135, .10, .135)),), .0013, "LeftHand", 3000, 0, 1),
     "thigh": (thigh_f, thigh_p, (V(0, -.16, .58), V(.25, .13, .95)), .0016, "LeftUpperLeg", 1100, 1, 0), "tstrap": (tstrap_f, tstrap_p, (V(0, -.14, .64), V(.25, .14, .87)), .0017, "LeftUpperLeg", 700, 1, 0), "tass": (tass_f, tass_p, (V(.08, -.12, .84), V(.28, .14, 1.03)), .0016, "HipGuard", 520, 1, 0),
-    "knee": (knee_f, knee_p, (*bb(KNEE, (.10, .11, .11)),), .0016, "Knee", 900, 1, 0), "shin": (shin_f, shin_p, (V(.02, -.14, .17), V(.23, .06, .50)), .0016, "LeftLowerLeg", 1000, 1, 0), "calf": (calfp_f, calfp_p, (V(.02, -.10, .21), V(.23, .14, .50)), .0016, "LeftLowerLeg", 700, 1, 0),
-    "boot": (boot_f, boot_p, (V(.05, -.23, -.01), V(.22, .12, .28)), .0017, "Boot", 2300, 1, 0), "holster": (holster_f, holster_p, (V(.14, -.08, .66), V(.28, .12, .91)), .0015, "LeftUpperLeg", 700, 0, 1), "tpouch": (tpouch_f, tpouch_p, (V(.14, -.08, .66), V(.28, .10, .88)), .0015, "LeftUpperLeg", 800, 0, 0),
+    "knee": (knee_f, knee_p, (*bb(KNEE, (.10, .11, .11)),), .0016, "LeftLowerLeg", 520, 1, 0), "kstrap": (kstrap_f, web_p, (*bb(KNEE, (.10, .11, .11)),), .0016, None, 380, 1, 0), "shin": (shin_f, shin_p, (V(.02, -.14, .17), V(.23, .06, .50)), .0016, "LeftLowerLeg", 1000, 1, 0), "calf": (calfp_f, calfp_p, (V(.02, -.10, .21), V(.23, .14, .50)), .0016, "LeftLowerLeg", 700, 1, 0),
+    "boot": (boot_f, boot_p, (V(.05, -.23, -.01), V(.22, .12, .28)), .0016, None, 1300, 1, 0), "sole": (sole_f, sole_p, (V(.05, -.23, -.01), V(.22, .12, .05)), .0016, None, 900, 1, 0), "bguard": (bguard_f, bguard_p, (V(.05, -.23, .02), V(.22, .12, .14)), .0015, "Toe", 620, 1, 0), "bstrap2": (bst_f, bst_p, (V(.05, -.16, .02), V(.22, .12, .21)), .0016, None, 460, 1, 0), "holster": (holster_f, holster_p, (V(.14, -.08, .66), V(.28, .12, .91)), .0015, "LeftUpperLeg", 700, 0, 1), "tpouch": (tpouch_f, tpouch_p, (V(.14, -.08, .66), V(.28, .10, .88)), .0015, "LeftUpperLeg", 800, 0, 0),
 }

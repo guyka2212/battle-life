@@ -88,10 +88,13 @@ def line(pts, u, v):
 def plate(b, clip, lo, hi, ch=0.003):
     """armour shell between offsets lo..hi of base distance b, cut by the outline `clip`, chamfered outer edge"""
     return np.maximum(cmax(b - hi, clip, ch), lo - b)
+FINE = True   # False while meshing: hair lines and screws live in the maps only
 def groove(f, b, g, hi, w=0.0016, dep=0.0016):
     """cut a panel line: g = distance to the line, hi = local surface offset"""
+    if not FINE and w < .0021: return f
     return np.maximum(f, -np.maximum(g - w / 2, (hi - dep) - b))
 def bolts(f, b, u, v, pts, hi, r=0.0042):
+    if not FINE: return f
     for x, y in pts:
         d = np.hypot(u - x, v - y)
         f = np.maximum(f, -np.maximum(d - r, (hi - 0.0016) - b))                       # counterbore
