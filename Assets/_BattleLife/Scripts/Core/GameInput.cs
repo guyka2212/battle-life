@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace BattleLife.Core
 {
@@ -58,6 +59,31 @@ namespace BattleLife.Core
             Move, Look, Fire, Aim, Jump, Sprint, Sneak, Reload, Inventory, Upgrade, Map, Menu, Screenshot,
             DebugData, CameraView, Interact, Grenade, Melee, Ping, Chat, Weapon1, Weapon2, Weapon3, Scroll
         };
+
+        /// The lobby scene; every other scene is a match.
+        public const string MenuScene = "MainMenu";
+        public static bool IsMenuScene(string sceneName) => sceneName == MenuScene;
+
+        /// Every scene change resets input to that scene's defaults, so no path into a match (solo, LAN,
+        /// party host or client via the network scene manager, Play Again) can inherit the lobby's "UI open"
+        /// state, and every return to the lobby frees the cursor. Single loads only (additive loads keep state).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void HookSceneLoads()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => SceneLoaded(scene.name, mode);
+
+        public static void SceneLoaded(string sceneName, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Single) return;
+            bool menu = IsMenuScene(sceneName) || UpdateChecker.UpdateAvailable;   // the update popup keeps the cursor
+            UiOpen = menu;
+            Time.timeScale = 1f;
+            if (Application.isPlaying) SetCursorLocked(!menu);
+        }
 
         public static void SetCursorLocked(bool locked)
         {
