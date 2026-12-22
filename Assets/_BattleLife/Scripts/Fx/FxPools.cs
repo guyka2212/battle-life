@@ -362,9 +362,12 @@ namespace BattleLife.Fx
         static RingSlots _slots;
         static Transform _root;
 
+        /// Global switch (A/B checks and a possible graphics option).
+        public static bool Enabled = true;
+
         public static void Flash(Vector3 pos, Color c, float intensity, float range, float duration = 0.05f)
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying || !Enabled) return;
             if (!_root)
             {
                 _root = new GameObject("Fx_FlashLights").transform;

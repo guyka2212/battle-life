@@ -109,6 +109,8 @@ namespace BattleLife.Fx
 
             if (_sparkCard != null) _sparkCard.System.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_NearFade", 1.5f);
 
+            if (!GetComponent<DamageNumbers>()) gameObject.AddComponent<DamageNumbers>();
+
             WeaponFire.Discharged += OnDischarged;
             WeaponFire.Impacted += OnImpacted;
             Health.AnyDied += OnAnyDied;
@@ -158,6 +160,7 @@ namespace BattleLife.Fx
         }
 
         public bool IsLocal(GameObject go) => go && go == _localPlayer;
+        public GameObject LocalPlayer => _localPlayer;
 
         // ------------------------------------------------------------ gunfire
 

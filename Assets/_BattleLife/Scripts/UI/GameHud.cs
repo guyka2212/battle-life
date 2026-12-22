@@ -151,7 +151,8 @@ namespace BattleLife.UI
             }
         }
 
-        float _shownHealth = -1, _hurtFlash;
+        float _shownHealth = -1;
+        readonly Fx.HurtOverlay _hurt = new();
 
         /// Hit marker: four short diagonal ticks around the crosshair for a moment after you hit something.
         /// White = hit, yellow = head shot, red and bigger = kill (state from BattleLife.Fx.HitFeedback).
@@ -181,14 +182,14 @@ namespace BattleLife.UI
             float hp01 = _health.max > 0 ? _health.Current / _health.max : 0;
 
             // ---- damage feedback: red flash on hit, pulsing vignette when low ----
+            // (edges only, capped: repeated hits refresh the flash instead of stacking; see Fx.HurtOverlay)
             if (Event.current.type == EventType.Repaint)
             {
-                if (_shownHealth >= 0 && _health.Current < _shownHealth - 0.5f) _hurtFlash = 1f;
+                if (_shownHealth >= 0 && _health.Current < _shownHealth - 0.5f) _hurt.Hit(_shownHealth - _health.Current, _health.max);
                 _shownHealth = _health.Current;
-                _hurtFlash = Mathf.Max(0, _hurtFlash - Time.unscaledDeltaTime * 2.5f);
+                _hurt.Tick(Time.unscaledDeltaTime);
             }
-            float low = hp01 < 0.35f && !_health.IsDead ? (0.35f - hp01) / 0.35f * (0.55f + 0.45f * UiStyle.Pulse(5f)) : 0;
-            if (_hurtFlash > 0 || low > 0) UiStyle.Vignette(new Color(1f, 0.08f, 0.1f, Mathf.Max(_hurtFlash * 0.7f, low * 0.75f)));
+            Fx.HurtOverlay.Draw(w, h, _hurt.Alpha(hp01, _health.IsDead, UiStyle.Pulse(5f)));
 
             // ---- crosshair ----
             var view = _rig.GetComponent<BattleLife.Weapons.ViewModel>();

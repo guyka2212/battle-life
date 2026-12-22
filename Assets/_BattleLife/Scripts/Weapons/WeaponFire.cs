@@ -54,7 +54,7 @@ namespace BattleLife.Weapons
                     {
                         float dmg = w.Damage * damageScale * (hit.collider.name == "Head" ? 2f : 1f);
                         bool wasAlive = !health.IsDead;
-                        Network.DamageRouter.Apply(health, dmg, shooter);
+                        Network.DamageRouter.Apply(health, dmg, shooter, hit.collider.name == "Head");
                         if (wasAlive && health.IsDead) kills++;   // known immediately on the host; clients see it a moment later
                         info.target = health; info.head = hit.collider.name == "Head"; info.killed = wasAlive && health.IsDead;
                     }

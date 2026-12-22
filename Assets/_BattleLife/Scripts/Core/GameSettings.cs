@@ -13,7 +13,7 @@ namespace BattleLife.Core
 
         static bool _loaded;
         static float _sensitivity = 1f, _fov = DefaultFov, _volume = 0.8f, _uiScale = 1f, _music = 0.6f, _sfx = 1f;
-        static bool _vsync = true, _fullscreen = true;
+        static bool _vsync = true, _fullscreen = true, _damageNumbers = true;
         static int _quality = -1;
 
         public static event Action Changed;
@@ -38,6 +38,8 @@ namespace BattleLife.Core
         /// Extra scale for every menu and the HUD, on top of the resolution scale.
         public static float UiScale { get { Load(); return _uiScale; } set { _uiScale = Mathf.Clamp(value, MinUiScale, MaxUiScale); } }
         public static bool VSync { get { Load(); return _vsync; } set => _vsync = value; }
+        /// Floating damage numbers above what you hit (on by default).
+        public static bool DamageNumbers { get { Load(); return _damageNumbers; } set => _damageNumbers = value; }
         public static bool Fullscreen { get { Load(); return _fullscreen; } set => _fullscreen = value; }
         public static int Quality { get { Load(); return _quality; } set => _quality = Mathf.Clamp(value, 0, Mathf.Max(0, QualitySettings.names.Length - 1)); }
 
@@ -52,6 +54,7 @@ namespace BattleLife.Core
             _sfx = Mathf.Clamp01(PlayerPrefs.GetFloat("bl.sfx", 1f));
             _uiScale = Mathf.Clamp(PlayerPrefs.GetFloat("bl.uiscale", 1f), MinUiScale, MaxUiScale);
             _vsync = PlayerPrefs.GetInt("bl.vsync", 1) == 1;
+            _damageNumbers = PlayerPrefs.GetInt("bl.dmgnumbers", 1) == 1;
             _fullscreen = PlayerPrefs.GetInt("bl.fullscreen", Screen.fullScreen ? 1 : 0) == 1;
             _quality = PlayerPrefs.GetInt("bl.quality", QualitySettings.GetQualityLevel());
             ApplyAudio();
@@ -68,6 +71,7 @@ namespace BattleLife.Core
             PlayerPrefs.SetFloat("bl.sfx", _sfx);
             PlayerPrefs.SetFloat("bl.uiscale", _uiScale);
             PlayerPrefs.SetInt("bl.vsync", _vsync ? 1 : 0);
+            PlayerPrefs.SetInt("bl.dmgnumbers", _damageNumbers ? 1 : 0);
             PlayerPrefs.SetInt("bl.fullscreen", _fullscreen ? 1 : 0);
             PlayerPrefs.SetInt("bl.quality", _quality);
             PlayerPrefs.Save();
@@ -89,7 +93,7 @@ namespace BattleLife.Core
         public static void ResetToDefaults()
         {
             Load();
-            _sensitivity = 1f; _fov = DefaultFov; _volume = 0.8f; _music = 0.6f; _sfx = 1f; _uiScale = 1f; _vsync = true; _fullscreen = true;
+            _sensitivity = 1f; _fov = DefaultFov; _volume = 0.8f; _music = 0.6f; _sfx = 1f; _uiScale = 1f; _vsync = true; _fullscreen = true; _damageNumbers = true;
             ApplyAudio();
         }
 

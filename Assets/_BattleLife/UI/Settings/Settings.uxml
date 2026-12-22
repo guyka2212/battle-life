@@ -59,6 +59,10 @@
                 <ui:Slider name="uiscale" low-value="0.8" high-value="1.25" class="bl-slider" />
                 <ui:Label name="uiscale-value" text="100%" class="settings-value" />
             </ui:VisualElement>
+            <ui:VisualElement class="bl-row settings-row">
+                <ui:Label text="Damage numbers" class="settings-name" />
+                <ui:Toggle name="damage-numbers" class="bl-toggle" />
+            </ui:VisualElement>
 
             <ui:VisualElement class="bl-row settings-footer">
                 <ui:Button name="reset" text="RESET DEFAULTS" class="bl-chamfer bl-button bl-button--center settings-footer-btn" />

@@ -21,7 +21,7 @@ namespace BattleLife.UI
         bool _open;
         Slider _sens, _fov, _volume, _ui, _music, _sfx;
         Label _sensV, _fovV, _volumeV, _uiV, _qualityV, _musicV, _sfxV;
-        Toggle _vsync, _full;
+        Toggle _vsync, _full, _dmgNumbers;
 
         public static void Open(Action onClosed = null)
         {
@@ -54,6 +54,7 @@ namespace BattleLife.UI
             _sfx = r.Q<Slider>("sfx"); _sfxV = r.Q<Label>("sfx-value");
             _qualityV = r.Q<Label>("quality-value");
             _vsync = r.Q<Toggle>("vsync"); _full = r.Q<Toggle>("fullscreen");
+            _dmgNumbers = r.Q<Toggle>("damage-numbers");
 
             _sens.RegisterValueChangedCallback(e => { GameSettings.Sensitivity = e.newValue; Labels(); });
             _fov.RegisterValueChangedCallback(e => { GameSettings.FieldOfView = Mathf.Round(e.newValue); Labels(); });
@@ -65,6 +66,7 @@ namespace BattleLife.UI
             _ui.RegisterCallback<PointerCaptureOutEvent>(_ => { GameSettings.UiScale = _ui.value; Labels(); });
             _vsync.RegisterValueChangedCallback(e => GameSettings.VSync = e.newValue);
             _full.RegisterValueChangedCallback(e => GameSettings.Fullscreen = e.newValue);
+            _dmgNumbers?.RegisterValueChangedCallback(e => GameSettings.DamageNumbers = e.newValue);
             r.Q<Button>("quality-prev").clicked += () => StepQuality(-1);
             r.Q<Button>("quality-next").clicked += () => StepQuality(1);
             r.Q<Button>("reset").clicked += () => { GameSettings.ResetToDefaults(); GameSettings.Quality = QualitySettings.names.Length - 1; Refresh(); };
@@ -89,6 +91,7 @@ namespace BattleLife.UI
             _ui.SetValueWithoutNotify(GameSettings.UiScale);
             _vsync.SetValueWithoutNotify(GameSettings.VSync);
             _full.SetValueWithoutNotify(GameSettings.Fullscreen);
+            _dmgNumbers?.SetValueWithoutNotify(GameSettings.DamageNumbers);
             Labels();
         }
 

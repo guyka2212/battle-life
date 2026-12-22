@@ -71,7 +71,28 @@ namespace BattleLife.Network
                 }
                 WeaponId.OnValueChanged += (_, now) => { if (_avatar && !now.IsEmpty) _avatar.SetWeapon(now.ToString()); };
             }
-            if (IsServer) BattleMode.Instance?.Register(Combatant);
+            if (IsServer)
+            {
+                BattleMode.Instance?.Register(Combatant);
+                if (!IsOwner) DamageRouter.Dealt += OnServerDealt;   // a client's hits, confirmed back to that client
+            }
+        }
+
+        /// Host: this (remote) player's hit was applied; tell only its owner what it really did.
+        void OnServerDealt(GameObject attacker, Health target, float dealt, bool head, bool killed)
+        {
+            if (attacker != gameObject || !target || target.gameObject == gameObject || !IsSpawned) return;
+            var no = target.GetComponentInParent<NetworkObject>();
+            if (!no || !no.IsSpawned) return;
+            DamageDealtRpc(new NetworkObjectReference(no), dealt, head, killed);
+        }
+
+        /// Owner: the host confirmed damage you dealt (after head shot, upgrades, falloff and the overkill cap).
+        [Rpc(SendTo.Owner)]
+        void DamageDealtRpc(NetworkObjectReference target, float dealt, bool head, bool killed)
+        {
+            if (target.TryGet(out var no) && no.TryGetComponent<Health>(out var h))
+                BattleLife.Fx.DamageNumbers.Confirmed(h, dealt, head, killed);
         }
 
         static string SkinOrDefault(FixedString32Bytes s) => s.IsEmpty ? "skin_char_recruit" : s.ToString();
@@ -97,6 +118,7 @@ namespace BattleLife.Network
 
         public override void OnNetworkDespawn()
         {
+            DamageRouter.Dealt -= OnServerDealt;
             if (IsOwner)
             {
                 WeaponFire.Shot -= OnLocalShot;

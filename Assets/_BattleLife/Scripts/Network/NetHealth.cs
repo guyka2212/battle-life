@@ -51,35 +51,41 @@ namespace BattleLife.Network
 
         /// A client hit this target: the host applies the damage, crediting the attacker.
         [Rpc(SendTo.Server)]
-        public void RequestDamageRpc(float amount, NetworkObjectReference attacker)
+        public void RequestDamageRpc(float amount, NetworkObjectReference attacker, bool head)
         {
             GameObject src = attacker.TryGet(out var no) ? no.gameObject : null;
-            DamageRouter.ApplyLocal(Health, Mathf.Min(amount, 500f), src);
+            DamageRouter.ApplyLocal(Health, Mathf.Min(amount, 500f), src, head);
         }
     }
 
     /// <summary>Routes a hit: applied directly on the host, sent as a request from clients.</summary>
     public static class DamageRouter
     {
-        public static void Apply(Health target, float amount, GameObject attacker)
+        /// Damage actually applied, raised where the hit is decided (host / offline): attacker, target,
+        /// amount after the overkill cap, head shot, killing hit. Damage numbers and kill feeds listen here;
+        /// a remote client's player hears about its own hits through NetPlayer.DamageDealtRpc.
+        public static event System.Action<GameObject, Health, float, bool, bool> Dealt;
+
+        public static void Apply(Health target, float amount, GameObject attacker, bool head = false)
         {
             var nh = target ? target.GetComponent<NetHealth>() : null;
             if (nh && nh.IsSpawned && !nh.IsServer)
             {
                 var attackerNo = attacker ? attacker.GetComponent<NetworkObject>() : null;
-                nh.RequestDamageRpc(amount, attackerNo ? new NetworkObjectReference(attackerNo) : default);
+                nh.RequestDamageRpc(amount, attackerNo ? new NetworkObjectReference(attackerNo) : default, head);
                 return;
             }
-            ApplyLocal(target, amount, attacker);
+            ApplyLocal(target, amount, attacker, head);
         }
 
         /// Applies damage and credits damage/kills to the attacker's Combatant.
-        public static void ApplyLocal(Health target, float amount, GameObject attacker)
+        public static void ApplyLocal(Health target, float amount, GameObject attacker, bool head = false)
         {
             if (!target || target.IsDead) return;
             float before = target.Current;
             target.TakeDamage(amount, attacker);
             float dealt = before - target.Current;
+            if (dealt > 0f) Dealt?.Invoke(attacker, target, dealt, head, target.IsDead);
             var c = attacker ? attacker.GetComponent<Combatant>() : null;
             if (c && dealt > 0f)
             {
