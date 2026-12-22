@@ -34,8 +34,17 @@ namespace BattleLife.UI
 
         void Start()
         {
+            useGUILayout = false;              // no GUILayout here: skip IMGUI's Layout pass (half the OnGUI calls)
+            _ = Fx.HurtOverlay.Texture;        // build the hurt edge now, not on the first hit
             if (player) Bind(player);
         }
+
+        // Per-frame HUD text, re-made only when its value changes (no garbage on a quiet frame).
+        readonly TextCache _tHp = new(), _tHpMax = new(), _tBlink = new(), _tWpnName = new(), _tTier = new(),
+            _tAmmo = new(), _tMag = new(), _tStage = new(), _tWave = new(), _tHostiles = new(), _tMoney = new(),
+            _tKills = new(), _tAlive = new(), _tTeams = new(), _tMyKills = new(), _tZone = new(), _tPoints = new(),
+            _tYaw = new(), _tPrompt = new();
+        static readonly string[] CompassNames = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
 
         /// Called when the local player exists (at once offline, after spawning in a network match).
         public void Bind(GameObject p)
@@ -223,13 +232,13 @@ namespace BattleLife.UI
             UiStyle.HudCard(v);
             Color hpCol = hp01 > 0.5f ? A : hp01 > 0.25f ? UiStyle.Accent2 : UiStyle.Danger;
             GUI.Label(new Rect(v.x + 18, v.y + 8, 200, 16), "VITALS", UiStyle.Tiny);
-            UiStyle.GlowText(new Rect(v.x + 18, v.y + 20, 120, 40), Mathf.CeilToInt(_health.Current).ToString(), UiStyle.Big, hpCol);
-            UiStyle.Text(new Rect(v.x + 80, v.y + 32, 80, 24), "/ " + Mathf.CeilToInt(_health.max), UiStyle.Small, UiStyle.Muted);
+            UiStyle.GlowText(new Rect(v.x + 18, v.y + 20, 120, 40), _tHp.Get(Mathf.CeilToInt(_health.Current), n => n.ToString()), UiStyle.Big, hpCol);
+            UiStyle.Text(new Rect(v.x + 80, v.y + 32, 80, 24), _tHpMax.Get(Mathf.CeilToInt(_health.max), n => "/ " + n), UiStyle.Small, UiStyle.Muted);
             UiStyle.SegBar(new Rect(v.x + 30, v.y + 62, v.width - 52, 12), hp01, hpCol, 20);
             float cd = _tp.CooldownRemaining;
             float tp01 = 1f - cd / _tp.settings.cooldown;
             UiStyle.SegBar(new Rect(v.x + 28, v.y + 86, 150, 5), tp01, cd > 0 ? new Color(0.25f, 0.45f, 0.9f) : new Color(0.35f, 0.75f, 1f), 6, 0.6f);
-            UiStyle.Text(new Rect(v.x + 190, v.y + 78, 180, 20), cd > 0 ? $"BLINK  {cd:0.0}s" : "BLINK READY", UiStyle.Tiny, cd > 0 ? UiStyle.Muted : A);
+            UiStyle.Text(new Rect(v.x + 190, v.y + 78, 180, 20), cd > 0 ? _tBlink.Get(Mathf.CeilToInt(cd * 10f), t => $"BLINK  {t / 10f:0.0}s") : "BLINK READY", UiStyle.Tiny, cd > 0 ? UiStyle.Muted : A);
             if (cd <= 0) UiStyle.KeyCap(new Rect(v.xMax - 92, v.y + 76, 74, 22), "SHIFT x2");
 
             // ---- weapon (bottom-right) ----
@@ -240,8 +249,8 @@ namespace BattleLife.UI
                 UiStyle.HudCard(wr);
                 int tier = wpn.Stats.tier;
                 UiStyle.Fill(new Rect(wr.x + 18, wr.y + 12, 3, 14), UiStyle.TierColor(tier));
-                GUI.Label(new Rect(wr.x + 28, wr.y + 8, 220, 22), wpn.Stats.name.ToUpper(), UiStyle.Small);
-                GUI.Label(new Rect(wr.x + 28, wr.y + 28, 220, 16), UiStyle.TierName(tier) + (wpn.Level > 0 ? "   MK" + (wpn.Level + 1) : ""), UiStyle.Tiny);
+                GUI.Label(new Rect(wr.x + 28, wr.y + 8, 220, 22), _tWpnName.Get(wpn.Stats.name, n => n.ToUpper()), UiStyle.Small);
+                GUI.Label(new Rect(wr.x + 28, wr.y + 28, 220, 16), _tTier.Get(tier * 100 + wpn.Level, k => UiStyle.TierName(k / 100) + (k % 100 > 0 ? "   MK" + (k % 100 + 1) : "")), UiStyle.Tiny);
                 if (_weapons.IsReloading)
                 {
                     UiStyle.Text(new Rect(wr.x, wr.y + 40, wr.width - 20, 50), "RELOADING", UiStyle.BigRight, UiStyle.Accent2);
@@ -251,8 +260,8 @@ namespace BattleLife.UI
                 {
                     float ammo01 = wpn.MagazineSize > 0 ? wpn.Ammo / (float)wpn.MagazineSize : 0;
                     var ammoCol = ammo01 > 0.25f ? Color.white : UiStyle.Danger;
-                    UiStyle.Text(new Rect(wr.x, wr.y + 10, wr.width - 92, 82), wpn.Ammo.ToString(), UiStyle.Huge, ammoCol);
-                    UiStyle.Text(new Rect(wr.xMax - 88, wr.y + 54, 70, 30), "/ " + wpn.MagazineSize, UiStyle.Small, UiStyle.Muted);
+                    UiStyle.Text(new Rect(wr.x, wr.y + 10, wr.width - 92, 82), _tAmmo.Get(wpn.Ammo, n => n.ToString()), UiStyle.Huge, ammoCol);
+                    UiStyle.Text(new Rect(wr.xMax - 88, wr.y + 54, 70, 30), _tMag.Get(wpn.MagazineSize, n => "/ " + n), UiStyle.Small, UiStyle.Muted);
                     // ammo pips
                     int pips = Mathf.Min(wpn.MagazineSize, 40);
                     float pw = (wr.width - 52) / pips;
@@ -270,23 +279,23 @@ namespace BattleLife.UI
             {
                 var b = new Rect(w / 2f - 150, 76, 300, 70);
                 UiStyle.HudCard(b);
-                UiStyle.GlowText(new Rect(b.x, b.y + 4, b.width, 40), $"STAGE {zm.Stage}", UiStyle.Title, A, 2f);
+                UiStyle.GlowText(new Rect(b.x, b.y + 4, b.width, 40), _tStage.Get(zm.Stage, n => $"STAGE {n}"), UiStyle.Title, A, 2f);
                 bool between = zm.NextStageIn > 0;
-                UiStyle.Text(new Rect(b.x, b.y + 42, b.width, 22), between ? $"NEXT WAVE IN  {zm.NextStageIn:0}" : $"HOSTILES  {zm.ZombiesLeft}", UiStyle.TinyCenter, between ? UiStyle.Accent2 : UiStyle.Ink);
-                Stat(new Rect(w - 248, 24, 220, 70), "CREDITS", $"$ {zm.Money}", UiStyle.Good, $"KILLS {zm.Kills}");
+                UiStyle.Text(new Rect(b.x, b.y + 42, b.width, 22), between ? _tWave.Get(Mathf.RoundToInt(zm.NextStageIn), n => $"NEXT WAVE IN  {n}") : _tHostiles.Get(zm.ZombiesLeft, n => $"HOSTILES  {n}"), UiStyle.TinyCenter, between ? UiStyle.Accent2 : UiStyle.Ink);
+                Stat(new Rect(w - 248, 24, 220, 70), "CREDITS", _tMoney.Get(zm.Money, n => $"$ {n}"), UiStyle.Good, _tKills.Get(zm.Kills, n => $"KILLS {n}"));
             }
             var bm = BattleMode.Instance;
             if (bm && _me)
             {
                 float bx = w / 2f - 190;
-                Chip(new Rect(bx, 76, 120, 52), "ALIVE", bm.AliveCount.ToString(), Color.white);
-                Chip(new Rect(bx + 130, 76, 120, 52), "TEAMS", bm.TeamsAlive.ToString(), Color.white);
-                Chip(new Rect(bx + 260, 76, 120, 52), "KILLS", _me.kills.ToString(), UiStyle.Accent2);
+                Chip(new Rect(bx, 76, 120, 52), "ALIVE", _tAlive.Get(bm.AliveCount, n => n.ToString()), Color.white);
+                Chip(new Rect(bx + 130, 76, 120, 52), "TEAMS", _tTeams.Get(bm.TeamsAlive, n => n.ToString()), Color.white);
+                Chip(new Rect(bx + 260, 76, 120, 52), "KILLS", _tMyKills.Get(_me.kills, n => n.ToString()), UiStyle.Accent2);
                 string zone; Color zc;
-                if (bm.InGracePeriod) { zone = $"GRACE PERIOD  {bm.GraceRemaining:0}s  -  LOOT UP"; zc = UiStyle.Good; }
+                if (bm.InGracePeriod) { zone = _tZone.Get(Mathf.RoundToInt(bm.GraceRemaining), n => $"GRACE PERIOD  {n}s  -  LOOT UP"); zc = UiStyle.Good; }
                 else if (bm.Phase >= BattleRules.Phases.Length) { zone = "FINAL ZONE"; zc = UiStyle.Danger; }
-                else if (bm.Shrinking) { zone = $"ZONE CLOSING  {bm.PhaseTimer:0}s"; zc = UiStyle.Accent2; }
-                else { zone = $"ZONE SHRINKS IN  {bm.PhaseTimer:0}s"; zc = A; }
+                else if (bm.Shrinking) { zone = _tZone.Get(100000 + Mathf.RoundToInt(bm.PhaseTimer), n => $"ZONE CLOSING  {n - 100000}s"); zc = UiStyle.Accent2; }
+                else { zone = _tZone.Get(200000 + Mathf.RoundToInt(bm.PhaseTimer), n => $"ZONE SHRINKS IN  {n - 200000}s"); zc = A; }
                 UiStyle.Fill(new Rect(bx, 136, 380, 24), new Color(0, 0, 0, 0.4f));
                 UiStyle.Fill(new Rect(bx, 136, 3, 24), zc);
                 UiStyle.Text(new Rect(bx, 136, 380, 24), zone, UiStyle.TinyCenter, zc);
@@ -294,12 +303,13 @@ namespace BattleLife.UI
                 {
                     var wr = new Rect(w / 2f - 190, 168, 380, 30);
                     UiStyle.Fill(wr, new Color(UiStyle.Danger.r, UiStyle.Danger.g, UiStyle.Danger.b, 0.25f + 0.25f * UiStyle.Pulse(6)));
-                    UiStyle.Text(wr, "!  OUTSIDE THE ZONE  -  GET IN  !", new GUIStyle(UiStyle.TinyCenter) { fontSize = 14 }, Color.white);
+                    UiStyle.Text(wr, "!  OUTSIDE THE ZONE  -  GET IN  !", HudStyles.Derive(UiStyle.TinyCenter, UiStyle.TinyCenter.alignment, 14), Color.white);
                 }
-                Stat(new Rect(w - 248, 24, 220, 70), "TEAM POINTS", $"{bm.TeamPoints(_me.team)}", UiStyle.Accent2, "[G] UPGRADE");
+                Stat(new Rect(w - 248, 24, 220, 70), "TEAM POINTS", _tPoints.Get(bm.TeamPoints(_me.team), n => n.ToString()), UiStyle.Accent2, "[G] UPGRADE");
                 float y = 108;
-                foreach (var f in _feed.Where(f => f.until > Time.time))
+                foreach (var f in _feed)
                 {
+                    if (f.until <= Time.time) continue;
                     float age = Mathf.Clamp01((f.until - Time.time) / 1f);
                     var fr = new Rect(w - 388, y, 360, 24);
                     UiStyle.Fill(fr, new Color(0.02f, 0.05f, 0.08f, 0.6f * age));
@@ -317,11 +327,11 @@ namespace BattleLife.UI
             }
             if (_interactor && _interactor.Current != null && _panel == Panel.None && !string.IsNullOrEmpty(_interactor.Current.Prompt))
             {
-                string p = _interactor.Current.Prompt.Replace("[E] ", "");
+                string p = _tPrompt.Get(_interactor.Current.Prompt, s => s.Replace("[E] ", ""));
                 var pr = new Rect(w / 2f - 170, h / 2f + 46, 340, 38);
                 UiStyle.HudCard(pr);
                 UiStyle.KeyCap(new Rect(pr.x + 10, pr.y + 7, 26, 24), "E");
-                GUI.Label(new Rect(pr.x + 46, pr.y, pr.width - 52, pr.height), p, new GUIStyle(UiStyle.Small) { alignment = TextAnchor.MiddleLeft });
+                GUI.Label(new Rect(pr.x + 46, pr.y, pr.width - 52, pr.height), p, HudStyles.Derive(UiStyle.Small, TextAnchor.MiddleLeft));
             }
         }
 
@@ -330,7 +340,6 @@ namespace BattleLife.UI
             float cw = 460, cx = w / 2f, top = 14;
             float yaw = player.transform.eulerAngles.y;
             UiStyle.Fill(new Rect(cx - cw / 2f, top + 26, cw, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.35f));
-            string[] names = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
             for (int deg = 0; deg < 360; deg += 15)
             {
                 float d = Mathf.DeltaAngle(yaw, deg);
@@ -343,27 +352,27 @@ namespace BattleLife.UI
                 {
                     var col = deg == 0 ? UiStyle.Accent2 : new Color(1, 1, 1, a);
                     col.a = a;
-                    UiStyle.Text(new Rect(x - 20, top - 4, 40, 20), names[deg / 45], UiStyle.TinyCenter, col);
+                    UiStyle.Text(new Rect(x - 20, top - 4, 40, 20), CompassNames[deg / 45], UiStyle.TinyCenter, col);
                 }
             }
             UiStyle.Fill(new Rect(cx - 1, top + 26, 2, 8), UiStyle.Accent);
-            UiStyle.Text(new Rect(cx - 30, top + 32, 60, 14), Mathf.RoundToInt((yaw + 360) % 360).ToString("000"), UiStyle.TinyCenter, UiStyle.Muted);
+            UiStyle.Text(new Rect(cx - 30, top + 32, 60, 14), _tYaw.Get(Mathf.RoundToInt((yaw + 360) % 360), n => n.ToString("000")), UiStyle.TinyCenter, UiStyle.Muted);
         }
 
         static void Stat(Rect r, string label, string value, Color col, string sub)
         {
             UiStyle.HudCard(r);
             UiStyle.Fill(new Rect(r.xMax - 4, r.y + 10, 2, r.height - 20), col);
-            GUI.Label(new Rect(r.x, r.y + 6, r.width - 16, 16), label, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight });
+            GUI.Label(new Rect(r.x, r.y + 6, r.width - 16, 16), label, HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight));
             UiStyle.GlowText(new Rect(r.x, r.y + 18, r.width - 16, 36), value, UiStyle.BigRight, col);
-            UiStyle.Text(new Rect(r.x, r.y + 50, r.width - 16, 16), sub, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight }, UiStyle.Muted);
+            UiStyle.Text(new Rect(r.x, r.y + 50, r.width - 16, 16), sub, HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight), UiStyle.Muted);
         }
 
         static void Chip(Rect r, string label, string value, Color col)
         {
             UiStyle.HudCard(r);
             GUI.Label(new Rect(r.x, r.y + 4, r.width, 14), label, UiStyle.TinyCenter);
-            UiStyle.Text(new Rect(r.x, r.y + 16, r.width, 32), value, new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleCenter, fontSize = 26 }, col);
+            UiStyle.Text(new Rect(r.x, r.y + 16, r.width, 32), value, HudStyles.Derive(UiStyle.Big, TextAnchor.MiddleCenter, 26), col);
         }
 
         void OpenResults()

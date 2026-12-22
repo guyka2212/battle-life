@@ -259,10 +259,12 @@ namespace BattleLife.Core
             return new Rect(r.x + 24, ly + 14, r.width - 48, r.yMax - ly - 30);
         }
 
+        static readonly GUIContent _glowContent = new();
+
         /// Text with a soft halo behind it.
         public static void GlowText(Rect r, string text, GUIStyle style, Color glow, float spread = 1.5f)
         {
-            var c = new GUIContent(text);
+            var c = _glowContent; c.text = text;   // reused: one GUIContent per draw was garbage every frame
             var old = style.normal.textColor;
             style.normal.textColor = new Color(glow.r, glow.g, glow.b, 0.22f);
             GUI.Label(new Rect(r.x - spread, r.y, r.width, r.height), c, style);

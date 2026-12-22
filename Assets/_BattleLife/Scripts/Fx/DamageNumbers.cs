@@ -116,6 +116,7 @@ namespace BattleLife.Fx
         void Awake()
         {
             Instance = this;
+            useGUILayout = false;   // draws on Repaint only: skip IMGUI's Layout pass
             DamageRouter.Dealt += OnDealt;
         }
 
