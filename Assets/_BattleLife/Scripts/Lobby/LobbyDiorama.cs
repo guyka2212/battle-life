@@ -59,6 +59,18 @@ namespace BattleLife.Lobby
             return Instance = d;
         }
 
+        /// The leader is the player: their rifle wears the weapon skin they equipped for it (QA minor).
+        const string LobbyGun = "wpn_ar_vanguard";
+        static void ApplyLeaderGunSkin(Transform rifle)
+        {
+            var set = Weapons.WeaponSkinSet.Load();
+            if (set && rifle) set.Apply(rifle.gameObject, Weapons.WeaponSkinLoadout.LocalSkinFor(LobbyGun));
+        }
+
+        void OnLoadoutChanged() { if (_squad.Count > 0) ApplyLeaderGunSkin(_squad[0].rifle); }
+        void OnEnable() => Weapons.WeaponSkinLoadout.Changed += OnLoadoutChanged;
+        void OnDisable() => Weapons.WeaponSkinLoadout.Changed -= OnLoadoutChanged;
+
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
@@ -237,6 +249,7 @@ namespace BattleLife.Lobby
                 var socket = CharacterRig.RifleSocket(go.transform);
                 if (t.actor.clipDriven && socket) t.rifle.SetParent(socket, false);
                 else t.rifle.SetParent(transform);
+                if (index == 0) ApplyLeaderGunSkin(t.rifle);
             }
             t.tracer = new GameObject(go.name + "_Tracer").AddComponent<LineRenderer>();
             t.tracer.transform.SetParent(transform);

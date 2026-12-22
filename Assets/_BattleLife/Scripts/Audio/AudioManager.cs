@@ -111,7 +111,7 @@ namespace BattleLife.Audio
             float master = GameSettings.MasterVolume, music = GameSettings.MusicVolume, sfx = GameSettings.SfxVolume;
             var mixer = _bank ? _bank.mixer : null;
             AudioListener.volume = 1f;
-            float[] levels = { sfx, music, sfx, 1f };   // UI follows effects, ambience follows master only
+            float[] levels = { sfx, music, sfx, sfx };   // UI and ambience follow EFFECTS (QA: ambience ignored the sliders)
             if (mixer)
             {
                 mixer.SetFloat(MasterParam, ToDecibels(master));
@@ -258,9 +258,45 @@ namespace BattleLife.Audio
         }
 
         bool _imguiClicked;
+        float _nextListenerGuard;
+        AudioListener _fallback;
+
+        /// gp-2: exactly one enabled AudioListener at all times (the lobby had none, so it was silent).
+        /// Prefers the main camera's; with no camera listener a fallback on this object takes over.
+        void GuardListener()
+        {
+            var all = FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude);
+            var cam = Camera.main;
+            if (cam && !cam.GetComponent<AudioListener>() && !System.Array.Exists(all, l => l != _fallback && l.enabled))
+            {
+                cam.gameObject.AddComponent<AudioListener>();   // a camera without one (the lobby): give it one
+                all = FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude);
+            }
+            int keep = ListenerToKeep(all, cam ? cam.GetComponent<AudioListener>() : null, _fallback);
+            if (keep < 0)
+            {
+                if (!_fallback) _fallback = gameObject.AddComponent<AudioListener>();
+                _fallback.enabled = true;
+                return;
+            }
+            for (int i = 0; i < all.Length; i++) if (all[i].enabled != (i == keep)) all[i].enabled = i == keep;
+            if (_fallback && _fallback != all[keep]) _fallback.enabled = false;
+        }
+
+        /// Which listener stays on: the main camera's, else the first enabled non-fallback one, else the
+        /// fallback; -1 when there is none at all.
+        public static int ListenerToKeep(AudioListener[] all, AudioListener mainCam, AudioListener fallback)
+        {
+            int idx = System.Array.IndexOf(all, mainCam);
+            if (mainCam && idx >= 0) return idx;
+            for (int i = 0; i < all.Length; i++) if (all[i] != fallback && all[i].enabled) return i;
+            for (int i = 0; i < all.Length; i++) if (all[i] != fallback) return i;
+            return System.Array.IndexOf(all, fallback) is var f && fallback && f >= 0 ? f : -1;
+        }
 
         void Update()
         {
+            if (Time.unscaledTime >= _nextListenerGuard) { _nextListenerGuard = Time.unscaledTime + 0.25f; GuardListener(); }
             // IMGUI menus (HUD panels, shop, lobby): a pressed button holds GUIUtility.hotControl.
             var mouse = UnityEngine.InputSystem.Mouse.current;
             bool down = mouse != null && mouse.leftButton.isPressed;

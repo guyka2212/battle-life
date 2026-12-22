@@ -131,6 +131,8 @@ namespace BattleLife.UI
                 else _pause.Hide();
             }
             if (_overlay) _overlay.SetVisible(!open);
+            // G, Tab, M (and Esc) panels click open and closed, a touch lower when closing.
+            if (p != Panel.RunSummary) Audio.Sfx.UI("ui_click", open ? 0.9f : 0.6f);
         }
 
         string PauseStatus()

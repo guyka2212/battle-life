@@ -93,8 +93,22 @@ namespace BattleLife.Core
         public static void ResetToDefaults()
         {
             Load();
-            _sensitivity = 1f; _fov = DefaultFov; _volume = 0.8f; _music = 0.6f; _sfx = 1f; _uiScale = 1f; _vsync = true; _fullscreen = true; _damageNumbers = true;
+            _sensitivity = 1f; _fov = DefaultFov; _volume = 0.8f; _music = 0.6f; _sfx = 1f; _uiScale = 1f; _vsync = true; _damageNumbers = true;
+            // gp-8: graphics suited to this PC, and the display mode stays as it is now (a reset is not a
+            // reason to switch the window to fullscreen).
+            _quality = RecommendedQuality(QualitySettings.names, SystemInfo.graphicsMemorySize);
+            _fullscreen = Application.isEditor ? _fullscreen : Screen.fullScreen;
             ApplyAudio();
+        }
+
+        /// Quality level for a GPU with this much memory (MB): High Fidelity from 6 GB, Balanced from 3 GB,
+        /// else Performant. Looked up by name; falls back to the middle level.
+        public static int RecommendedQuality(string[] names, int graphicsMemoryMb)
+        {
+            if (names == null || names.Length == 0) return 0;
+            string want = graphicsMemoryMb >= 6000 ? "High Fidelity" : graphicsMemoryMb >= 3000 ? "Balanced" : "Performant";
+            int i = System.Array.IndexOf(names, want);
+            return i >= 0 ? i : names.Length / 2;
         }
 
         /// Pixel scale for UI designed at 1080p: follows the screen height, never below 0.8 so text

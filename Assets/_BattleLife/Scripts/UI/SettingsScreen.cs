@@ -69,7 +69,7 @@ namespace BattleLife.UI
             _dmgNumbers?.RegisterValueChangedCallback(e => GameSettings.DamageNumbers = e.newValue);
             r.Q<Button>("quality-prev").clicked += () => StepQuality(-1);
             r.Q<Button>("quality-next").clicked += () => StepQuality(1);
-            r.Q<Button>("reset").clicked += () => { GameSettings.ResetToDefaults(); GameSettings.Quality = QualitySettings.names.Length - 1; Refresh(); };
+            r.Q<Button>("reset").clicked += () => { GameSettings.ResetToDefaults(); Refresh(); };
             r.Q<Button>("back").clicked += CloseInternal;
         }
 

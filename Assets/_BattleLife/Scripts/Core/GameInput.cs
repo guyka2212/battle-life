@@ -24,6 +24,8 @@ namespace BattleLife.Core
         public static readonly InputAction DebugData = new("DebugData", InputActionType.Button, "<Keyboard>/f3");
         public static readonly InputAction CameraView = new("CameraView", InputActionType.Button, "<Keyboard>/f5");
         public static readonly InputAction Interact = new("Interact", InputActionType.Button, "<Keyboard>/e");
+        // Planned keys from the design (Q grenade, V melee, B ping, T chat). Not enabled until their features
+        // exist, so no key is bound to nothing (QA 2026-12-22); add them to All then.
         public static readonly InputAction Grenade = new("Grenade", InputActionType.Button, "<Keyboard>/q");
         public static readonly InputAction Melee = new("Melee", InputActionType.Button, "<Keyboard>/v");
         public static readonly InputAction Ping = new("Ping", InputActionType.Button, "<Keyboard>/b");
@@ -54,10 +56,13 @@ namespace BattleLife.Core
             _enabled = true;
         }
 
+        /// Is this action (by name) bound and enabled in matches? For tests.
+        public static bool IsBound(string actionName) => System.Array.Exists(All, x => x.name == actionName);
+
         public static InputAction[] All => new[]
         {
             Move, Look, Fire, Aim, Jump, Sprint, Sneak, Reload, Inventory, Upgrade, Map, Menu, Screenshot,
-            DebugData, CameraView, Interact, Grenade, Melee, Ping, Chat, Weapon1, Weapon2, Weapon3, Scroll
+            DebugData, CameraView, Interact, Weapon1, Weapon2, Weapon3, Scroll
         };
 
         /// The lobby scene; every other scene is a match.
