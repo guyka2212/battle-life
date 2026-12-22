@@ -41,8 +41,13 @@ namespace BattleLife.Network
             Combatant = gameObject.GetOrAdd<Combatant>();
         }
 
+        int _initTeam = -1; string _initName;
+        /// Host: set before Spawn; written into the network variables in OnNetworkSpawn.
+        public void Init(int team, string displayName) { _initTeam = team; _initName = displayName; }
+
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _initTeam >= 0) { Team.Value = _initTeam; DisplayName.Value = _initName; }
             Combatant.team = Team.Value;
             Combatant.displayName = DisplayName.Value.ToString();
             name = "NetPlayer_" + Combatant.displayName;

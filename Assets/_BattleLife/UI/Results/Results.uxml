@@ -15,6 +15,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="bl-row results-buttons">
                 <ui:Button name="again" text="PLAY AGAIN" class="bl-chamfer bl-button bl-button--center results-btn" />
+                <ui:Button name="lobby" text="BACK TO LOBBY" class="bl-chamfer bl-button bl-button--center results-btn" />
                 <ui:Button name="menu" text="MAIN MENU" class="bl-chamfer bl-button bl-button--center results-btn" />
             </ui:VisualElement>
         </ui:VisualElement>

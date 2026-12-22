@@ -80,13 +80,18 @@ namespace BattleLife.UI
                 {
                     _results.PlayAgain = () =>
                     {
-                        GameInput.UiOpen = false;
+                        // Party host: everyone goes into a new match together (gp-12); offline: reload.
+                        if (BattleLife.Network.NetBootstrap.IsPartyHost) { BattleLife.Network.NetBootstrap.StartMatch(); return; }
                         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
                     };
+                    _results.Lobby = BattleLife.Network.NetBootstrap.ReturnPartyToLobby;
                     _results.MainMenu = LeaveMatch;
                 }
             }
         }
+
+        /// Offline, or the host of a party (a client waits for the host's choice).
+        static bool CanReplay => !BattleLife.Network.NetBootstrap.IsRunning || BattleLife.Network.NetBootstrap.IsPartyHost;
 
         static void LeaveMatch()
         {
@@ -118,7 +123,8 @@ namespace BattleLife.UI
             bool open = _panel != Panel.None;
             GameInput.UiOpen = open;
             GameInput.SetCursorLocked(!open);
-            Time.timeScale = _panel == Panel.Pause ? 0f : 1f;
+            // Only an offline match stops time; networked matches keep running for everyone (gp-7).
+            Time.timeScale = _panel == Panel.Pause && BattleLife.Network.NetBootstrap.CanPauseTime ? 0f : 1f;
             if (_pause)
             {
                 if (_panel == Panel.Pause) _pause.Show(PauseStatus(), ZombiesMode.Instance ? ZombiesRules.PayoutPreview(ZombiesMode.Instance.Stage, ZombiesMode.Instance.Kills) : null);
@@ -130,9 +136,10 @@ namespace BattleLife.UI
         string PauseStatus()
         {
             var zm = ZombiesMode.Instance;
-            if (zm) return $"ZOMBIES  //  STAGE {zm.Stage}  //  {zm.Kills} KILLS  //  ${zm.Money}";
+            string state = BattleLife.Network.NetBootstrap.CanPauseTime ? "PAUSED" : "MATCH KEEPS RUNNING";
+            if (zm) return $"ZOMBIES  //  STAGE {zm.Stage}  //  {zm.Kills} KILLS  //  ${zm.Money}  //  {state}";
             var bm = BattleMode.Instance;
-            if (bm && _me) return $"BATTLE FOR LIFE  //  {bm.AliveCount} ALIVE  //  {_me.kills} KILLS  //  MATCH KEEPS RUNNING";
+            if (bm && _me) return $"BATTLE FOR LIFE  //  {bm.AliveCount} ALIVE  //  {_me.kills} KILLS  //  {state}";
             return "MATCH IN PROGRESS";
         }
 
@@ -377,7 +384,7 @@ namespace BattleLife.UI
             if (!_results) return;
             _results.Show("ZOMBIES", died ? "YOU DIED" : "RUN COMPLETE", died ? ResultsScreen.Outcome.Lose : ResultsScreen.Outcome.Neutral,
                 new[] { ("Stage reached", zm.Stage.ToString()), ("Kills", zm.Kills.ToString()), ("Credits banked in match", "$" + zm.Money.ToString("N0")) },
-                canPlayAgain: !online);
+                canPlayAgain: CanReplay, canLobby: BattleLife.Network.NetBootstrap.IsPartyHost);
             try
             {
                 var r = await BackendService.EndZombiesRun(zm.Stage, zm.Kills);
@@ -400,7 +407,7 @@ namespace BattleLife.UI
             bool win = placement == 1;
             _results.Show("BATTLE FOR LIFE", win ? "VICTORY" : $"#{placement} OF {bm.TotalPlayers}", win ? ResultsScreen.Outcome.Win : ResultsScreen.Outcome.Lose,
                 new[] { ("Placement", $"#{placement}"), ("Kills", _me.kills.ToString()), ("Damage dealt", _me.damageDealt.ToString("0")), ("Players left", playersLeft.ToString()) },
-                canPlayAgain: !BattleLife.Network.NetBootstrap.IsRunning);
+                canPlayAgain: CanReplay, canLobby: BattleLife.Network.NetBootstrap.IsPartyHost);
             try
             {
                 var r = await BackendService.EndBattleMatch(placement, bm.TotalPlayers, _me.kills, playersLeft);

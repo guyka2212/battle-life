@@ -28,6 +28,9 @@ namespace BattleLife.BattleRoyale
             GameInput.Enable();
             GrayboxBuilder.Buildings.Clear();
             LootCrate.All.Clear();
+            // Offline: a new map every match. Networked: the host picked the seed and sent it before the load.
+            if (!NetBootstrap.IsRunning) MatchConfig.Seed = MatchConfig.NewSeed();
+            else MatchConfig.TeamSize = NetBootstrap.PartyTeamSize();   // the party is one squad (gp-9)
             teamSize = MatchConfig.TeamSize; totalPlayers = MatchConfig.TotalPlayers; seed = MatchConfig.Seed;
             foreach (var cam in FindObjectsByType<Camera>()) cam.gameObject.SetActive(false);
 
@@ -130,8 +133,7 @@ namespace BattleLife.BattleRoyale
                         {
                             var go = Instantiate(NetBootstrap.Prefab("NetBot"), FindSpawn(spots[t] + new Vector3(m * 2f, 0, 0)), Quaternion.identity);
                             var nb = go.GetComponent<NetBot>();
-                            nb.Team.Value = t;
-                            nb.BotName.Value = BotNames[nameIdx++ % BotNames.Length];
+                            nb.Init(t, BotNames[nameIdx++ % BotNames.Length]);
                             nb.NetworkObject.Spawn(true);
                         }
                     mode.Begin(Vector2.zero, h * 1.45f, seed);

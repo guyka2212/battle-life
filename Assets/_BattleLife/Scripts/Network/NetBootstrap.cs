@@ -22,6 +22,16 @@ namespace BattleLife.Network
         public static bool IsRunning => NetworkManager.Singleton && NetworkManager.Singleton.IsListening;
         public static bool IsServer => !NetworkManager.Singleton || !NetworkManager.Singleton.IsListening || NetworkManager.Singleton.IsServer;
 
+        /// Only an offline match may stop time: in a networked match the others keep playing (gp-7).
+        public static bool CanPauseTime => !IsRunning;
+
+        /// Host of a networked party (LAN or Relay): may take everyone back to the lobby or into another match.
+        public static bool IsPartyHost => IsRunning && NetworkManager.Singleton.IsServer;
+
+        /// A message for the menu after an unexpected end (host left, connection dropped). Shown once.
+        public static string Notice { get; set; }
+        static bool _expectStop;
+
         static NetworkManager Create()
         {
             var go = new GameObject("NetworkManager");
@@ -35,6 +45,9 @@ namespace BattleLife.Network
                 ConnectionApproval = false,
                 TickRate = 30,
             };
+            nm.OnClientStopped += OnClientStopped;
+            nm.OnClientStarted += () => nm.CustomMessagingManager.RegisterNamedMessageHandler(MatchMessage, OnMatchMessage);
+            nm.OnClientConnectedCallback += OnClientConnected;
             foreach (var prefab in Resources.LoadAll<GameObject>("Net"))
                 nm.AddNetworkPrefab(prefab);
             return nm;
@@ -88,6 +101,7 @@ namespace BattleLife.Network
             try
             {
                 Status = "joining " + code + "...";
+                _expectStop = false;
                 await BackendService.InitAsync();
                 Manager.GetType();
                 Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(),
@@ -118,27 +132,103 @@ namespace BattleLife.Network
         {
             var nm = Manager;
             nm.GetComponent<UnityTransport>().SetConnectionData(ip, port);
+            _expectStop = false;
             Status = "connecting to " + ip + "...";
             return nm.StartClient();
         }
 
-        /// Host only: take everyone into the match scene.
+        /// Host only: take everyone into the match scene (also "play again" after a party match).
         public static void StartMatch()
         {
             var nm = Manager;
             if (!nm.IsListening) StartSolo();
             if (!nm.IsServer) return;
+            NetSpawner.StopLateJoins();
+            MatchConfig.Seed = MatchConfig.NewSeed();
+            foreach (var id in nm.ConnectedClientsIds) if (id != nm.LocalClientId) SendMatch(id);   // before the scene load (same ordered channel)
             nm.SceneManager.LoadScene(MatchConfig.SceneFor(MatchConfig.Mode), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        // ---------------- Match settings, host -> clients ----------------
+        const string MatchMessage = "bl.match";
+
+        /// The seed, mode and squad size, so every client builds the same map (gp-11) with the same teams.
+        static void SendMatch(ulong clientId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (!nm || !nm.IsServer) return;
+            using var w = new FastBufferWriter(16, Unity.Collections.Allocator.Temp);
+            w.WriteValueSafe(MatchConfig.Seed);
+            w.WriteValueSafe((int)MatchConfig.Mode);
+            w.WriteValueSafe(nm.ConnectedClientsIds.Count);
+            nm.CustomMessagingManager.SendNamedMessage(MatchMessage, clientId, w, NetworkDelivery.ReliableSequenced);
+        }
+
+        static void OnClientConnected(ulong id)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm && nm.IsServer && id != nm.LocalClientId) SendMatch(id);
+        }
+
+        static void OnMatchMessage(ulong sender, FastBufferReader r)
+        {
+            var nm = NetworkManager.Singleton;
+            if (!nm || nm.IsServer) return;
+            r.ReadValueSafe(out int seed); r.ReadValueSafe(out int mode); r.ReadValueSafe(out int humans);
+            MatchConfig.Seed = seed;
+            MatchConfig.Mode = (GameMode)mode;
+            PartyHumans = humans;
+        }
+
+        /// Humans in the party, as the host last reported (clients).
+        public static int PartyHumans { get; private set; } = 2;
+
+        /// Host only: take the whole party back to the lobby, keeping the session (gp-12).
+        public static void ReturnPartyToLobby()
+        {
+            var nm = NetworkManager.Singleton;
+            if (!nm || !nm.IsListening || !nm.IsServer) return;
+            NetSpawner.StopLateJoins();
+            nm.SceneManager.LoadScene(Core.GameInput.MenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        /// Battle for Life: the party is one squad, so its size is the team size (team colours, no friendly fire).
+        public static int PartyTeamSize()
+        {
+            var nm = NetworkManager.Singleton;
+            if (!nm || !nm.IsListening) return 1;
+            int n = nm.IsServer ? nm.ConnectedClientsIds.Count : Math.Max(2, PartyHumans);   // a client is never alone
+            return Mathf.Clamp(n, 1, MaxPartySize);
         }
 
         public static async void Leave()
         {
+            var nm = NetworkManager.Singleton;
+            if (nm && nm.IsListening && !nm.IsServer) _expectStop = true;   // our own stop: no "host left" notice
+            NetSpawner.StopLateJoins();
             try { if (Session != null) await Session.LeaveAsync(); } catch { /* already gone */ }
             Session = null;
             if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
             Status = "";
-            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            MatchConfig.TeamSize = 1;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(Core.GameInput.MenuScene);
         }
+
+        /// A client stopped without asking to: the host left or the connection dropped. Back to a working menu
+        /// with a message (gp-6). The host's own stop and our own Leave() don't come here.
+        static void OnClientStopped(bool wasHost)
+        {
+            if (wasHost) return;
+            if (_expectStop) { _expectStop = false; return; }
+            var nm = NetworkManager.Singleton;
+            string reason = nm ? nm.DisconnectReason : null;
+            Notice = DisconnectNotice(reason);
+            Debug.Log("[Net] disconnected from the host: " + (string.IsNullOrEmpty(reason) ? "(no reason)" : reason));
+            Leave();
+        }
+
+        public static string DisconnectNotice(string reason) =>
+            string.IsNullOrEmpty(reason) ? "THE HOST LEFT OR THE CONNECTION WAS LOST" : "DISCONNECTED: " + reason.ToUpperInvariant();
 
         /// The local player's equipped character skin, shared with the party so the lobby shows everyone's look.
         public static string LocalSkin { get; private set; } = "skin_char_recruit";

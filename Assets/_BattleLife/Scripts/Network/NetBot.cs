@@ -18,8 +18,13 @@ namespace BattleLife.Network
 
         void Awake() => gameObject.GetOrAdd<Health>();
 
+        int _initTeam = -1; string _initName;
+        /// Host: set before Spawn; written into the network variables in OnNetworkSpawn.
+        public void Init(int team, string botName) { _initTeam = team; _initName = botName; }
+
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _initTeam >= 0) { Team.Value = _initTeam; BotName.Value = _initName; }
             _bot = BotSoldier.Build(gameObject, Team.Value, BotName.Value.ToString(), WeaponCatalog.Get("wpn_pistol_m9"), IsServer);
             if (IsServer)
             {

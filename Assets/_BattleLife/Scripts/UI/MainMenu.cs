@@ -47,6 +47,9 @@ namespace BattleLife.UI
             Time.timeScale = 1f;
             GameInput.UiOpen = true;
             GameInput.SetCursorLocked(false);
+            // Back from a party match with the session kept (host chose BACK TO LOBBY): show the party.
+            if (NetBootstrap.IsRunning)
+                _screen = NetBootstrap.Session != null ? (NetBootstrap.IsServer ? Screen.Party : Screen.Join) : Screen.Lan;
             _diorama = LobbyDiorama.TryCreate("skin_char_recruit");
             if (_diorama) ShowEquippedSkin();
             if (!FindAnyObjectByType<Camera>())
@@ -62,6 +65,7 @@ namespace BattleLife.UI
                 if (args[i] == "-bl-lan-join" && i + 1 < args.Length) { _ip = args[i + 1]; NetBootstrap.DirectJoin(_ip); _screen = Screen.Lan; }
                 if (args[i] == "-bl-lan-host") { NetBootstrap.DirectHost(); _screen = Screen.Lan; }
                 if (args[i] == "-bl-store-preview") { Backend.BackendService.Preview = true; OpenStore(StoreScreen.Tab.Shop); }
+                if (args[i] == "-bl-seed" && i + 1 < args.Length && int.TryParse(args[i + 1], out var seed)) MatchConfig.ForcedSeed = seed;
                 if (args[i] == "-bl-mode" && i + 1 < args.Length && System.Enum.TryParse<GameMode>(args[i + 1], out var m)) MatchConfig.Mode = m;
             }
         }
@@ -105,6 +109,16 @@ namespace BattleLife.UI
             if (GUI.Toggle(new Rect(lx + half + 10, y, half, 46), MatchConfig.Mode == GameMode.BattleForLife, "BATTLE FOR LIFE", UiStyle.Button)) MatchConfig.Mode = GameMode.BattleForLife;
             GUI.enabled = !_busy;
             y += 84;
+
+            if (!string.IsNullOrEmpty(NetBootstrap.Notice))
+            {
+                // Why we're back here (host left, connection lost): shown until dismissed.
+                var nr = new Rect(lx + colW + 40, y, colW, 56);
+                UiStyle.HudCard(nr);
+                UiStyle.Fill(new Rect(nr.x, nr.y, 4, nr.height), UiStyle.Danger);
+                GUI.Label(new Rect(nr.x + 14, nr.y + 4, nr.width - 90, nr.height - 8), NetBootstrap.Notice, UiStyle.Small);
+                if (GUI.Button(new Rect(nr.xMax - 70, nr.y + 12, 58, 32), "OK", UiStyle.Button)) NetBootstrap.Notice = null;
+            }
 
             var col = new Rect(lx, y, colW, h - y);
             switch (_screen)

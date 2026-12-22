@@ -14,8 +14,14 @@ namespace BattleLife.Network
 
         void Awake() => gameObject.GetOrAdd<Health>();
 
+        // Host: values for the network variables, written in OnNetworkSpawn (writing them before the spawn
+        // logs "NetworkVariable is written to, but doesn't know its NetworkBehaviour yet").
+        int _initType = -1; float _initHp = 1f;
+        public void Init(int type, float hpScale) { _initType = type; _initHp = hpScale; }
+
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _initType >= 0) { Type.Value = _initType; HpScale.Value = _initHp; }
             ZombieAI.Build(gameObject, (ZombieType)Type.Value, HpScale.Value, IsServer, VariantFor((ZombieType)Type.Value, NetworkObjectId));
             if (!IsServer)
             {

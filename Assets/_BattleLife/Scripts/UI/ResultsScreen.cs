@@ -11,10 +11,10 @@ namespace BattleLife.UI
     {
         public enum Outcome { Neutral, Win, Lose }
 
-        public Action PlayAgain, MainMenu;
+        public Action PlayAgain, MainMenu, Lobby;
         VisualElement _root, _stats;
         Label _mode, _title, _reward;
-        Button _again;
+        Button _again, _lobby;
 
         public static ResultsScreen Create(Transform parent)
         {
@@ -31,13 +31,15 @@ namespace BattleLife.UI
             rs._again = r.Q<Button>("again");
             rs._again.clicked += () => rs.PlayAgain?.Invoke();
             r.Q<Button>("menu").clicked += () => rs.MainMenu?.Invoke();
+            rs._lobby = r.Q<Button>("lobby");   // party host only: back to the lobby with the party
+            if (rs._lobby != null) rs._lobby.clicked += () => rs.Lobby?.Invoke();
             UiKit.Show(rs._root, false);
             return rs;
         }
 
         public bool IsShown { get; private set; }
 
-        public void Show(string mode, string title, Outcome outcome, IEnumerable<(string name, string value)> stats, bool canPlayAgain)
+        public void Show(string mode, string title, Outcome outcome, IEnumerable<(string name, string value)> stats, bool canPlayAgain, bool canLobby = false)
         {
             IsShown = true;
             _mode.text = mode;
@@ -54,6 +56,7 @@ namespace BattleLife.UI
                 _stats.Add(row);
             }
             UiKit.Show(_again, canPlayAgain);
+            if (_lobby != null) UiKit.Show(_lobby, canLobby);
             SetReward("Sending results to the server...", false);
             UiKit.Show(_root, true);
         }

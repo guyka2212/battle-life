@@ -121,8 +121,7 @@ namespace BattleLife.Zombies
                         {
                             var go = Object.Instantiate(NetBootstrap.Prefab("NetZombie"), p, Quaternion.identity);
                             var nz = go.GetComponent<NetZombie>();
-                            nz.Type.Value = (int)type;
-                            nz.HpScale.Value = hpScale;
+                            nz.Init((int)type, hpScale);
                             nz.NetworkObject.Spawn(true);
                         }
                         else ZombieAI.Create(type, p, hpScale);
