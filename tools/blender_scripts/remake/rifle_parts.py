@@ -127,11 +127,7 @@ def count_f(P):
     c = V(0, .108, .0945); Y = V(0, CN[2], -CN[1]); f = box(P, c, (1, 0, 0), Y, CN, (.046, .056, .018), .004); q = P - c; f = cut(f, cmax(np.maximum(np.abs(q[:, 0]) - .0185, np.abs(q @ Y) - .0230), .0072 - q @ CN, .0001)); return np.minimum(f, prof(P, [(.076, .080), (.076, .098), (.140, .076), (.140, .060)], .0190, .003))
 def count_p(P):
     c = V(0, .108, .0945); Y = V(0, CN[2], -CN[1]); q = P - c; s = np.full(len(P), METAL); u, v = q[:, 0], -(q @ Y); inn = (np.abs(u) < .0186) & (np.abs(v) < .0231) & (q @ CN > .0060) & (q @ CN < .0082); s[inn] = GRIP
-    seg = np.full(len(P), 9., F)                                                                                                                                    # "32"
-    for x0, segs in ((-.0085, "abgcd"), (.0085, "abged")):
-        L = {"a": [(-.0048, .0105), (.0048, .0105)], "b": [(.0056, .0095), (.0056, .001)], "c": [(.0056, -.001), (.0056, -.0095)], "d": [(-.0048, -.0105), (.0048, -.0105)], "e": [(-.0056, -.001), (-.0056, -.0095)], "g": [(-.0048, 0), (.0048, 0)]}
-        for k in segs: seg = np.minimum(seg, line([(L[k][0][0] + x0, L[k][0][1] + .003), (L[k][1][0] + x0, L[k][1][1] + .003)], -u, -v if False else v))
-    s[inn & (seg < .00135)] = GLOW; s[inn & (np.abs(v + .0165) < .0014) & (np.abs(u) < .015) & ((u / .0038) % 1 < .75)] = GLOW; return s
+    s[(np.abs(v + .0256) < .0009) & (np.abs(u) < .0120) & (q @ CN > .0080)] = GLOW; return s              # thin status light in the bezel; the live display is its own quad (M_Wpn_Display)
 # ------------------------------------------------ magazine
 def magc(P):
     x, y, z = ax3(P); t = -.012 - z; yc = -.197 - .30 * np.maximum(t - .045, 0) - .55 * np.maximum(t - .045, 0) ** 2; return x, y - yc, t
@@ -146,8 +142,8 @@ def mag_p(P):
 R1, R2 = V(-.05, 0, 0), V(.05, 0, 0)
 def BB(y0, y1, z0, z1, w=.05): return V(-w, y0, z0), V(w, y1, z1)
 PARTS = {  # field, paint, bounds, voxel, object, tris, symmetric half
-    "upper": (upper_f, upper_p, BB(-.30, .16, -.002, .095, .056), .00085, 0, 2700, 0), "lower": (lower_f, lower_p, BB(-.285, .145, -.08, .014), .0009, 0, 2500, 0), "grip": (grip_f, grip_p, BB(-.03, .075, -.15, -.014), .0008, 0, 700, 1),
-    "hand": (hand_f, hand_p, BB(-.57, -.275, -.04, .085), .0009, 0, 2600, 1), "barrel": (barrel_f, barrel_p, BB(-.765, -.26, -.005, .068, .03), .0009, 0, 1300, 1), "stock": (stock_f, stock_p, BB(.22, .42, -.115, .075), .0009, 0, 1300, 1), "tube": (tube_f, metal_p, BB(.13, .33, .0, .07), .0009, 0, 420, 1), "cheek": (cheek_f, grip2_p, BB(.24, .395, .045, .09), .0009, 0, 180, 1), "pad": (pad_f, grip2_p, BB(.40, .44, -.11, .065), .0009, 0, 380, 1),
+    "upper": (upper_f, upper_p, BB(-.30, .16, -.002, .095, .056), .00085, 0, 2600, 0), "lower": (lower_f, lower_p, BB(-.285, .145, -.08, .014), .0009, 0, 2400, 0), "grip": (grip_f, grip_p, BB(-.03, .075, -.15, -.014), .0008, 0, 700, 1),
+    "hand": (hand_f, hand_p, BB(-.57, -.275, -.04, .085), .0009, 0, 2600, 1), "barrel": (barrel_f, barrel_p, BB(-.765, -.26, -.005, .068, .03), .0009, 0, 1900, 1), "stock": (stock_f, stock_p, BB(.22, .42, -.115, .075), .0009, 0, 1300, 1), "tube": (tube_f, metal_p, BB(.13, .33, .0, .07), .0009, 0, 420, 1), "cheek": (cheek_f, grip2_p, BB(.24, .395, .045, .09), .0009, 0, 180, 1), "pad": (pad_f, grip2_p, BB(.40, .44, -.11, .065), .0009, 0, 380, 1),
     "bolt": (bolt_f, metal_p, BB(-.14, -.02, .025, .065), .0007, 0, 420, 0), "charge": (chg_f, chg_p, BB(.0, .04, .055, .085), .0006, 0, 260, 0), "trigger": (trig_f, trig_p, BB(-.055, -.025, -.066, -.02), .0006, 0, 160, 1),
-    "rail": (rail_f, rail_p, BB(-.51, .08, .070, .112, .02), .0009, 0, 1300, 1), "sight": (sight_f, sight_p, BB(-.175, -.055, .095, .186, .034), .0008, 0, 1300, 0), "count": (count_f, count_p, BB(.06, .15, .055, .12, .03), .0008, 0, 300, 0),
+    "rail": (rail_f, rail_p, BB(-.51, .08, .070, .112, .02), .0009, 0, 1300, 1), "sight": (sight_f, sight_p, BB(-.175, -.055, .095, .186, .034), .0008, 0, 1700, 0), "count": (count_f, count_p, BB(.06, .15, .055, .12, .03), .0008, 0, 300, 0),
     "mag": (mag_f, mag_p, BB(-.34, -.14, -.27, -.002, .024), .0009, 1, 1500, 1)}

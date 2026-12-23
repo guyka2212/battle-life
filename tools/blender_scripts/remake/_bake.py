@@ -71,7 +71,7 @@ def sample(f, paint, micro, P, N, ts):
     ao = np.minimum(np.clip((f(P + n * .005 * ts) - c0) / (.005 * ts), 0, 1), .25 + np.clip((f(P + n * .014 * ts) - c0) / (.014 * ts), 0, 1)); return P, n, s, cv, ao
 def bake_fields(objs, parts, micro, RES, SS, ts=1.0, log=None):
     """all pieces -> dict of (RES*SS)^2 texel arrays"""
-    R = RES * SS; out = dict(mask=np.zeros((R, R), bool), slot=np.zeros((R, R), np.int8), n=np.zeros((R, R, 3), F), cv=np.zeros((R, R), F), ao=np.ones((R, R), F), P=np.zeros((R, R, 3), F), part=np.full((R, R), -1, np.int16))
+    R = RES * SS; out = dict(mask=np.zeros((R, R), bool), slot=np.zeros((R, R), np.int8), n=np.zeros((R, R, 3), F), cv=np.zeros((R, R), F), ao=np.ones((R, R), F), P=np.zeros((R, R, 3), F), N=np.zeros((R, R, 3), F), part=np.full((R, R), -1, np.int16))
     for k, o in enumerate(objs):
         t0 = time.time(); me = o.data; me.calc_tangents(); vi = arr(me, "loops", "vertex_index", 1, np.int32); co = arr(me, "vertices", "co", 3)[vi].reshape(-1, 3, 3); nl = np.array([c.vector for c in me.corner_normals], F).reshape(-1, 3, 3)
         tl = arr(me, "loops", "tangent", 3).reshape(-1, 3, 3); sg = arr(me, "loops", "bitangent_sign", 1).reshape(-1, 3); uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get("uv", uv); me.free_tangents()
@@ -81,7 +81,7 @@ def bake_fields(objs, parts, micro, RES, SS, ts=1.0, log=None):
             t, w = T[I], b[I][:, :, None]; P = (co[t] * w).sum(1); N = (nl[t] * w).sum(1); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); TA = (tl[t] * w).sum(1); BT = np.cross(N, TA) * sg[t][:, :1]
             Q, n, s, cv, ao = sample(f, paint, micro, P, N, ts); M = np.stack([TA, BT, N], 1); y, x = yx[I, 0], yx[I, 1]
             det = np.linalg.det(M); M[np.abs(det) < 1e-3] = np.eye(3); tn = np.linalg.solve(M.transpose(0, 2, 1), n[:, :, None])[:, :, 0]; tn[:, 2] = np.maximum(tn[:, 2], .05); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
-            out["mask"][y, x] = True; out["slot"][y, x] = s; out["n"][y, x] = tn; out["cv"][y, x] = cv; out["ao"][y, x] = ao; out["P"][y, x] = Q; out["part"][y, x] = k
+            out["mask"][y, x] = True; out["slot"][y, x] = s; out["n"][y, x] = tn; out["cv"][y, x] = cv; out["ao"][y, x] = ao; out["P"][y, x] = Q; out["N"][y, x] = N; out["part"][y, x] = k
         if log is not None: log[o.name] = [len(me.polygons), len(yx), round(time.time() - t0, 1)]
     return out
 def down(a, mask, SS):
