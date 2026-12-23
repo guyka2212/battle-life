@@ -104,9 +104,10 @@ namespace BattleLife.Characters
             return (c.position - target).magnitude;
         }
 
-        /// md's Socket_Grip_L convention: the left hand bone's world rotation when gripping is the socket's rotation
-        /// times this offset (identity = the socket's axes are the hand bone's axes). Set when md states the convention.
-        public static Quaternion HandFromGrip = Quaternion.identity;
+        /// md's Socket_Grip_L convention (2026-12-23): LeftHand.rotation = Socket_Grip_L.rotation * HandFromGrip, the socket
+        /// origin being the LeftHand bone position. Computed by md from the FBX for the remade rifle: palm under the handguard,
+        /// thumb on the gun's left, fingers up the right. Only used on remade guns (WeaponSkinSet.IsRemadeGun).
+        public static Quaternion HandFromGrip = new(-0.657152f, 0.261059f, -0.261059f, 0.657151f);
 
         /// Left hand rotation on the grip: blends toward the socket's authored rotation; a gun whose socket rotation
         /// was not authored for the hand (today's guns) keeps the clip's hand rotation exactly.

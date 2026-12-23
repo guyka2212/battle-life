@@ -215,7 +215,9 @@ namespace BattleLife.Tests
             Assert.AreEqual(hand, CharacterAnimMath.GripHandRotation(hand, socket, true, 0f));
             Assert.Less(Quaternion.Angle(socket * CharacterAnimMath.HandFromGrip, CharacterAnimMath.GripHandRotation(hand, socket, true, 1f)), 0.01f);
             var half = CharacterAnimMath.GripHandRotation(hand, socket, true, 0.5f);
-            Assert.AreEqual(Quaternion.Angle(hand, socket) * 0.5f, Quaternion.Angle(hand, half), 0.1f);
+            Assert.AreEqual(Quaternion.Angle(hand, socket * CharacterAnimMath.HandFromGrip) * 0.5f, Quaternion.Angle(hand, half), 0.1f);
+            // md's convention: socket axes to hand axes is a fixed 90+ degree turn, not identity.
+            Assert.AreEqual(1f, Quaternion.Dot(CharacterAnimMath.HandFromGrip, new Quaternion(-0.657152f, 0.261059f, -0.261059f, 0.657151f)), 1e-4f);
         }
 
         [Test] public void GripRotation_TodaysGunsAreNotRemade()
