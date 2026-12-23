@@ -193,8 +193,27 @@ namespace BattleLife.UI
             GUI.matrix = keep;
         }
 
+        bool _glyphsWarm;
+
+        /// Draws every digit and symbol the HUD can show once, invisibly, in each text style, so their glyphs
+        /// are in the font atlas before play. Otherwise the first new number (the first hits on the player)
+        /// grew the atlas mid-fight: ~530 KB of garbage and a hitch per new digit (QA perf).
+        void WarmGlyphs()
+        {
+            if (_glyphsWarm || Event.current.type != EventType.Repaint) return;
+            _glyphsWarm = true;
+            const string chars = "0123456789 $/.,:-+%#!()[]ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, 0f);
+            foreach (var st in new[] { UiStyle.Huge, UiStyle.Big, UiStyle.BigRight, UiStyle.Title, UiStyle.Body, UiStyle.Small,
+                                       UiStyle.SmallRight, UiStyle.Tiny, UiStyle.TinyCenter,
+                                       HudStyles.Derive(UiStyle.Big, TextAnchor.MiddleCenter, 26) })
+                GUI.Label(new Rect(0, 0, 4000, 200), chars, st);
+            GUI.color = old;
+        }
+
         void DrawHud()
         {
+            WarmGlyphs();
             float w = UiStyle.W, h = UiStyle.H;
             var A = UiStyle.Accent;
             float hp01 = _health.max > 0 ? _health.Current / _health.max : 0;
