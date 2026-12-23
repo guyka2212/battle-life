@@ -35,6 +35,21 @@ namespace BattleLife.Characters
             return _upper;
         }
 
+        /// LODGroup screen heights for md's soldier LOD0, LOD1, LOD2 (a single-mesh character uses the last).
+        public static readonly float[] LodHeights = { 0.25f, 0.08f, 0.012f };
+
+        /// Which LOD a soldier renderer belongs to from md's names ("..._LOD0".."..._LOD2"; the crest rides with
+        /// LOD0), or -1 when it is not part of a LOD chain. Holds for the one-piece soldier and for the remade one
+        /// split into parts ("SP_<part>_LOD1").
+        public static int LodLevel(string rendererName)
+        {
+            if (string.IsNullOrEmpty(rendererName)) return -1;
+            if (rendererName.EndsWith("Crest")) return 0;
+            for (int i = 0; i < LodHeights.Length; i++)
+                if (rendererName.EndsWith("LOD" + i)) return i;
+            return -1;
+        }
+
         /// Puts a character skin on md's soldier. lodsOnly0: just LOD0 (+ crest) active, as in the lobby
         /// close-up; otherwise every LOD keeps its renderer for a LODGroup to pick from.
         public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only, Material overrideMaterial = null)

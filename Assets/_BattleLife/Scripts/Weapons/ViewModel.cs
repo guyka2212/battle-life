@@ -217,6 +217,7 @@ namespace BattleLife.Weapons
             _gun.localPosition = Vector3.zero;
             _gun.localRotation = Quaternion.identity;
             WeaponSkinSet.Load()?.Apply(go, WeaponSkinLoadout.LocalSkinFor(id));
+            AmmoDisplay.Attach(go, _holder, id);   // md's live counter (no-op on guns without M_Wpn_Display)
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name.StartsWith("Socket_ADS")) _ads = t;

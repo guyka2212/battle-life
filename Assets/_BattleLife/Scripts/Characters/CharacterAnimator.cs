@@ -235,6 +235,8 @@ namespace BattleLife.Characters
                 foreach (var c in gun.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
                 var skins = WeaponSkinSet.Load();
                 if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(weaponId, null));
+                // Live ammo counter on your own body only: remote players' ammo is not synced, their display stays dark.
+                if (_lod0Only) AmmoDisplay.Attach(gun, GetComponentInParent<WeaponHolder>(), weaponId);
                 var socket = CharacterRig.WeaponSocket(Model, set);
                 gun.transform.SetParent(socket ? socket : Model, false);
                 gun.transform.localPosition = Vector3.zero;
@@ -325,15 +327,16 @@ namespace BattleLife.Characters
         {
             var lg = Model.gameObject.GetOrAdd<LODGroup>();
             Renderer[] Where(Func<Renderer, bool> f) => Array.FindAll(Renderers, r => f(r));
-            bool hasLods = Array.Exists(Renderers, r => r.name.EndsWith("LOD1"));
+            var h = CharacterRig.LodHeights;
+            bool hasLods = Array.Exists(Renderers, r => CharacterRig.LodLevel(r.name) == 1);
             LOD[] lods = hasLods
                 ? new[]
                 {
-                    new LOD(0.25f, Where(r => r.name.EndsWith("LOD0") || r.name.EndsWith("Crest"))),
-                    new LOD(0.08f, Where(r => r.name.EndsWith("LOD1"))),
-                    new LOD(0.012f, Where(r => r.name.EndsWith("LOD2"))),
+                    new LOD(h[0], Where(r => CharacterRig.LodLevel(r.name) == 0)),
+                    new LOD(h[1], Where(r => CharacterRig.LodLevel(r.name) == 1)),
+                    new LOD(h[2], Where(r => CharacterRig.LodLevel(r.name) == 2)),
                 }
-                : new[] { new LOD(0.012f, Renderers) };
+                : new[] { new LOD(h[2], Renderers) };
             lg.SetLODs(lods);
             lg.RecalculateBounds();
         }

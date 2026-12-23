@@ -19,6 +19,29 @@ namespace BattleLife.Weapons
             public float emissionIntensity;
             public Texture2D baseMap, emissionMap;
             public float tiling = 1f;
+            /// Which UV set the pattern maps use. Auto: md's remade guns carry a second set (UVTile, the
+            /// 8-per-metre box projection) and pattern skins tile on it; guns without one use UV0 as before.
+            public UvSource uv;
+        }
+
+        public enum UvSource { Auto, UV0, UVTile }
+
+        /// True when this slot's maps go on the second UV set (UVTile). HDRP Lit moves the base, mask and normal
+        /// maps together, so Auto keeps UV0 when the gun's own material has UV0 normal/mask maps (baked atlas).
+        public static bool UseTile(UvSource uv, bool hasPatternMap, bool meshHasTile, bool srcHasUv0Maps = false) => uv switch
+        {
+            UvSource.UV0 => false,
+            UvSource.UVTile => meshHasTile,
+            _ => hasPatternMap && meshHasTile && !srcHasUv0Maps,
+        };
+
+        static bool HasUv0Maps(Material m) =>
+            (m.HasProperty("_NormalMap") && m.GetTexture("_NormalMap")) || (m.HasProperty("_MaskMap") && m.GetTexture("_MaskMap"));
+
+        static bool MeshHasTile(Renderer r)
+        {
+            Mesh m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+            return m && m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1);
         }
 
         [Serializable]
@@ -51,7 +74,7 @@ namespace BattleLife.Weapons
             return ItemFor(weaponId)?.skin;
         }
 
-        readonly Dictionary<(Material, string), Material> _cache = new();
+        readonly Dictionary<(Material, string, bool), Material> _cache = new();
 
         /// Repaints every M_Wpn_* slot of `gun` with the skin (no-op for an unknown skin).
         public void Apply(GameObject gun, string skinName)
@@ -60,6 +83,7 @@ namespace BattleLife.Weapons
             if (skin == null || !gun) return;
             foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
             {
+                bool meshTile = MeshHasTile(r);
                 var mats = r.sharedMaterials;
                 bool changed = false;
                 for (int i = 0; i < mats.Length; i++)
@@ -69,9 +93,10 @@ namespace BattleLife.Weapons
                     string baseName = SlotName(src.name);
                     var slot = skin.slots.Find(s => s.slot == baseName);
                     if (slot == null) continue;
-                    var key = (src, skinName);
+                    bool tile = UseTile(slot.uv, slot.baseMap || slot.emissionMap, meshTile, meshTile && HasUv0Maps(src));
+                    var key = (src, skinName, tile);
                     if (!_cache.TryGetValue(key, out var m) || !m)
-                        _cache[key] = m = Make(src, slot, skinName);
+                        _cache[key] = m = Make(src, slot, skinName, tile);
                     mats[i] = m;
                     changed = true;
                 }
@@ -90,7 +115,10 @@ namespace BattleLife.Weapons
             return materialName;
         }
 
-        static Material Make(Material src, Slot s, string skinName)
+        /// HDRP Lit UV mapping values: _UVBase / _UVEmissive 1 = UV1, and the matching mapping mask.
+        public static readonly Vector4 Uv0Mask = new(1, 0, 0, 0), Uv1Mask = new(0, 1, 0, 0);
+
+        static Material Make(Material src, Slot s, string skinName, bool tile)
         {
             var m = new Material(src) { name = src.name + "_" + skinName };
             m.SetColor("_BaseColor", s.baseColor);
@@ -112,6 +140,13 @@ namespace BattleLife.Weapons
                 m.SetColor("_EmissiveColor", em);
                 m.SetColor("_EmissiveColorLDR", s.emission);
                 m.SetFloat("_EmissiveIntensity", s.emissionIntensity);
+            }
+            if (tile)
+            {
+                m.SetFloat("_UVBase", 1f);
+                m.SetVector("_UVMappingMask", Uv1Mask);
+                m.SetFloat("_UVEmissive", 1f);
+                m.SetVector("_UVMappingMaskEmissive", Uv1Mask);
             }
             UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m);
             return m;
