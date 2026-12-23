@@ -202,12 +202,16 @@ namespace BattleLife.UI
             y += 70;
         }
 
+        static readonly GUIContent _statusContent = new();
         static void Status(ref float y, Rect r, string text)
         {
             if (string.IsNullOrEmpty(text)) return;
             UiStyle.Fill(new Rect(r.x, y + 6, 3, 16), UiStyle.Accent2);
-            GUI.Label(new Rect(r.x + 12, y, r.width - 12, 28), text, UiStyle.Small);
-            y += 34;
+            _statusContent.text = text;
+            var style = UiStyle.Body;   // wraps: a long message used to run off the column
+            float h = Mathf.Max(28, style.CalcHeight(_statusContent, r.width - 12));
+            GUI.Label(new Rect(r.x + 12, y, r.width - 12, h), text, style);
+            y += h + 10;
         }
 
         void PartyButtons(ref float y, Rect r)
@@ -242,7 +246,7 @@ namespace BattleLife.UI
         async void HostParty()
         {
             _busy = true; _screen = Screen.Party;
-            if (!await NetBootstrap.HostParty()) _screen = Screen.Home;
+            if (!await NetBootstrap.HostParty()) { _screen = Screen.Home; NetBootstrap.Notice = NetBootstrap.Status; }
             _busy = false;
         }
 

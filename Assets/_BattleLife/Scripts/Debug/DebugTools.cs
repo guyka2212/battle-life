@@ -35,7 +35,7 @@ namespace BattleLife.DebugTools
             Directory.CreateDirectory(ScreenshotFolder);
             var file = Path.Combine(ScreenshotFolder, $"BattleLife_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             ScreenCapture.CaptureScreenshot(file);
-            _toast = "Screenshot saved: " + file; _toastUntil = Time.unscaledTime + 2.5f;
+            _toast = "SCREENSHOT SAVED   " + Path.GetFileName(Path.GetDirectoryName(file)) + "/" + Path.GetFileName(file); _toastUntil = Time.unscaledTime + 2.5f;
         }
 
         // ---- UI Toolkit overlay ----

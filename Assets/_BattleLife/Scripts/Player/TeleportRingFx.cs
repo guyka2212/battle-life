@@ -16,11 +16,25 @@ namespace BattleLife.Player
         float _t;
         float _startRadius;
 
-        public static void Spawn(Vector3 feetPosition, float radius = 0.7f)
+        public static TeleportRingFx Spawn(Vector3 feetPosition, float radius = 0.7f)
         {
             var go = new GameObject("TeleportRing");
             go.transform.position = feetPosition + Vector3.up * 0.05f;
-            go.AddComponent<TeleportRingFx>().Init(radius);
+            var fx = go.AddComponent<TeleportRingFx>();
+            fx.Init(radius);
+            return fx;
+        }
+
+        /// World space the effect fills at its largest (the shop preview frames it by this).
+        public Bounds FullBounds
+        {
+            get
+            {
+                if (!_ring) return new Bounds(transform.position, new Vector3(_startRadius * 3.6f, 0.02f, _startRadius * 3.6f));
+                var b = Fx.FxAssets.Art.teleportRing.bounds;
+                float s = _startRadius / 0.85f;
+                return new Bounds(transform.position + b.center * s, b.size * s);
+            }
         }
 
         MeshRenderer _ring;

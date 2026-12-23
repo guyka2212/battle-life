@@ -90,7 +90,7 @@ namespace BattleLife.Network
             }
             catch (Exception e)
             {
-                Status = "could not create party: " + e.Message;
+                Status = PartyErrors.Friendly(e, joining: false);
                 Debug.LogWarning("[Net] " + e);
                 return false;
             }
@@ -98,13 +98,15 @@ namespace BattleLife.Network
 
         public static async Task<bool> JoinParty(string code)
         {
+            code = (code ?? "").Trim().ToUpperInvariant();
+            if (PartyErrors.BadCode(code) is { } bad) { Status = bad; return false; }
             try
             {
                 Status = "joining " + code + "...";
                 _expectStop = false;
                 await BackendService.InitAsync();
                 Manager.GetType();
-                Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(),
+                Session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code,
                     new JoinSessionOptions { PlayerProperties = SkinProperty() });
                 if (Session.Properties.TryGetValue("mode", out var m) && Enum.TryParse<GameMode>(m.Value, out var mode))
                     MatchConfig.Mode = mode;
@@ -113,7 +115,7 @@ namespace BattleLife.Network
             }
             catch (Exception e)
             {
-                Status = "could not join: " + e.Message;
+                Status = PartyErrors.Friendly(e, joining: true);
                 Debug.LogWarning("[Net] " + e);
                 return false;
             }

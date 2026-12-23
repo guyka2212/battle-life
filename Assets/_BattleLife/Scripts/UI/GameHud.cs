@@ -462,7 +462,7 @@ namespace BattleLife.UI
                 }
                 y += 76;
             }
-            UiStyle.Text(new Rect(c.x, r.yMax - 46, c.width, 20), "SKINS AND FIGHT PASS ITEMS APPEAR HERE ONCE ONLINE", UiStyle.TinyCenter, UiStyle.Muted);
+            UiStyle.Text(new Rect(c.x, r.yMax - 46, c.width, 20), "EQUIP SKINS AND FIGHT PASS ITEMS IN THE LOCKER, FROM THE MAIN MENU", UiStyle.TinyCenter, UiStyle.Muted);
         }
 
         static void StatBar(Rect r, string label, float value, float max)
@@ -471,6 +471,12 @@ namespace BattleLife.UI
             UiStyle.SegBar(new Rect(r.x + 42, r.y + 5, r.width - 42, 7), value / max, UiStyle.Ink, 10, 0.5f);
             UiStyle.Text(new Rect(r.xMax + 6, r.y, 50, r.height), value.ToString("0"), UiStyle.Tiny, UiStyle.Ink);
         }
+
+        /// Heading of the Battle for Life armory for this many affordable offers.
+        public static string UpgradeTitle(int offers) => offers switch
+        {
+            <= 0 => "NO UPGRADES YET", 1 => "1 UPGRADED WEAPON AVAILABLE", _ => $"CHOOSE 1 OF {offers} UPGRADED WEAPONS",
+        };
 
         void DrawUpgrade()
         {
@@ -482,7 +488,7 @@ namespace BattleLife.UI
             {
                 int pts = bmode.TeamPoints(_me.team);
                 var c = UiStyle.Frame(r, "ARMORY", $"TEAM POINTS  {pts}");
-                GUI.Label(new Rect(c.x, c.y, c.width, 20), $"CHOOSE 1 OF {_offers.Count} UPGRADED WEAPONS", UiStyle.Tiny);
+                GUI.Label(new Rect(c.x, c.y, c.width, 20), UpgradeTitle(_offers.Count), UiStyle.Tiny);
                 if (_offers.Count == 0)
                     GUI.Label(new Rect(c.x, c.y + 80, c.width, 80), "No better gun you can afford yet.\nGet kills, deal damage, open crates and survive zones to earn points.", UiStyle.BodyCenter);
                 float oy = c.y + 28;

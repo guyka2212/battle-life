@@ -14,14 +14,15 @@ for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 ASYM = {"gloveL", "gloveR", "crest", "holster", "tpouch"}
 def bodyd(P): return body(P)
 def cull(name):
-    if name == "suit": return lambda c, n: (boot_f(mir(c)) < -.004) | (glove_near(c) < -.004) | (hbase(c) < -.012) | under(c)
-    if name in ("visor", "crest", "sole", "gloveL", "gloveR", "pack"): return (lambda c, n: hbase(c) < -.006) if name == "visor" else None
+    if name == "suit": return lambda c, n: (boot_f(mir(c)) < -.004) | (c[:, 2] < .222) | (glove_near(c) < -.004) | (hbase(c) < -.012) | under(c)
+    if name == "visor": return lambda c, n: ((c - HC) * n).sum(1) < 0
+    if name in ("crest", "sole", "gloveL", "gloveR", "pack", "knee", "elbow"): return None      # closed shells: their inner side shows when the joint bends
     def f(c, n):
         g = np.stack([bodyd(c + V(*d) * .001) - bodyd(c - V(*d) * .001) for d in np.eye(3)], 1); d = bodyd(c); return (d < -.003) | ((d < .013) & ((g * n).sum(1) < -.0012))
     return f
 def under(c):
     """cloth that is always hidden behind the rigid chest and back plates (it would poke through when the spine bends)"""
-    u, v = tuv(c); ub, vb = tuv(c, True); b = cbase(c) < .004; return b & (((poly(CH, u, v) < -.024) & (c[:, 1] < -.02)) | ((poly(BK, ub, vb) < -.024) & (c[:, 1] > .0)))
+    u, v = tuv(c); ub, vb = tuv(c, True); b = cbase(c) < .004; return b & (((poly(CH, u, v) < -.014) & (c[:, 1] < -.02)) | ((poly(BK, ub, vb) < -.024) & (c[:, 1] > .0)))
 def glove_near(c):
     q = mir(c); f = np.full(len(c), 1., F); k = np.linalg.norm(q - WRI, axis=1) < .14
     if k.any(): f[k] = GL[0](q[k])
@@ -37,9 +38,9 @@ for n, o in zip(NM, objs): shade(o, HALF[n])
 def micro(P, s):
     """surface texture as height: ripstop weave, webbing, rubber and glove grain, cast-metal peel, scratches"""
     h = np.zeros(len(P), F); fab = s == SUIT; x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    if fab.any(): q = P[fab]; h[fab] = .00010 * (np.sin(q[:, 2] * 2300) + np.sin((q[:, 0] + q[:, 1]) * 2300)) + .00016 * (np.abs(((q[:, 2]) / .009) % 1 - .5) > .44)
+    if fab.any(): q = P[fab]; h[fab] = .00012 * noise(q, 420) + .00010 * noise(q, 150)
     w = s == WEB
-    if w.any(): q = P[w]; h[w] = .00020 * np.sin((q[:, 0] + q[:, 1] + q[:, 2]) * 1900) * np.sin((q[:, 0] + q[:, 1] - q[:, 2]) * 1900)
+    if w.any(): q = P[w]; h[w] = .00020 * np.sin((q[:, 0] + q[:, 1] + q[:, 2]) * 1500) * np.sin((q[:, 0] + q[:, 1] - q[:, 2]) * 1500)
     r_ = (s == RUBBER) | (s == GLOVE)
     if r_.any(): h[r_] = .00022 * noise(P[r_], 620)
     a = (s == ARM_A) | (s == ARM_B) | (s == TRIM)
@@ -78,7 +79,7 @@ def weights(P):
     n = len(P); w = {b: np.zeros(n, F) for b in OBN}; Q = mir(P); x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]; L = P[:, 0] >= 0
     s = (Q - SHO) @ AAX; wa = sstep(-.055, .060, s) * sstep(1.20, 1.30, z + .9 * np.maximum(x - .19, 0)); wa = np.where(x > .30, 1, wa * sstep(.120, .190, x)); t = (Q - ELB) @ nrm(WRI - SHO); wl = sstep(-.050, .050, t); wh = sstep(-.022, .022, (Q - WRI) @ nrm(WRI - ELB))
     wleg = sstep(1.015, .875, z + .25 * np.maximum(.09 - x, 0)); side = sstep(-.030, .030, P[:, 0]); wk = sstep(KNEE[2] + .055, KNEE[2] - .055, z); wf = sstep(ANK[2] + .060, ANK[2] - .012, z - .15 * np.maximum(-y, 0)); wt = sstep(-.088, -.128, y) * (z < .12)
-    tr = (1 - wa) * (1 - wleg); c1 = sstep(1.085, 1.185, z); c2 = sstep(1.19, 1.275, z); c3 = sstep(1.535, 1.600, z); c4 = sstep(1.625, 1.685, z); wsh = sstep(.06, .16, x) * sstep(1.36, 1.46, z) * .65 * (1 - c3)
+    tr = (1 - wa) * (1 - wleg); c1 = sstep(1.085, 1.185, z); c2 = sstep(1.18, 1.250, z); c3 = sstep(1.535, 1.600, z); c4 = sstep(1.625, 1.685, z); wsh = sstep(.06, .16, x) * sstep(1.36, 1.46, z) * .65 * (1 - c3)
     w["Hips"] = tr * (1 - c1); w["Spine"] = tr * c1 * (1 - c2); w["Chest"] = tr * c2 * (1 - c3) * (1 - wsh); w["Neck"] = tr * c3 * (1 - c4); w["Head"] = tr * c4
     for nm, m, sd in (("Left", L, side), ("Right", ~L, 1 - side)):
         a = wa * m; w[nm + "Shoulder"] = tr * c2 * wsh * m; w[nm + "UpperArm"] = a * (1 - wl); w[nm + "LowerArm"] = a * wl * (1 - wh); w[nm + "Hand"] = a * wl * wh
@@ -103,7 +104,7 @@ vis = [o for k, o in pc.items() if k != "crest"]
 aoL = contact_ao(list(pc.values()), vis, min(1024, RES)); R = RES * SS; m = fld["mask"]; sl = fld["slot"].astype(np.int32); P = fld["P"]
 for o in objs: o.hide_render = True
 cao = upsample(aoL, R // aoL.shape[0]); idx = np.nonzero(m); Pm = P[idx]; S_ = sl[idx]; cv = fld["cv"][idx]; fao = fld["ao"][idx]; ca = np.clip(cao[idx], 0, 1); n1, n2, n3 = fbm(Pm, 22, 3, 1), fbm(Pm, 90, 2, 5), fbm(Pm, 5, 2, 8)
-hard = np.isin(S_, (ARM_A, ARM_B, FRAME, TRIM)); edge = sstep(.10, .30, cv + .16 * n1 + .07 * n2) * hard; chips = sstep(.44, .56, n2 * .6 + n1 * .7 + .5 * np.clip(cv, 0, .4)) * np.isin(S_, (ARM_A, ARM_B, TRIM)); AO = np.clip(fao * (.30 + .70 * ca), 0, 1)
+hard = np.isin(S_, (ARM_A, ARM_B, FRAME, TRIM)); edge = sstep(.10, .30, cv + .16 * n1 + .07 * n2) * hard; chips = sstep(.60, .74, n2 * .6 + n1 * .7 + .5 * np.clip(cv, 0, .4)) * np.isin(S_, (ARM_A, ARM_B, TRIM)); AO = np.clip(fao * (.30 + .70 * ca), 0, 1)
 dirt = np.clip(.75 * sstep(.75, .25, fao) + .55 * sstep(.8, .35, ca) + .55 * sstep(.45, .02, Pm[:, 2] + .10 * n3) * (.6 + .4 * n1) + .22 * sstep(.1, .6, n3), 0, 1); tone = 1 + .10 * n3 + .06 * n1
 _s = _old.index("SK = {"); _e = _old.index("trim_band ="); exec(_old[_s:_e])
 SK["Recruit"]["col"].update({SUIT: (.030, .036, .043), ARM_A: (.15, .18, .080), ARM_B: (.24, .245, .245), FRAME: (.045, .049, .055), RUBBER: (.013, .013, .014), WEB: (.20, .155, .090), TRIM: (.75, .30, .045), GLOVE: (.062, .055, .046)})

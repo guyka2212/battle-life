@@ -14,8 +14,10 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.ob
 def shot(yaw, pit, tgt, size, asp, dist=None, th=None, bright=1.0):
     """size = visible height in metres at the target"""
     th = th or TH; y, p = math.radians(yaw), math.radians(pit); d = dist or max(size * 2.6, .5); T = Vector(tgt); cam.location = T + Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p))) * d; cam.rotation_euler = (T - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle_y = 2 * math.atan(size / 2 / d)
+    bg.inputs[1].default_value = .8 * bright
+    for (o, r), e_ in zip(L, (4.6, 3.2, .9)): o.data.energy = e_ * bright
     for o, r in L: o.rotation_euler = (math.radians(r[0]), 0, y + math.radians(r[2]))
-    sc.render.resolution_x, sc.render.resolution_y = int(th * asp), th; sc.render.filepath = OUT + "/_t.png"; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(sc.render.filepath, check_existing=False); a = np.empty(im.size[0] * im.size[1] * 4, F); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4).copy(); bpy.data.images.remove(im); os.remove(sc.render.filepath); return a
+    sc.render.resolution_x, sc.render.resolution_y = int(th * asp), th; sc.render.filepath = OUT + "/_t%d.png" % os.getpid(); bpy.ops.render.render(write_still=True); im = bpy.data.images.load(sc.render.filepath, check_existing=False); a = np.empty(im.size[0] * im.size[1] * 4, F); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4).copy(); bpy.data.images.remove(im); os.remove(sc.render.filepath); return a
 def grid(rows, name, gap=6):
     wd = max(sum(t.shape[1] + gap for t in r) - gap for r in rows); out = []
     for r in rows:
@@ -90,13 +92,13 @@ if "lods" in JOBS:
     for m in ms:
         for o in ms: o.hide_render = o is not m
         row.append(shot(-28, 5, FULL, 2.02, .6))
-    grid([row], "soldier_lods.png")
+    grid([row], "soldier_lods.png"); [bpy.data.objects.remove(o, do_unlink=True) for o in r["all"]]
 if any(j in JOBS for j in ("anim", "hold", "stress")):
     A, crig = clips(); result["clips"] = {k: [int(x) for x in v.frame_range] for k, v in A.items()}; rows = {0: [], 1: []}; hr = []
     for new in ((0, 1) if "anim" in JOBS or "hold" in JOBS else (1,)):
         r = soldier(new); hold(r, new)
         if "anim" in JOBS:
-            for c, fr, yw in (("RifleIdle", 1, -30), ("RifleWalk", 8, -60), ("RifleRun", 6, -60), ("RifleRun", 15, 140), ("RifleFire", 3, -30), ("PistolRun", 6, -60)): play(r["rig"], A["A_Soldier_" + c], fr); rows[new].append(shot(yw, 5, (0, -.08, .95), 2.05, .72))
+            for c, fr, yw in (("RifleIdle", 1, -30), ("RifleWalk", 8, -60), ("RifleRun", 6, -60), ("RifleRun", 15, 140), ("RifleFire", 3, -30), ("RifleWalk", 23, 140)): play(r["rig"], A["A_Soldier_" + c], fr); rows[new].append(shot(yw, 5, (0, -.08, .95), 2.05, .72))
         if "hold" in JOBS: play(r["rig"], A["A_Soldier_RifleIdle"], 1); hr.append([shot(-32, 5, (0, -.12, 1.2), 1.35, .9), shot(35, 5, (0, -.12, 1.2), 1.35, .9), shot(150, 6, (0, 0, 1.2), 1.35, .9)])
         if "stress" in JOBS and new:
             play(r["rig"], A["A_Soldier_RifleRun"], 6); t1 = [shot(-60, 5, (0, -.05, 1.25), .9, 1), shot(60, 5, (0, -.05, 1.25), .9, 1), shot(-60, 5, (0, -.05, .55), .95, 1), shot(140, 5, (0, 0, .55), .95, 1)]
@@ -106,10 +108,20 @@ if any(j in JOBS for j in ("anim", "hold", "stress")):
                 bpy.context.view_layer.update(); b = pb[n]; M = b.matrix.copy(); R3 = Matrix.Rotation(math.radians(deg), 4, ax); b.matrix = Matrix.Translation(M.translation) @ R3 @ Matrix.Translation(-M.translation) @ M; bpy.context.view_layer.update()
             for sd in ("Left", "Right"): rot(sd + "UpperLeg", 'X', -88); rot(sd + "LowerLeg", 'X', 112); rot(sd + "Foot", 'X', -24)
             rot("Spine", 'X', 22); [rot(s_ + "UpperArm", 'X', -48) for s_ in ("Left", "Right")]
-            vis(r, True); [setattr(o, "hide_render", True) for o in r["all"] if "Wpn" in o.name]; t2 = [shot(-50, 5, (0, -.1, 1.0), 1.7, 1), shot(-90, 5, (0, -.1, 1.0), 1.7, 1), shot(140, 5, (0, -.1, 1.0), 1.7, 1), shot(-20, 25, (0, -.2, .9), 1.0, 1)]; grid([t1, t2], "soldier_run_and_crouch_check.png")
+            vis(r, True); [setattr(o, "hide_render", True) for o in r["all"] if "Wpn" in o.name]; t2 = [shot(-50, 5, (0, -.1, 1.0), 1.7, 1), shot(-90, 5, (0, -.1, 1.0), 1.7, 1), shot(140, 5, (0, -.1, 1.0), 1.7, 1), shot(-20, 25, (0, -.2, .9), 1.0, 1)]
+            for b in pb: b.matrix_basis = Matrix.Identity(4)
+            rot("LeftUpperLeg", 'X', -75); rot("LeftLowerLeg", 'X', 12); rot("RightUpperLeg", 'X', -62); rot("RightLowerLeg", 'X', 105); rot("Spine", 'X', -20); rot("Chest", 'X', 25); rot("LeftUpperArm", 'X', 25); rot("RightUpperArm", 'X', -45)
+            t2b = [shot(-50, 8, (0, -.2, 1.0), 1.7, 1), shot(-90, 5, (0, -.2, 1.0), 1.7, 1), shot(140, 8, (0, -.1, 1.0), 1.7, 1), shot(-10, 20, (0, -.2, .95), 1.1, 1)]; vis(r, True); play(r["rig"], A["A_Soldier_RifleWalk"], 8); t0 = [shot(-60, 5, (0, -.05, 1.25), .9, 1), shot(60, 5, (0, -.05, 1.25), .9, 1), shot(-60, 5, (0, -.05, .55), .95, 1), shot(140, 5, (0, 0, .55), .95, 1)]; grid([t0, t1, t2, t2b], "soldier_walk_run_crouch_slide_check.png")
         [bpy.data.objects.remove(o, do_unlink=True) for o in r["all"]]
     if "anim" in JOBS: grid([rows[0], rows[1]], "soldier_clips_old_top_new_bottom.png")
     if "hold" in JOBS: grid(hr, "soldier_holding_rifle_old_top_new_bottom.png")
+if "dusk" in JOBS:                                                                  # dark light, and the size a player sees at 15 m (60 degree view, 1080p) enlarged 3x
+    A, crig = clips(); rows = []
+    for new in (0, 1):
+        r = soldier(new); hold(r, new); play(r["rig"], A["A_Soldier_RifleIdle"], 1); a_ = [shot(yw, 4, FULL, 2.02, .75, bright=.16) for yw in (-30, 150)]
+        for yw in (-30, 150): s_ = shot(yw, 2, FULL, 2.02, .75, dist=15, th=126, bright=.5); a_.append(np.pad(np.repeat(np.repeat(s_, 3, 0), 3, 1), ((0, max(0, TH - 378)), (0, 0), (0, 0)))[:TH])
+        rows.append(a_); [bpy.data.objects.remove(o, do_unlink=True) for o in r["all"]]
+    grid(rows, "soldier_dark_and_15m_old_top_new_bottom.png")
 if "rifle" in JOBS or "gunclose" in JOBS:
     C = (0, -.13, -.02); rows = []; cl = []
     for new in (0, 1):

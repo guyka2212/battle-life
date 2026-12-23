@@ -11,9 +11,10 @@ namespace BattleLife.UI
     /// <summary>Main-menu Shop, Fight Pass and Locker. Everything shown comes from the server
     /// (or from <see cref="PreviewStore"/> when preview is switched on); the screen never decides
     /// prices, ownership or unlocks itself.</summary>
-    public class StoreScreen
+    public partial class StoreScreen
     {
         public enum Tab { Shop, FightPass, Locker }
+        static readonly Tab[] Tabs = { Tab.Shop, Tab.FightPass, Tab.Locker };
         public Tab Current = Tab.Shop;
 
         Profile _profile;
@@ -23,6 +24,7 @@ namespace BattleLife.UI
         bool _toastGood;
         float _toastUntil;
         bool _loading, _busy;
+        string _moneyText = "", _xpText = "";
         Vector2 _scroll;
         readonly Dictionary<string, Texture2D> _icons = new();
 
@@ -32,7 +34,15 @@ namespace BattleLife.UI
         {
             Current = tab;
             _scroll = Vector2.zero;
+            Leave();
             _ = Refresh();
+        }
+
+        /// Nothing left running behind another screen: no question, no preview stage.
+        void Leave()
+        {
+            _confirm.Cancel();
+            ClosePreview();
         }
 
         public async Task Refresh()
@@ -49,6 +59,9 @@ namespace BattleLife.UI
                 _shop = await shop;
                 _pass = await pass;
                 Network.NetBootstrap.SetLocalSkin(_profile.EquippedSkin);
+                _moneyText = "$ " + _profile.Money.ToString("N0");
+                _xpText = _profile.FightPassXp.ToString("N0");
+                RefreshPage();
             }
             catch (Exception e)
             {
@@ -66,9 +79,9 @@ namespace BattleLife.UI
             return "Server error: " + m;
         }
 
-        async void Run(Func<Task<BuyResult>> action)
+        async void Run(Func<Task<BuyResult>> action, Action done = null)
         {
-            if (_busy) return;
+            if (_busy) { done?.Invoke(); return; }
             _busy = true;
             try
             {
@@ -77,12 +90,12 @@ namespace BattleLife.UI
                 await Refresh();
             }
             catch (Exception e) { Toast(Friendly(e), false); }
-            finally { _busy = false; }
+            finally { _busy = false; done?.Invoke(); }
         }
 
         void Toast(string text, bool good)
         {
-            _toast = text; _toastGood = good; _toastUntil = Time.unscaledTime + 3f;
+            _toast = (text ?? "").ToUpperInvariant(); _toastGood = good; _toastUntil = Time.unscaledTime + 3f;
         }
 
         // ------------------------------------------------------------------ drawing
@@ -92,16 +105,19 @@ namespace BattleLife.UI
         {
             float w = UiStyle.W, h = UiStyle.H;
             UiStyle.Background();
-            bool back = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
+            // Esc steps back one level at a time: question, item page, shop.
+            bool esc = !_confirm.Open && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
+            bool back = false;
+            GUI.enabled = !_confirm.Open;
 
             float pad = Mathf.Max(32, w * 0.04f);
             // ---- top bar: back, tabs, wallet ----
             if (GUI.Button(new Rect(pad, 28, 110, 40), "<  BACK", UiStyle.Button)) back = true;
             float tx = pad + 130;
-            foreach (Tab t in Enum.GetValues(typeof(Tab)))
+            foreach (Tab t in Tabs)
             {
                 var label = t switch { Tab.Shop => "SHOP", Tab.FightPass => "FIGHT PASS", _ => "LOCKER" };
-                if (GUI.Toggle(new Rect(tx, 28, 170, 40), Current == t, label, UiStyle.Button) && Current != t) { Current = t; _scroll = Vector2.zero; }
+                if (GUI.Toggle(new Rect(tx, 28, 170, 40), Current == t, label, UiStyle.Button) && Current != t) { Leave(); Current = t; _scroll = Vector2.zero; }
                 tx += 180;
             }
             if (_profile != null)
@@ -109,9 +125,9 @@ namespace BattleLife.UI
                 var wallet = new Rect(w - pad - 360, 24, 360, 48);
                 UiStyle.HudCard(wallet);
                 GUI.Label(new Rect(wallet.x + 16, wallet.y + 4, 160, 16), "CREDITS", UiStyle.Tiny);
-                UiStyle.Text(new Rect(wallet.x + 16, wallet.y + 18, 170, 28), "$ " + _profile.Money.ToString("N0"), UiStyle.Body, UiStyle.Accent2);
+                UiStyle.Text(new Rect(wallet.x + 16, wallet.y + 18, 170, 28), _moneyText, UiStyle.Body, UiStyle.Accent2);
                 GUI.Label(new Rect(wallet.x + 190, wallet.y + 4, 160, 16), "FIGHT PASS XP", UiStyle.Tiny);
-                UiStyle.Text(new Rect(wallet.x + 190, wallet.y + 18, 160, 28), _profile.FightPassXp.ToString("N0"), UiStyle.Body, UiStyle.Accent);
+                UiStyle.Text(new Rect(wallet.x + 190, wallet.y + 18, 160, 28), _xpText, UiStyle.Body, UiStyle.Accent);
             }
             UiStyle.Fill(new Rect(pad, 84, w - pad * 2, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.35f));
 
@@ -120,15 +136,16 @@ namespace BattleLife.UI
             else if (!Loaded) GUI.Label(new Rect(body.x, body.y + 20, body.width, 30), "Loading" + new string('.', 1 + (int)(Time.unscaledTime * 3) % 3), UiStyle.Body);
             else
             {
-                GUI.enabled = !_busy;
-                switch (Current)
+                GUI.enabled = !_busy && !_confirm.Open;
+                if (_selected >= 0) DrawPreview(body);
+                else switch (Current)
                 {
                     case Tab.Shop: DrawShop(body); break;
                     case Tab.FightPass: DrawPass(body); break;
                     case Tab.Locker: DrawLocker(body); break;
                 }
-                GUI.enabled = true;
             }
+            GUI.enabled = !_confirm.Open;
 
             // ---- footer: connection + preview banner ----
             UiStyle.Fill(new Rect(0, h - 34, w, 34), new Color(0, 0, 0, 0.45f));
@@ -136,17 +153,22 @@ namespace BattleLife.UI
             UiStyle.Fill(new Rect(pad, h - 21, 8, 8), BackendService.Preview ? UiStyle.Accent2 : _error != null ? UiStyle.Danger : UiStyle.Good);
             UiStyle.Text(new Rect(pad + 16, h - 30, 600, 26), status, UiStyle.Tiny, BackendService.Preview ? UiStyle.Accent2 : UiStyle.Muted);
             if (BackendService.Preview && GUI.Button(new Rect(w - pad - 200, h - 31, 200, 28), "LEAVE PREVIEW", UiStyle.Button))
-            { BackendService.Preview = false; _profile = null; _shop = null; _pass = null; _ = Refresh(); }
+            { Leave(); BackendService.Preview = false; _profile = null; _shop = null; _pass = null; _ = Refresh(); }
 
             if (_toast != null && Time.unscaledTime < _toastUntil)
             {
                 var tr = new Rect((w - 420) / 2, h - 96, 420, 44);
                 UiStyle.HudCard(tr);
                 UiStyle.Fill(new Rect(tr.x, tr.y, 4, tr.height), _toastGood ? UiStyle.Good : UiStyle.Danger);
-                UiStyle.Text(tr, _toast.ToUpperInvariant(), UiStyle.BodyCenter, _toastGood ? UiStyle.Good : UiStyle.Danger);
+                UiStyle.Text(tr, _toast, UiStyle.BodyCenter, _toastGood ? UiStyle.Good : UiStyle.Danger);
             }
-            if (back) { if (Event.current.type == EventType.KeyDown) Event.current.Use(); }
-            return back;
+            GUI.enabled = true;
+            if (_confirm.Open) { DrawConfirm(); return false; }
+            if (esc) { Event.current.Use(); back = true; }
+            if (!back) return false;
+            if (_selected >= 0) { ClosePreview(); return false; }
+            Leave();
+            return true;
         }
 
         void DrawError(Rect body)
@@ -181,14 +203,14 @@ namespace BattleLife.UI
         void ShopCard(Rect r, ShopItem it)
         {
             bool owned = _profile.OwnedItemIds.Contains(it.Id);
-            ItemCard(r, it.Id, it.Kind, it.Name, it.Rarity, it.WeaponId);
+            if (ItemCard(r, it.Id, it.Kind, it.Name, it.Rarity, it.WeaponId)) Select(it.Id);
             var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
             if (owned) UiStyle.Text(btn, "OWNED", UiStyle.TinyCenter, UiStyle.Good);
             else
             {
                 bool afford = _profile.Money >= it.Price;
                 var old = GUI.enabled; GUI.enabled = old && afford;
-                if (GUI.Button(btn, "$ " + it.Price.ToString("N0"), UiStyle.Button)) Run(() => BackendService.BuyItem(it.Id));
+                if (GUI.Button(btn, "$ " + it.Price.ToString("N0"), UiStyle.Button)) AskToBuy(it);
                 GUI.enabled = old;
             }
         }
@@ -209,7 +231,7 @@ namespace BattleLife.UI
             var tiers = _pass.Tiers;
             long maxXp = tiers.Count > 0 ? tiers[^1].XpRequired : 1;
             float trackY = 92, n = Mathf.Max(1, tiers.Count);
-            float gap = 14, cw = Mathf.Min(220, (body.width - gap * (n - 1)) / n), ch = Mathf.Min(360, body.height - 200);
+            float gap = 14, cw = Mathf.Min(290, (body.width - gap * (n - 1)) / n), ch = Mathf.Min(420, body.height - 200);
             // XP track: segments line up under each tier card.
             for (int i = 0; i < tiers.Count; i++)
             {
@@ -223,7 +245,7 @@ namespace BattleLife.UI
             {
                 var t = tiers[i];
                 var r = new Rect(i * (cw + gap), trackY + 48, cw, ch);
-                ItemCard(r, t.ItemId, t.Kind, t.ItemName, t.Rarity, null, "TIER " + t.Tier);
+                if (ItemCard(r, t.ItemId, t.Kind, t.ItemName, t.Rarity, null, "TIER " + t.Tier)) Select(t.ItemId);
                 if (!t.Unlocked)
                 {
                     UiStyle.Fill(r, new Color(0, 0, 0, 0.55f));
@@ -246,19 +268,20 @@ namespace BattleLife.UI
         {
             var owned = _profile.OwnedItemIds.Select(id => (id, info: Describe(id))).GroupBy(x => x.info.kind).OrderBy(g => KindOrder(g.Key)).ToList();
             float contentH = 0;
-            foreach (var g in owned) contentH += 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
+            foreach (var g in owned) contentH += (g.Key == "weapon" ? StartGunH : 0) + 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
             _scroll = GUI.BeginScrollView(body, _scroll, new Rect(0, 0, body.width - 20, contentH));
             float y = 0;
             foreach (var g in owned)
             {
                 Section(ref y, body.width - 20, KindTitle(g.Key), g.Count() + " OWNED");
+                if (g.Key == "weapon") StartGunBar(ref y, body.width - 20);
                 Grid(ref y, body.width - 20, g.Key, g.ToList(), (r, x) =>
                 {
-                    ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null);
+                    if (ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null)) Select(x.id);
                     var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
                     if (x.info.kind == "weapon_skin") { WeaponSkinButton(btn, x.id); return; }
-                    if (x.info.kind == "weapon") { StartingGunButton(btn, x.id); return; }
-                    if (x.info.kind != "character_skin") return;
+                    if (x.info.kind == "weapon") { StartingGunButton(r, btn, x.id); return; }
+                    if (x.info.kind != "character_skin") { UiStyle.Text(btn, "OWNED", UiStyle.TinyCenter, UiStyle.Good); return; }
                     if (_profile.EquippedSkin == x.id) UiStyle.Text(btn, "EQUIPPED", UiStyle.TinyCenter, UiStyle.Good);
                     else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Run(() => BackendService.EquipSkin(x.id));
                 });
@@ -266,13 +289,35 @@ namespace BattleLife.UI
             GUI.EndScrollView();
         }
 
-        /// gp-10: pick which owned Shop gun Zombies starts with (next to the pistol). Saved on this PC.
-        static void StartingGunButton(Rect btn, string weaponId)
+        const float StartGunH = 82;
+
+        /// gp-10: which gun Zombies starts with (next to the pistol), why, and the way back to the automatic pick.
+        static void StartGunBar(ref float y, float width)
         {
-            if (!Weapons.StartingGun.IsShopGun(weaponId)) return;   // the pistol is always carried
+            var r = new Rect(0, y, width, StartGunH - 16);
+            y += StartGunH;
+            string gun = Weapons.StartingGun.Current;
+            bool chosen = gun != null && Weapons.StartingGun.Choice == gun;
+            UiStyle.HudCard(r);
+            UiStyle.Fill(new Rect(r.x, r.y, 4, r.height), gun != null ? UiStyle.Good : UiStyle.Muted);
+            GUI.Label(new Rect(r.x + 20, r.y + 9, 300, 16), "ZOMBIES STARTING GUN", UiStyle.Tiny);
+            UiStyle.Text(new Rect(r.x + 20, r.y + 26, 300, 30), gun != null ? Weapons.WeaponCatalog.Get(gun).name : "Pistol only", HudStyles.Derive(UiStyle.Body, TextAnchor.MiddleLeft, 20), gun != null ? UiStyle.Good : UiStyle.Ink);
+            string why = gun == null ? "Buy a gun in the Shop to start Zombies with it."
+                : chosen ? "Your choice, saved on this PC." : "Picked automatically: your most valuable gun.";
+            GUI.Label(new Rect(r.x + 330, r.y + 8, r.width - 560, 24), why, UiStyle.Small);
+            UiStyle.Text(new Rect(r.x + 330, r.y + 32, r.width - 560, 24), "Battle for Life always starts with the pistol.", UiStyle.Small, UiStyle.Muted);
+            if (chosen && GUI.Button(new Rect(r.xMax - 206, r.y + 13, 190, 40), "USE AUTOMATIC", UiStyle.Button)) Weapons.StartingGun.SetChoice(null);
+        }
+
+        static void StartingGunButton(Rect card, Rect btn, string weaponId)
+        {
+            if (!Weapons.StartingGun.IsShopGun(weaponId)) { UiStyle.Text(btn, "ALWAYS CARRIED", UiStyle.TinyCenter, UiStyle.Muted); return; }
             if (Weapons.StartingGun.Current == weaponId)
-                UiStyle.Text(btn, Weapons.StartingGun.Choice == weaponId ? "ZOMBIES START GUN" : "ZOMBIES START GUN (AUTO)", UiStyle.TinyCenter, UiStyle.Good);
-            else if (GUI.Button(btn, "START ZOMBIES WITH IT", UiStyle.Button)) Weapons.StartingGun.SetChoice(weaponId);
+            {
+                UiStyle.Brackets(card, UiStyle.Good, 16, 2, 2);
+                UiStyle.Text(btn, Weapons.StartingGun.Choice == weaponId ? "START GUN" : "START GUN (AUTO)", UiStyle.TinyCenter, UiStyle.Good);
+            }
+            else if (GUI.Button(btn, "SET AS START GUN", UiStyle.Button)) Weapons.StartingGun.SetChoice(weaponId);
         }
 
         /// Weapon skins are cosmetic and local: equip shows it on that weapon model (view model and third-person gun).
@@ -346,10 +391,11 @@ namespace BattleLife.UI
         }
 
         /// Card frame shared by all three tabs: rarity strip, picture (or a kind glyph), name, rarity.
-        void ItemCard(Rect r, string id, string kind, string name, string rarity, string weaponId, string corner = null)
+        /// True when the card itself (not the button at its bottom) was clicked: open the preview.
+        bool ItemCard(Rect r, string id, string kind, string name, string rarity, string weaponId, string corner = null)
         {
             var rc = RarityColor(rarity);
-            bool hover = UiStyle.Hover(r);
+            bool hover = GUI.enabled && UiStyle.Hover(r);
             if (hover) UiStyle.Glow(new Rect(r.x - 24, r.y - 24, r.width + 48, r.height + 48), new Color(rc.r, rc.g, rc.b, 0.18f));
             UiStyle.HudCard(r);
             UiStyle.Fill(new Rect(r.x, r.y, r.width, 3), rc);
@@ -358,11 +404,7 @@ namespace BattleLife.UI
             var pic = new Rect(r.x + 8, r.y + 10, r.width - 16, r.height - 110);
             var tex = Icon(id);
             if (tex != null)
-            {
-                // Fill the width and keep the top (helmet) of tall portraits, cropping the feet.
-                float vh = Mathf.Min(1f, ((float)tex.width / tex.height) / (pic.width / pic.height));
-                GUI.DrawTextureWithTexCoords(pic, tex, new Rect(0, 1 - vh, 1, vh));
-            }
+                UiPicture.Draw(tex, pic, kind == "character_skin");   // portraits fill the card, the rest is shown whole
             else
             {
                 string glyph = kind switch { "weapon" => "///", "weapon_skin" => "[#]", "teleport_effect" => "( o )", "banner" => "[=]", _ => "?" };
@@ -375,6 +417,8 @@ namespace BattleLife.UI
             string sub = rarity.ToUpperInvariant();
             if (!string.IsNullOrEmpty(weaponId)) sub += "  //  " + weaponId.Replace("wpn_", "").Replace('_', ' ').ToUpperInvariant();
             UiStyle.Text(new Rect(r.x + 12, ty + 24, r.width - 24, 20), sub, UiStyle.Tiny, rc);
+            if (hover) UiStyle.Text(new Rect(r.x + 12, ty + 24, r.width - 24, 20), "PREVIEW", HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight), Color.white);
+            return GUI.Button(new Rect(r.x, r.y, r.width, r.height - 50), GUIContent.none, GUIStyle.none);
         }
     }
 }
