@@ -6,13 +6,13 @@ No game changes were committed since the previous log. A multiplayer test appear
 
 ## What changed since the previous log (2026-12-23 13:07)
 - Commits: none.
-- Uncommitted work: none, apart from the old screenshot folder noted under Media.
+- Uncommitted work (appeared while this log was being saved): a fix in `NetBootstrap.cs` that shows "THE HOST LEFT OR THE CONNECTION WAS LOST" instead of raw technical text when the host crashes, plus a new test in `PartyFlowTests.cs`. It is still being worked on, so it was left out of this commit. This log did not run the new test.
 - Last change to the game: `d83453f` (12:39 today), already covered in the 13:00 log.
 
 ## Seen during this run
 - Unity was already in Play Mode at the main menu, and the separate QA build (`Builds/QA`, last built 12:54 today) had been started at 13:30. This log started neither.
-- The menu first showed "CONNECTED", then a "DISCONNECTED" message. The Unity log says the network connection was shut down. This log did not cause it and cannot tell whether it was a planned test step or a fault. No test result was found, so `lobby` stays open.
-- UI issue: the disconnect message shows raw technical text ("[DISCONNECT EVENT][CLIENT-1]...") and is cut off by the OK button. See `ui/main_menu_disconnected.jpg`.
+- The menu first showed "CONNECTED", then a "DISCONNECTED" message. The Unity log says the network connection was shut down. This log did not cause it. A comment in the uncommitted test describes the same message as seen in a "hard-drop retest" where the host process is killed, so it was most likely a planned test step. No overall test result was found, so `lobby` stays open.
+- UI issue: the disconnect message shows raw technical text ("[DISCONNECT EVENT][CLIENT-1]...") and is cut off by the OK button. See `ui/main_menu_disconnected.jpg`. The uncommitted fix above targets this.
 
 ## Tests
 Not run by this log. The newest saved result on this PC (12:39 today) is 200 EditMode tests passed, 0 failed.
