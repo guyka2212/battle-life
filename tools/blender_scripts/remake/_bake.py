@@ -131,6 +131,28 @@ def join_copy(objs, name, coll, mats=None):
     activate(cp[0])
     for c in cp: c.select_set(True)
     bpy.ops.object.join(); j = cp[0]; j.name = j.data.name = name; return j
+def lod_parts(parts, name, target, coll, keep):
+    """each piece reduced on its own, so big flat armour keeps its planes; keep = {piece: weight in the budget}"""
+    n = {o.name: len(o.data.polygons) for o in parts}; k_ = {o.name: next((v for a, v in keep.items() if a in o.name), 1.0) for o in parts}; r = target / sum(n.values()); full = lambda s: sum(min(1, s * k_[a]) * n[a] for a in n)
+    lo, hi = 0.0, 1.0
+    for _ in range(40): s = (lo + hi) / 2; lo, hi = (s, hi) if full(s) < target else (lo, s)
+    cp = []; srcs = join_copy(parts, name + "_src", coll)
+    for o in parts:
+        c = o.copy(); c.data = o.data.copy(); c.modifiers.clear(); coll.objects.link(c); q = min(1, lo * k_[o.name])
+        if q < 1: m = c.modifiers.new("d", 'DECIMATE'); m.ratio = q; m.use_collapse_triangulate = True; activate(c); bpy.ops.object.modifier_apply(modifier="d")
+        cp.append(c)
+    activate(cp[0])
+    for c in cp: c.select_set(True)
+    bpy.ops.object.join(); j = cp[0]; j.name = j.data.name = name; renormal(j, srcs); bpy.data.objects.remove(srcs, do_unlink=True); return j
+def renormal(o, src):
+    """the full model's normals on the reduced one, picked by position and facing"""
+    me = o.data; n0 = np.array([c.vector for c in src.data.corner_normals], F); vi = arr(src.data, "loops", "vertex_index", 1, np.int32); co = arr(src.data, "vertices", "co", 3)[vi]; kd = KDTree(len(co))
+    for i, c in enumerate(co): kd.insert(c, i)
+    kd.balance(); me.normals_split_custom_set([(0, 0, 0)] * len(me.loops)); res = []
+    for p in me.polygons:
+        fn = p.normal.copy()
+        for li in p.loop_indices: best = max(kd.find_n(me.vertices[me.loops[li].vertex_index].co, 8), key=lambda h: float(np.dot(n0[h[1]], fn)) - h[2] * 40); res.append(tuple(n0[best[1]]))
+    me.normals_split_custom_set(res)
 def lod(src, name, target, coll):
     o = src.copy(); o.data = src.data.copy(); o.modifiers.clear(); coll.objects.link(o); o.name = o.data.name = name; t = len(o.data.polygons); n0 = np.array([c.vector for c in o.data.corner_normals], F); vi = arr(o.data, "loops", "vertex_index", 1, np.int32); co = arr(o.data, "vertices", "co", 3)[vi]
     m = o.modifiers.new("d", 'DECIMATE'); m.ratio = target / t; m.use_collapse_triangulate = True; activate(o); bpy.ops.object.modifier_apply(modifier="d"); me = o.data

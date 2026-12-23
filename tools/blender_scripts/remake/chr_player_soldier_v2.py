@@ -130,7 +130,7 @@ fm = {sid: pbr("M_SK_Player_Soldier" + ("" if sid == "Recruit" else "_" + sid), 
 for o in list(pc.values()) + objs: o.data.materials.clear(); o.data.materials.append(fm["Recruit"])
 # ---------------------------------------------------------------- game meshes
 def arm_mod(o): o.modifiers.clear(); x = o.modifiers.new("Armature", 'ARMATURE'); x.object = rig; o.parent = rig
-lod0 = join_copy(vis, NAME + "_LOD0", scol); crest = join_copy([pc["crest"]], NAME + "_Crest", scol); T0 = len(lod0.data.polygons); lods = [lod0, lod(lod0, NAME + "_LOD1", 18000, scol), lod(lod0, NAME + "_LOD2", 6000, scol)]
+lod0 = join_copy(vis, NAME + "_LOD0", scol); crest = join_copy([pc["crest"]], NAME + "_Crest", scol); T0 = len(lod0.data.polygons); KEEP = {"ArmStrap": 2.2, "ChestPlate": 2.6, "BackPlate": 1.5, "Visor": 1.5, "HelmetShell": 1.3, "Glove": .7, "BootSole": .5, "Undersuit": .9}; lods = [lod0, lod_parts(vis, NAME + "_LOD1", 18000, scol, KEEP), lod_parts(vis, NAME + "_LOD2", 6000, scol, KEEP)]
 for o in lods + [crest] + list(pc.values()): arm_mod(o)
 hb = {}
 _a = _old.index("def socket(name, bone"); _b = _old.index("bp, bX, bY, bZ = BACK_SOCKET"); exec(_old[_a:_b])

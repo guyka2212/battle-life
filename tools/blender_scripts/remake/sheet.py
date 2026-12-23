@@ -50,13 +50,13 @@ WC = {"M_Wpn_Body": ((.17, .18, .2), .7, .36, 0), "M_Wpn_Metal": ((.06, .062, .0
 WS = json.load(open(ART + 'Models/Weapons/WeaponSkins.json'))['skins']; GM = WS['Gunmetal']
 for k_ in list(WC):
     if k_ in GM: g_ = GM[k_]; WC[k_] = (tuple(g_['baseColor']) if max(g_['baseColor']) > 0 else tuple(g_['emission']), g_['metallic'], 1 - g_['smoothness'], g_['emissionIntensity'])
-def rifle(new):
+def rifle(new, skin="Gunmetal"):
     ob = imp((ST if new else ART + "Models/Weapons") + "/SM_Wpn_AssaultRifle.fbx")
     for o in ob:
         if o.type != 'MESH': continue
         for s in o.material_slots:
             n = s.material.name.split(".")[0]; d = ST + "/Textures/T_Wpn_AssaultRifle"
-            if new and n != "Glass": k = "ar_new"; s.material = bpy.data.materials.get(k) or pbr(k, d + "_Gunmetal_BaseColor.png", d + "_MaskMap.png", d + "_Normal.png", d + "_Gunmetal_Emission.png"); s.material.name = k; continue
+            if new and n != "Glass": k = "ar_new" + skin; s.material = bpy.data.materials.get(k) or pbr(k, d + "_%s_BaseColor.png" % skin, d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % skin); s.material.name = k; continue
             c, me, ro, em = WC[n]; m = bpy.data.materials.new(n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Metallic"].default_value = me; b.inputs["Roughness"].default_value = ro
             if em: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = em
             if n == "Glass": b.inputs["Alpha"].default_value = .14
@@ -131,3 +131,8 @@ if "rifle" in JOBS or "gunclose" in JOBS:
         [bpy.data.objects.remove(o, do_unlink=True) for o in g]
     if rows: grid(rows, "rifle_old_top_new_bottom.png")
     if cl: grid(cl, "rifle_closeups_old_top_new_bottom.png")
+
+if "gunskins" in JOBS:
+    row = []
+    for sk_ in ("Gunmetal", "Spartan", "NeonCyan"): g = rifle(1, sk_); row.append(shot(52, 14, (0, -.13, -.02), .46, 2.0)); [bpy.data.objects.remove(o, do_unlink=True) for o in g]
+    grid([row], "rifle_skins.png")
