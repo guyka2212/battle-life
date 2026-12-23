@@ -1,7 +1,0 @@
-{
-    "port": 7911,
-    "enableAuditLogging": true,
-    "autoStart": true,
-    "maxWorkItemsPerFrame": 10,
-    "settingsVersion": 2
-}
