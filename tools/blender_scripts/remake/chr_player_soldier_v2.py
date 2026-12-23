@@ -1,4 +1,4 @@
-# md remake: SK_Player_Soldier v2 DRAFT. Staging only: set BL_ART_OUT / BL_LOG_OUT, nothing is written to Assets.
+# md remake: SK_Player_Soldier v2. Staging only: set BL_ART_OUT / BL_LOG_OUT, nothing is written to Assets.
 #   args: <cache> <out folder> [res=2048] [ss=2]
 # Same skeleton, bind pose, sockets, object names, one material, same skins and team mask as the shipped soldier (rig, palette and
 # socket code is run from chr_player_soldier.py / chr_soldier_anims_v2.py, read only). 45 separate pieces, see soldier_parts.py.
@@ -8,6 +8,7 @@ TD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_
 _old = open(TD + "chr_player_soldier.py", encoding="utf-8").read(); exec(_old[:_old.index("def bone_dist_matrix")])
 OB, OBN, scol = B, BN, coll
 for _f in ("_sdf.py", "soldier_parts.py", "_bake.py"): exec(open(RD + _f, encoding="utf-8").read())
+assert _rl is not None, "relief.npz missing: run relief.py <cache> <folder with SK_Player_Soldier_v2.blend, e.g. draft> first, then clear lam, paul, thigh, abs from the cache"
 CACHE, OUTD = SCRIPT_ARGS[:2]; RES = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2048; SS = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 2
 TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); log = {}; result = {}
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)

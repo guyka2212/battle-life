@@ -451,9 +451,14 @@ namespace BattleLife.Fx
         public static bool ShouldPrewarm(string sceneName) =>
             !string.IsNullOrEmpty(sceneName) && !Core.GameInput.IsMenuScene(sceneName);
 
+        /// Development builds only: launch with this to skip the prewarm (A/B performance checks).
+        public const string SkipArg = "-bl-noprewarm";
+        static readonly bool Skip = Debug.isDebugBuild && !Application.isEditor &&
+                                    System.Array.IndexOf(System.Environment.GetCommandLineArgs(), SkipArg) >= 0;
+
         public static void All()
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying || Skip) return;
             Tracers.Prewarm();
             Decals.Prewarm();
             Casings.Prewarm();

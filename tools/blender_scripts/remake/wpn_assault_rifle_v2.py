@@ -1,4 +1,4 @@
-# md remake: SM_Wpn_AssaultRifle v2 DRAFT. Staging only (BL_ART_OUT / BL_LOG_OUT), nothing is written to Assets.
+# md remake: SM_Wpn_AssaultRifle v2. Staging only (BL_ART_OUT / BL_LOG_OUT), nothing is written to Assets.
 #   args: <cache> <out folder> [res=2048] [ss=2]
 # Same origin, scale (0.82), sockets, hand grips, magazine object and M_Wpn_* slots as the shipped rifle. UV0 = baked atlas, UV1 = the old
 # 8-per-metre box projection (tiling skin patterns).
@@ -66,13 +66,13 @@ for sk, sl_ in WS.items():
     I_ = sv("emissionIntensity"); top = float(I_.max()); e_ = sv("emission")[S_] * (I_[S_] / top)[:, None]
     if "emissionMap" in sl_["M_Wpn_Body"]: e_ = np.where(b_[:, None], pattern(sl_["M_Wpn_Body"]["emissionMap"], tl) * float(I_[0]) / top, e_)
     T_["e_" + sk] = save_png(TEXD + "/T_Wpn_AssaultRifle_%s_Emission.png" % sk, l2s(tex_of(np.clip(e_, 0, 1))), data=False)
-    M_, G_ = sv("metallic")[S_], sv("smoothness")[S_]; M_ = M_ * (1 - bare) + .95 * bare; G_ = G_ * (1 - bare) + .68 * bare; G_ = np.clip(G_ + .08 * n1 + .05 * n2 - .28 * dirt, .04, .95); a = tex_of(np.stack([M_, AO, (S_ == GRIP).astype(F), G_], 1))
-    if sk != "Gunmetal" and RES > 1024: k_ = RES // 1024; a = a.reshape(1024, k_, 1024, k_, 4).mean((1, 3))
-    mn = "T_Wpn_AssaultRifle_MaskMap.png" if sk == "Gunmetal" else "T_Wpn_AssaultRifle_%s_MaskMap.png" % sk; T_["m_" + sk] = save_png(TEXD + "/" + mn, a[..., :3], a[..., 3]); INFO[sk] = {"baseColor": "T_Wpn_AssaultRifle_%s_BaseColor.png" % sk, "maskMap": mn, "normalMap": "T_Wpn_AssaultRifle_Normal.png", "emission": "T_Wpn_AssaultRifle_%s_Emission.png" % sk, "emissionIntensity": top}
-json.dump({"note": "One texture set per skin for ALL M_Wpn_Body/Metal/Grip/Accent/Glow slots of SM_Wpn_AssaultRifle: UV0, tiling 1, base colour white, metallic and smoothness from the mask map. The shop patterns are already baked in. Glass and M_Wpn_Display keep their own materials.", "skins": INFO}, open(OUTD + "/SM_Wpn_AssaultRifle_Skins.json", "w"), indent=1)
+    if sk == "Gunmetal":                                                                                              # one shared mask map (WeaponSkinSet holds no per-skin mask)
+        M_, G_ = sv("metallic")[S_], sv("smoothness")[S_]; M_ = M_ * (1 - bare) + .95 * bare; G_ = G_ * (1 - bare) + .68 * bare; G_ = np.clip(G_ + .08 * n1 + .05 * n2 - .28 * dirt, .04, .95); a = tex_of(np.stack([M_, AO, (S_ == GRIP).astype(F), G_], 1)); T_["m"] = save_png(TEXD + "/T_Wpn_AssaultRifle_MaskMap.png", a[..., :3], a[..., 3])
+    INFO[sk] = {"baseColor": "T_Wpn_AssaultRifle_%s_BaseColor.png" % sk, "emission": "T_Wpn_AssaultRifle_%s_Emission.png" % sk, "emissionIntensity": top}
+json.dump({"note": "One texture set per skin for ALL M_Wpn_Body/Metal/Grip/Accent/Glow slots of SM_Wpn_AssaultRifle: UV0, tiling 1, base colour white, metallic and smoothness from the mask map. The shop patterns are already baked in. Glass and M_Wpn_Display keep their own materials.", "normalMap": "T_Wpn_AssaultRifle_Normal.png", "maskMap": "T_Wpn_AssaultRifle_MaskMap.png", "skins": INFO}, open(OUTD + "/SM_Wpn_AssaultRifle_Skins.json", "w"), indent=1)
 # neutral detail map to multiply over the skin system's flat slot colours
 c = tone[:, None] * (.6 + .4 * AO)[:, None] * (1 - .35 * dirt)[:, None] * np.ones((1, 3), F) * .8; w = (np.clip(edge * .5 + chips * .4, 0, 1) * hard)[:, None]; save_png(TEXD + "/T_Wpn_AssaultRifle_WearTint.png", tex_of(np.clip(c * (1 - w) + w, 0, 1)))
-draft = pbr("AR_Draft", T_["b_Gunmetal"], T_["m_Gunmetal"], T_["n"], T_["e_Gunmetal"], 3.0)
+draft = pbr("AR_Draft", T_["b_Gunmetal"], T_["m"], T_["n"], T_["e_Gunmetal"], 3.0)
 # ---------------------------------------------------------------- live ammo display: one flat quad, own slot, UV 0-1 (u to the shooter's right, v up)
 dm = bpy.data.materials.new("M_Wpn_Display"); dm.use_nodes = True; _n = next(n for n in dm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); _n.inputs["Base Color"].default_value = (.004, .005, .006, 1); _n.inputs["Roughness"].default_value = .25
 _c = Vector((0, .108, .0945)); _N = Vector([float(x) for x in CN]); _U = Vector((0, -_N[2], _N[1])); _o = _c + _N * .0076; qm = bpy.data.meshes.new("AR_Display"); qm.from_pydata([_o + Vector((sx * .0183, 0, 0)) + _U * sy * .0228 for sx, sy in ((1, -1), (-1, -1), (-1, 1), (1, 1))], [], [(0, 1, 2, 3)])
@@ -88,7 +88,7 @@ mag.data.transform(Matrix.Translation(-MP)); mag.location = MP; mag.parent = bod
 for sn, loc in {"Socket_Muzzle": (0, -.755, .025), "Muzzle": (0, -.755, .025), "Socket_ADS": (0, SY, .154), "Socket_LeftHand": (0, -.43, -.02), "Socket_Eject": (.038, -.08, .045)}.items(): gobj.append(empty(sn, Vector(loc) * SC, scol, parent=body))
 g = {}; exec(open(TD + "_bl_fp_grips.py", encoding="utf-8").read(), g)
 for sn, M in (("Socket_Grip_R", g["GRIP_R"]), ("Socket_Grip_L", g["GRIP_L"].get(NAME))): e = empty(sn, (0, 0, 0), scol, parent=body); e.matrix_basis = M; gobj.append(e)
-_g = next(o for o in gobj if o.name.startswith("Socket_Grip_L")); _g.matrix_basis = Matrix.Translation(Vector((.042, -.280, -.096)) - _g.matrix_basis.translation) @ _g.matrix_basis   # third person left hand: glove touches the underside of this handguard in all rifle clips (position only, same turn)
+_g = next(o for o in gobj if o.name.startswith("Socket_Grip_L")); _g.matrix_basis = Matrix.Translation(Vector((.090, -.270, -.111)) - _g.matrix_basis.translation) @ _g.matrix_basis   # third person left hand: thumb and palm rest on the underside of this handguard in all rifle clips after CharacterAnimator's clavicle + arm IK (position only, same turn)
 bpy.context.view_layer.update(); export_fbx(gobj, OUTD + "/" + NAME + ".fbx")
 for o in objs: bpy.data.objects.remove(o, do_unlink=True)
 for k, o in pc.items():

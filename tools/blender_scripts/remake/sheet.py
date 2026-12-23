@@ -68,7 +68,7 @@ def rifle(new, skin="Gunmetal"):
         for s in o.material_slots:
             n = s.material.name.split(".")[0]; d = ST + "/Textures/T_Wpn_AssaultRifle"
             if n == "M_Wpn_Display": s.material = display_mat(); continue
-            if new and n != "Glass": k = "ar_new" + skin; s.material = bpy.data.materials.get(k) or pbr(k, d + "_%s_BaseColor.png" % skin, d + ("" if skin == "Gunmetal" else "_" + skin) + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % skin, INT.get(skin, 6)); s.material.name = k; continue
+            if new and n != "Glass": k = "ar_new" + skin; s.material = bpy.data.materials.get(k) or pbr(k, d + "_%s_BaseColor.png" % skin, d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % skin, INT.get(skin, 6)); s.material.name = k; continue
             c, me, ro, em = WC[n]; m = bpy.data.materials.new(n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Metallic"].default_value = me; b.inputs["Roughness"].default_value = ro
             if em: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = em
             if n == "Glass": b.inputs["Alpha"].default_value = .14
