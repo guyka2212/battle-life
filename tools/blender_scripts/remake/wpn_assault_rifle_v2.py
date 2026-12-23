@@ -88,7 +88,7 @@ mag.data.transform(Matrix.Translation(-MP)); mag.location = MP; mag.parent = bod
 for sn, loc in {"Socket_Muzzle": (0, -.755, .025), "Muzzle": (0, -.755, .025), "Socket_ADS": (0, SY, .154), "Socket_LeftHand": (0, -.43, -.02), "Socket_Eject": (.038, -.08, .045)}.items(): gobj.append(empty(sn, Vector(loc) * SC, scol, parent=body))
 g = {}; exec(open(TD + "_bl_fp_grips.py", encoding="utf-8").read(), g)
 for sn, M in (("Socket_Grip_R", g["GRIP_R"]), ("Socket_Grip_L", g["GRIP_L"].get(NAME))): e = empty(sn, (0, 0, 0), scol, parent=body); e.matrix_basis = M; gobj.append(e)
-_g = next(o for o in gobj if o.name.startswith("Socket_Grip_L")); _g.matrix_basis = Matrix.Translation(Vector((.090, -.270, -.111)) - _g.matrix_basis.translation) @ _g.matrix_basis   # third person left hand: thumb and palm rest on the underside of this handguard in all rifle clips after CharacterAnimator's clavicle + arm IK (position only, same turn)
+_g = next(o for o in gobj if o.name.startswith("Socket_Grip_L")); _g.matrix_basis = Matrix.Translation(Vector((.066, -.270, -.097)) - _g.matrix_basis.translation) @ _g.matrix_basis   # third person left hand: thumb and palm rest on the underside of this handguard in all rifle clips after CharacterAnimator's clavicle + arm IK (position only, same turn)
 bpy.context.view_layer.update(); export_fbx(gobj, OUTD + "/" + NAME + ".fbx")
 for o in objs: bpy.data.objects.remove(o, do_unlink=True)
 for k, o in pc.items():

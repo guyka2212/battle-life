@@ -90,6 +90,9 @@ def grip_ik(r):
     from mathutils import Quaternion
     HR = H.matrix.to_quaternion(); a, b, c = [x.matrix.translation.copy() for x in (U, L_, H)]; ab, cb = (b - a).length, (c - b).length; at = max(1e-4, min((tg - a).length, ab + cb - 1e-4)); A0, B0 = (c - a).angle(b - a), (a - b).angle(c - b); cl = lambda v: max(-1, min(1, v)); A1 = math.acos(cl((cb * cb - ab * ab - at * at) / (-2 * ab * at))); B1 = math.acos(cl((at * at - ab * ab - cb * cb) / (-2 * ab * cb))); ax = (c - a).cross(b - a).normalized()
     turn(L_, Quaternion(ax, B1 - B0)); turn(U, Quaternion(ax, A1 - A0)); turn(U, (H.matrix.translation - a).rotation_difference(tg - a)); M = HR.to_matrix().to_4x4(); M.translation = H.matrix.translation; H.matrix = M; up()
+    keep = {b.name: b.matrix_basis.copy() for b in pb}; rig.animation_data.action = None                # else the render re-applies the clip over the IK pose
+    for n, m_ in keep.items(): pb[n].matrix_basis = m_
+    up()
     return dict(clip_gap_mm=round(g0 * 1000, 1), left_mm=round((H.matrix.translation - tg).length * 1000, 2), clavicle_deg=round(swing, 1))
 def clips():
     a = set(bpy.data.actions); ob = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=ART + "Animations/SK_Player_Soldier_Anims.fbx"); new = [o for o in bpy.data.objects if o not in ob]
