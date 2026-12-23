@@ -46,11 +46,13 @@ S_ = fld["slot"][idx].astype(np.int32); Pm, cv, fao = fld["P"][idx], fld["cv"][i
 dirt = np.clip(.7 * sstep(.75, .25, fao) + .5 * sstep(.8, .3, ca) + .25 * sstep(.1, .6, n3), 0, 1); tone = 1 + .08 * n3 + .06 * n1
 def tex_of(vals): a = np.zeros((R, R, vals.shape[1]), F); a[idx] = vals; d, mm = down(a, m, SS); return dilate(d, mm)
 nn = tex_of(fld["n"][idx]); l_ = np.linalg.norm(nn, axis=2, keepdims=True); nn = np.where(l_ > .5, nn / np.maximum(l_, 1e-6), V(0, 0, 1)); T_ = {"n": save_png(TEXD + "/T_Wpn_AssaultRifle_Normal.png", nn * .5 + .5)}
+GM_LIFT = {'M_Wpn_Body': (.30, .31, .33), 'M_Wpn_Metal': (.125, .130, .142), 'M_Wpn_Grip': (.060, .058, .056)}   # proposal: brighter Gunmetal so parts read in low sun
+for k_, c_ in GM_LIFT.items(): OSK['Gunmetal'][k_] = (c_,) + tuple(OSK['Gunmetal'][k_][1:])
 SL = ["M_Wpn_Body", "M_Wpn_Metal", "M_Wpn_Grip", "M_Wpn_Accent", "M_Wpn_Glow"]
 def slotv(sk, k): return np.array([OSK[sk][s][k] for s in SL], F)
 M_, Ro = slotv("Gunmetal", 1)[S_], slotv("Gunmetal", 2)[S_]; bare = np.clip(edge * .9 + chips * .7, 0, 1); M_ = M_ * (1 - bare) + .95 * bare; G_ = (1 - Ro) * (1 - bare) + .68 * bare; G_ = np.clip(G_ + .08 * n1 + .05 * n2 - .28 * dirt, .04, .95); a = tex_of(np.stack([M_, AO, (S_ == GRIP).astype(F), G_], 1)); T_["m"] = save_png(TEXD + "/T_Wpn_AssaultRifle_MaskMap.png", a[..., :3], a[..., 3])
 for sk in OBASE:
-    c = slotv(sk, 0)[S_] * tone[:, None]; w = np.clip(edge * .55 + chips * .5, 0, 1)[:, None] * hard[:, None]; c = c * (1 - w) + np.maximum(c * 1.6, .30) * w; g = (dirt * .5)[:, None]; c = (c * (1 - g) + np.array((.035, .030, .024), F) * g * (.4 + c.mean(1, keepdims=True) * 2)) * (.6 + .4 * AO)[:, None]
+    c = slotv(sk, 0)[S_] * tone[:, None]; w = np.clip(edge * .55 + chips * .5, 0, 1)[:, None] * hard[:, None]; c = c * (1 - w) + np.maximum(c * 1.6, .30) * w; g = (dirt * .35)[:, None]; c = (c * (1 - g) + np.array((.035, .030, .024), F) * g * (.4 + c.mean(1, keepdims=True) * 2)) * (.6 + .4 * AO)[:, None]
     T_["b_" + sk] = save_png(TEXD + "/T_Wpn_AssaultRifle_%s_BaseColor.png" % sk.replace(" ", ""), l2s(tex_of(np.clip(c, 0, 1))), data=False); e_ = np.zeros_like(c); e_[S_ == GLOW] = slotv(sk, 0)[GLOW]; T_["e_" + sk] = save_png(TEXD + "/T_Wpn_AssaultRifle_%s_Emission.png" % sk.replace(" ", ""), l2s(tex_of(e_)), data=False)
 # neutral detail map to multiply over the skin system's flat slot colours
 c = tone[:, None] * (.6 + .4 * AO)[:, None] * (1 - .35 * dirt)[:, None] * np.ones((1, 3), F) * .8; w = (np.clip(edge * .5 + chips * .4, 0, 1) * hard)[:, None]; save_png(TEXD + "/T_Wpn_AssaultRifle_WearTint.png", tex_of(np.clip(c * (1 - w) + w, 0, 1)))
