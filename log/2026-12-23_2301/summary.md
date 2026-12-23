@@ -30,7 +30,7 @@ There were no new commits. Everything below was uncommitted work from other sess
 Left out of this commit, still on the PC:
 - `log/2026-12-16_2100/`: old screenshots over the 1 MB limit.
 - `Assets/_Recovery/`: a Unity backup, ignored by git on this PC.
-- Two performance-test info files in `Assets/Resources/` (and their .meta files) are deleted on this PC. A build removed them once before and commit `2db0045` restored them, so the deletion was not committed.
+- Not changed: two performance-test info files in `Assets/Resources/` were missing on this PC when the log started and were back by the time it was pushed. Nothing about them was committed.
 
 ## Code stats (C# files / lines)
 | Folder | Files | Lines |
