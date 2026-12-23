@@ -126,8 +126,37 @@ namespace BattleLife.EditorTools
             }
             foreach (var item in (json["items"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
                 set.items.Add(new WeaponSkinSet.Item { itemId = item.Name, mesh = (string)item.Value["mesh"], skin = (string)item.Value["skin"] });
+            set.meshMaps.Clear();
+            foreach (var file in Directory.GetFiles(dir, "SM_Wpn_*_Skins.json"))
+                AddTextureSetSkins(set, dir, file.Replace('\\', '/'));
             EditorUtility.SetDirty(set);
-            Debug.Log($"[WeaponSkins] {set.skins.Count} skins, {set.items.Count} items");
+            Debug.Log($"[WeaponSkins] {set.skins.Count} skins ({set.skins.Count(k => !string.IsNullOrEmpty(k.mesh))} baked per mesh), {set.items.Count} items");
+        }
+
+        /// md's SM_Wpn_&lt;X&gt;_Skins.json: one baked BaseColor + Emission per skin (UV0) and a Normal/MaskMap shared by
+        /// all of them, for SM_Wpn_&lt;X&gt; only. Other guns keep the shared WeaponSkins.json look.
+        static void AddTextureSetSkins(WeaponSkinSet set, string dir, string file)
+        {
+            string mesh = Path.GetFileNameWithoutExtension(file);
+            mesh = mesh.Substring(0, mesh.Length - "_Skins".Length);
+            var json = JObject.Parse(File.ReadAllText(file));
+            Texture2D Tex(JToken t)
+            {
+                if (t == null) return null;
+                var name = (string)t;
+                return AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/Textures/{name}") ?? AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{name}");
+            }
+            set.meshMaps.Add(new WeaponSkinSet.MeshMaps { mesh = mesh, normalMap = Tex(json["normalMap"]), maskMap = Tex(json["maskMap"]) });
+            int n = 0;
+            foreach (var skin in (json["skins"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
+            {
+                var o = (JObject)skin.Value;
+                var baseMap = Tex(o["baseColor"]);
+                if (!baseMap) { Debug.LogWarning($"[WeaponSkins] {mesh} {skin.Name}: base colour map not found"); continue; }
+                set.skins.Add(WeaponSkinSet.TextureSetSkin(skin.Name, mesh, baseMap, Tex(o["emission"]), (float?)o["emissionIntensity"] ?? 0f));
+                n++;
+            }
+            Debug.Log($"[WeaponSkins] {mesh}: {n} baked skins");
         }
 
         /// Art/Icons/icons.json -> Resources/ShopIconSet.asset (references md's PNGs, no copies).

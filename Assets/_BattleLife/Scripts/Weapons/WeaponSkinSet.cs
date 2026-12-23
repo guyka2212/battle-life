@@ -38,7 +38,7 @@ namespace BattleLife.Weapons
         static bool HasUv0Maps(Material m) =>
             (m.HasProperty("_NormalMap") && m.GetTexture("_NormalMap")) || (m.HasProperty("_MaskMap") && m.GetTexture("_MaskMap"));
 
-        static bool MeshHasTile(Renderer r)
+        public static bool MeshHasTile(Renderer r)
         {
             Mesh m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
             return m && m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1);
@@ -48,7 +48,70 @@ namespace BattleLife.Weapons
         public class Skin
         {
             public string name;
+            /// Empty: the shared WeaponSkins.json look for any gun. SM_Wpn_*: a baked texture set for that mesh only
+            /// (md's SM_Wpn_&lt;X&gt;_Skins.json), chosen over the shared skin of the same name.
+            public string mesh;
             public List<Slot> slots = new();
+        }
+
+        /// One normal and mask map shared by every skin of a mesh with baked texture sets (UV0).
+        [Serializable]
+        public class MeshMaps
+        {
+            public string mesh;
+            public Texture2D normalMap, maskMap;
+        }
+
+        /// The body slots a baked texture set covers. Glass and M_Wpn_Display keep their own materials.
+        public static readonly string[] BodySlots = { "M_Wpn_Body", "M_Wpn_Metal", "M_Wpn_Grip", "M_Wpn_Accent", "M_Wpn_Glow" };
+
+        /// A mesh-only skin from a baked texture set: every body slot gets the skin's BaseColor and Emission on UV0,
+        /// white base colour, tiling 1, no pattern on top (metallic and smoothness come from the mesh's mask map).
+        public static Skin TextureSetSkin(string name, string mesh, Texture2D baseMap, Texture2D emissionMap, float emissionIntensity)
+        {
+            var skin = new Skin { name = name, mesh = mesh };
+            foreach (var slot in BodySlots)
+                skin.slots.Add(new Slot
+                {
+                    slot = slot, baseColor = Color.white, metallic = 0f, smoothness = 0.5f, baseMap = baseMap, emissionMap = emissionMap,
+                    emission = emissionMap ? Color.white : Color.black, emissionIntensity = emissionMap ? emissionIntensity : 0f,
+                    tiling = 1f, uv = UvSource.UV0,
+                });
+            return skin;
+        }
+
+        /// The skin `name` for `mesh`: its own baked set when it has one, else the shared skin.
+        public Skin FindSkin(string name, string mesh)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (!string.IsNullOrEmpty(mesh))
+            {
+                var own = skins.Find(s => s.name == name && s.mesh == mesh);
+                if (own != null) return own;
+            }
+            return skins.Find(s => s.name == name && string.IsNullOrEmpty(s.mesh));
+        }
+
+        public MeshMaps MapsFor(string mesh) => string.IsNullOrEmpty(mesh) ? null : meshMaps.Find(m => m.mesh == mesh);
+
+        /// md's remade guns (2026-12) carry the second UV set (UVTile); today's guns do not.
+        public static bool IsRemadeGun(GameObject gun)
+        {
+            if (!gun) return false;
+            foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
+                if (MeshHasTile(r)) return true;
+            return false;
+        }
+
+        /// "SM_Wpn_AssaultRifle(Clone)" -> "SM_Wpn_AssaultRifle"; anything else null.
+        public static string MeshOf(GameObject gun)
+        {
+            if (!gun) return null;
+            var n = gun.name;
+            int c = n.IndexOf("(Clone)", StringComparison.Ordinal);
+            if (c >= 0) n = n.Substring(0, c);
+            n = n.Trim();
+            return n.StartsWith("SM_Wpn_", StringComparison.Ordinal) ? n : null;
         }
 
         [Serializable]
@@ -59,6 +122,7 @@ namespace BattleLife.Weapons
 
         public List<Skin> skins = new();
         public List<Item> items = new();
+        public List<MeshMaps> meshMaps = new();
 
         static WeaponSkinSet _loaded;
         public static WeaponSkinSet Load() => _loaded ? _loaded : _loaded = Resources.Load<WeaponSkinSet>("WeaponSkinSet");
@@ -74,13 +138,17 @@ namespace BattleLife.Weapons
             return ItemFor(weaponId)?.skin;
         }
 
-        readonly Dictionary<(Material, string, bool), Material> _cache = new();
+        readonly Dictionary<(Material, Skin, bool), Material> _cache = new();
 
-        /// Repaints every M_Wpn_* slot of `gun` with the skin (no-op for an unknown skin).
-        public void Apply(GameObject gun, string skinName)
+        /// Repaints every M_Wpn_* slot of `gun` with the skin (no-op for an unknown skin). `mesh` (SM_Wpn_*) picks
+        /// that mesh's own baked skins; when null it is read from the instance name.
+        public void Apply(GameObject gun, string skinName, string mesh = null)
         {
-            var skin = skins.Find(s => s.name == skinName);
-            if (skin == null || !gun) return;
+            if (!gun) return;
+            mesh ??= MeshOf(gun);
+            var skin = FindSkin(skinName, mesh);
+            if (skin == null) return;
+            var maps = string.IsNullOrEmpty(skin.mesh) ? null : MapsFor(skin.mesh);
             foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
             {
                 bool meshTile = MeshHasTile(r);
@@ -94,9 +162,9 @@ namespace BattleLife.Weapons
                     var slot = skin.slots.Find(s => s.slot == baseName);
                     if (slot == null) continue;
                     bool tile = UseTile(slot.uv, slot.baseMap || slot.emissionMap, meshTile, meshTile && HasUv0Maps(src));
-                    var key = (src, skinName, tile);
+                    var key = (src, skin, tile);
                     if (!_cache.TryGetValue(key, out var m) || !m)
-                        _cache[key] = m = Make(src, slot, skinName, tile);
+                        _cache[key] = m = Make(src, slot, skinName, tile, maps);
                     mats[i] = m;
                     changed = true;
                 }
@@ -110,7 +178,7 @@ namespace BattleLife.Weapons
             if (string.IsNullOrEmpty(materialName)) return materialName;
             int sp = materialName.IndexOf(' ');
             if (sp > 0) materialName = materialName.Substring(0, sp);
-            foreach (var s in new[] { "M_Wpn_Body", "M_Wpn_Metal", "M_Wpn_Grip", "M_Wpn_Accent", "M_Wpn_Glow" })
+            foreach (var s in BodySlots)
                 if (materialName.StartsWith(s)) return s;
             return materialName;
         }
@@ -118,7 +186,7 @@ namespace BattleLife.Weapons
         /// HDRP Lit UV mapping values: _UVBase / _UVEmissive 1 = UV1, and the matching mapping mask.
         public static readonly Vector4 Uv0Mask = new(1, 0, 0, 0), Uv1Mask = new(0, 1, 0, 0);
 
-        static Material Make(Material src, Slot s, string skinName, bool tile)
+        public static Material Make(Material src, Slot s, string skinName, bool tile, MeshMaps maps = null)
         {
             var m = new Material(src) { name = src.name + "_" + skinName };
             m.SetColor("_BaseColor", s.baseColor);
@@ -140,6 +208,26 @@ namespace BattleLife.Weapons
                 m.SetColor("_EmissiveColor", em);
                 m.SetColor("_EmissiveColorLDR", s.emission);
                 m.SetFloat("_EmissiveIntensity", s.emissionIntensity);
+            }
+            if (maps != null)
+            {
+                if (maps.normalMap) m.SetTexture("_NormalMap", maps.normalMap);
+                if (maps.maskMap)
+                {
+                    m.SetTexture("_MaskMap", maps.maskMap);
+                    m.SetFloat("_MetallicRemapMin", 0f); m.SetFloat("_MetallicRemapMax", 1f);
+                    m.SetFloat("_SmoothnessRemapMin", 0f); m.SetFloat("_SmoothnessRemapMax", 1f);
+                    m.SetFloat("_AORemapMin", 0f); m.SetFloat("_AORemapMax", 1f);
+                }
+            }
+            if (s.uv == UvSource.UV0 && !tile)
+            {
+                m.SetFloat("_UVBase", 0f);
+                m.SetVector("_UVMappingMask", Uv0Mask);
+                m.SetFloat("_UVEmissive", 0f);
+                m.SetVector("_UVMappingMaskEmissive", Uv0Mask);
+                m.SetTextureScale("_BaseColorMap", Vector2.one);
+                m.SetTextureOffset("_BaseColorMap", Vector2.zero);
             }
             if (tile)
             {

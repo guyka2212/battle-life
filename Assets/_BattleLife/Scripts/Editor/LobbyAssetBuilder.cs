@@ -208,7 +208,7 @@ namespace BattleLife.EditorTools
             {
                 var col = s.lightColor is { Length: >= 3 } c ? new Color(c[0], c[1], c[2]) : Color.white;
                 var mat = Lit($"M_Soldier_{s.id}", Chars + "/" + s.baseColor, Chars + "/" + s.maskMap, Chars + "/" + s.normal,
-                    Chars + "/" + s.emission, s.emissionIntensity * 40f);
+                    Chars + "/" + s.emission, s.emissionIntensity * 40f, doubleSided: true);
                 list.Add(new LobbyAssets.Skin { itemId = "skin_char_" + s.id.ToLowerInvariant(), material = mat, showCrest = s.showCrest, lightColor = col });
             }
             return list;
@@ -221,7 +221,10 @@ namespace BattleLife.EditorTools
         }
 
         /// HDRP Lit material from md's texture set. Emission is in nits, scaled for the lobby's night exposure.
-        internal static Material Lit(string name, string baseColor, string mask, string normal, string emission, float emissionIntensity)
+        /// doubleSided: md's remade soldier has no inner faces, so its armour plates are shells that must render
+        /// (and cast shadows) from both sides; back faces flip their normal to face the viewer.
+        internal static Material Lit(string name, string baseColor, string mask, string normal, string emission, float emissionIntensity,
+                                     bool doubleSided = false)
         {
             Directory.CreateDirectory(MatDir);
             var path = $"{MatDir}/{name}.mat";
@@ -240,9 +243,20 @@ namespace BattleLife.EditorTools
             m.SetColor("_EmissiveColor", em ? Color.white * emissionIntensity : Color.black);
             m.SetColor("_EmissiveColorLDR", em ? Color.white : Color.black);
             m.SetFloat("_EmissiveIntensity", emissionIntensity);
+            SetDoubleSided(m, doubleSided);
             HDMaterial.ValidateMaterial(m);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// HDRP Lit double-sided (cull off for colour, depth and shadow passes once validated); Flip = 0.
+        internal static void SetDoubleSided(Material m, bool on)
+        {
+            m.SetFloat("_DoubleSidedEnable", on ? 1f : 0f);
+            if (on) m.SetFloat("_DoubleSidedNormalMode", 0f);   // Flip: a plate's inside lights like its outside
+            m.SetFloat("_CullMode", on ? 0f : 2f);
+            m.SetFloat("_CullModeForward", on ? 0f : 2f);
+            m.doubleSidedGI = on;
         }
     }
 }

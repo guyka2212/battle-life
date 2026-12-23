@@ -4,7 +4,7 @@
 import os, re, bpy, math, numpy as np
 from mathutils import Matrix, Vector
 P0 = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; RD = P0 + "tools/blender_scripts/remake/"
-for _f in ("_sdf.py", "soldier_parts.py"): exec(open(RD + _f, encoding="utf-8").read())
+for _f in ("_sdf.py", "soldier_parts.py", "glove_grip.py"): exec(open(RD + _f, encoding="utf-8").read())
 FINE = False; CA, BL = SCRIPT_ARGS[:2]; STEP = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2; LIM = float(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 1.5
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 with bpy.data.libraries.load(BL + "/SK_Player_Soldier_v2.blend") as (s, d): d.objects = [n for n in s.objects if n == "SK_Player_Soldier_Rig"]
@@ -13,12 +13,12 @@ ROF = {"Pauldron": "LeftUpperArm", "HipSide": "LeftUpperLeg", "HipGuard": "LeftU
 rng = np.random.default_rng(1); IT = {}
 for n, (f, p, b, h, bone, tris, mirr, flip) in PARTS.items():
     if bone is None or n in ("visor", "crest", "belt", "buckle", "bstrap", "fstrap", "tstrap", "sstrap", "collar", "bguard"): continue
-    fn = CA + "/" + n + ".npz"; v = np.load(fn)["v"] if os.path.exists(fn) else mesh(f, *b, h)[0]; v = v[rng.permutation(len(v))[:3500]].astype(F); bone = ROF.get(bone, bone)
+    fn = CA + "/" + n + ".npz"; v = np.load(fn)["v"] if os.path.exists(fn) else mesh(f, *b, h)[0]; v = v[rng.permutation(len(v))[:3500]].astype(F); bone = ROF.get(bone, bone); v = grip_warp(v, GRIP_CURL, GRIP_THB).astype(F) if n == "gloveL" else v
     for sg, sfx in ((1, "_L"), (-1, "_R")):
         if not mirr and ((flip and sg == 1) or (not flip and sg == -1)): continue
         nm = n + (sfx if mirr or flip else ""); w = v * V(sg, 1, 1); IT[nm] = (f, sg, w, bone if sg == 1 else bone.replace("Left", "Right"), w.min(0) - .002, w.max(0) + .002)
 NM = list(IT); rest = {b.name: np.array(b.matrix_local) for b in rig.data.bones}; pb = rig.pose.bones
-def field(nm, P): f, sg = IT[nm][:2]; return f((P * V(sg, 1, 1)).astype(F))
+def field(nm, P): f, sg = IT[nm][:2]; return np.full(len(P), 1., F) if nm == "gloveL" else f((P * V(sg, 1, 1)).astype(F))
 def depth(a, b, T):
     """deepest point of a's surface inside b"""
     M = np.linalg.inv(T[IT[b][3]]) @ T[IT[a][3]]; q = IT[a][2] @ M[:3, :3].T + M[:3, 3]; k = ((q > IT[b][4]) & (q < IT[b][5])).all(1)

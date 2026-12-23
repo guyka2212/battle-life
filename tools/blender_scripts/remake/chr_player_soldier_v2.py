@@ -7,7 +7,7 @@ assert "Assets" not in os.environ.get("BL_ART_OUT", "Assets"), "draft: set BL_AR
 TD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"; RD = TD + "remake/"
 _old = open(TD + "chr_player_soldier.py", encoding="utf-8").read(); exec(_old[:_old.index("def bone_dist_matrix")])
 OB, OBN, scol = B, BN, coll
-for _f in ("_sdf.py", "soldier_parts.py", "_bake.py"): exec(open(RD + _f, encoding="utf-8").read())
+for _f in ("_sdf.py", "soldier_parts.py", "_bake.py", "glove_grip.py"): exec(open(RD + _f, encoding="utf-8").read())
 assert _rl is not None, "relief.npz missing: run relief.py <cache> <folder with SK_Player_Soldier_v2.blend, e.g. draft> first, then clear lam, paul, thigh, abs from the cache"
 CACHE, OUTD = SCRIPT_ARGS[:2]; RES = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2048; SS = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 2
 TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); log = {}; result = {}
@@ -78,7 +78,8 @@ for o in objs: o.hide_render = True
 def weights(P):
     """smooth weights for cloth and rubber: a chain per limb, blended across each joint"""
     n = len(P); w = {b: np.zeros(n, F) for b in OBN}; Q = mir(P); x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]; L = P[:, 0] >= 0
-    s = (Q - SHO) @ AAX; wa = sstep(-.055, .060, s) * sstep(1.20, 1.30, z + .9 * np.maximum(x - .19, 0)); wa = np.where(x > .30, 1, wa * sstep(.120, .190, x)); t = (Q - ELB) @ nrm(WRI - SHO); wl = sstep(-.050, .050, t); wh = sstep(-.022, .022, (Q - WRI) @ nrm(WRI - ELB))
+    s = (Q - SHO) @ AAX; wa = sstep(-.055, .060, s) * sstep(1.20, 1.30, z + .9 * np.maximum(x - .19, 0)); wa = np.where(x > .30, 1, wa * sstep(.120, .190, x)); _q = Q - SHO; _r = np.linalg.norm(_q - (_q @ AAX)[:, None] * AAX, axis=1); wa = np.where(x > .30, 1, wa * sstep(.135, .085, _r));   # flank cloth below the armpit stays with the chest (it swung through the collar in RifleFire)
+    t = (Q - ELB) @ nrm(WRI - SHO); wl = sstep(-.050, .050, t); wh = sstep(-.022, .022, (Q - WRI) @ nrm(WRI - ELB))
     wleg = sstep(1.015, .875, z + .25 * np.maximum(.09 - x, 0)); side = sstep(-.030, .030, P[:, 0]); wk = sstep(KNEE[2] + .055, KNEE[2] - .055, z); wf = sstep(ANK[2] + .060, ANK[2] - .012, z - .15 * np.maximum(-y, 0)); wt = sstep(-.088, -.128, y) * (z < .12)
     tr = (1 - wa) * (1 - wleg); c1 = sstep(1.085, 1.185, z); c2 = sstep(1.18, 1.250, z); c3 = sstep(1.535, 1.600, z); c4 = sstep(1.625, 1.685, z); wsh = sstep(.06, .16, x) * sstep(1.36, 1.46, z) * .65 * (1 - c3)
     w["Hips"] = tr * (1 - c1); w["Spine"] = tr * c1 * (1 - c2); w["Chest"] = tr * c2 * (1 - c3) * (1 - wsh); w["Neck"] = tr * c3 * (1 - c4); w["Head"] = tr * c4
@@ -129,6 +130,8 @@ for sid, sk in SK.items():
 tm = np.zeros((len(S_), 3), F); tm[:, 0] = (S_ == ARM_A) * (1 - .8 * np.clip(edge + chips, 0, 1)); tm[:, 1] = S_ == LIGHT; save_png(TEXD + "/T_Player_Soldier_TeamMask.png", tex_of(tm))
 fm = {sid: pbr("M_SK_Player_Soldier" + ("" if sid == "Recruit" else "_" + sid), T_["b_" + sid], T_["m_apex" if sk.get("mask") == "apex" else "m_default"], T_["n"], T_["e_" + sid], 4.0) for sid, sk in SK.items()}
 for o in list(pc.values()) + objs: o.data.materials.clear(); o.data.materials.append(fm["Recruit"])
+# ---------------------------------------------------------------- left glove wraps a handguard (after the bake: UVs and maps stay the same)
+_g = pc["gloveL"].data; _v, _n = grip_warp(arr(_g, "vertices", "co", 3), GRIP_CURL, GRIP_THB, [tuple(c.vector) for c in _g.corner_normals], arr(_g, "loops", "vertex_index", 1, np.int32)); _g.vertices.foreach_set("co", _v.astype(F).ravel()); _g.update(); _g.normals_split_custom_set(_n.tolist())
 # ---------------------------------------------------------------- game meshes
 def arm_mod(o): o.modifiers.clear(); x = o.modifiers.new("Armature", 'ARMATURE'); x.object = rig; o.parent = rig
 lod0 = join_copy(vis, NAME + "_LOD0", scol); crest = join_copy([pc["crest"]], NAME + "_Crest", scol); T0 = len(lod0.data.polygons); KEEP = {"ArmStrap": 2.2, "ChestPlate": 2.6, "BackPlate": 1.5, "Visor": 1.5, "HelmetShell": 1.3, "Glove": .7, "BootSole": .5, "Undersuit": .9}; lods = [lod0, lod_parts(vis, NAME + "_LOD1", 18000, scol, KEEP), lod_parts(vis, NAME + "_LOD2", 6000, scol, KEEP)]

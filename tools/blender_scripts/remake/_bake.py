@@ -107,13 +107,14 @@ def contact_ao(targets, occluders, RES, dist=.10, samples=24):
     sc = bpy.context.scene; e0 = sc.render.engine; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; w = sc.world or bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = dist
     im = bpy.data.images.new("ao", RES, RES, is_data=True); m = bpy.data.materials.new("aobake"); m.use_nodes = True; n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = im; m.node_tree.nodes.active = n
     old = []
-    for o in targets: old.append(list(o.data.materials)); o.data.materials.clear(); o.data.materials.append(m)
+    for o in targets: old.append((list(o.data.materials), arr(o.data, "polygons", "material_index", 1, np.int32))); o.data.materials.clear(); o.data.materials.append(m)
     first = True
     for o in targets: activate(o); bpy.ops.object.bake(type='AO', margin=6, use_clear=first); first = False
     a = np.empty(RES * RES * 4, F); im.pixels.foreach_get(a); sc.render.engine = e0
-    for o, ms in zip(targets, old):
+    for o, (ms, mi) in zip(targets, old):
         o.data.materials.clear()
         for x in ms: o.data.materials.append(x)
+        o.data.polygons.foreach_set("material_index", mi); o.data.update()                          # clear() resets every face to slot 0
     return a.reshape(RES, RES, 4)[..., 0]
 def upsample(a, k): return np.repeat(np.repeat(a, k, 0), k, 1)
 def pbr(name, bc, msk, nor, emi=None, estr=3.0, blend_ao=True):

@@ -1,9 +1,9 @@
 # md remake: old/new comparison renders. Same camera and light for every tile. CPU Cycles, small by default.
 #   args: <out folder> <staging folder> <job,job,...> [tile height]
 import bpy, math, os, json, numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; ART = ROOT + "Assets/_BattleLife/Art/"; OUT, ST = SCRIPT_ARGS[:2]; JOBS = SCRIPT_ARGS[2].split(","); TH = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 480; SMP = int(SCRIPT_ARGS[4]) if len(SCRIPT_ARGS) > 4 else 24; os.makedirs(OUT, exist_ok=True); result = {}
-F = np.float32
+F = np.float32; OLD = os.environ.get("BL_OLD_MODELS", ART + "Models") + "/"      # folder with the original Characters/ and Weapons/ (Assets holds the new soldier since the import)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.use_persistent_data = True; sc.view_settings.view_transform = 'AgX'
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.30, .34, .40, 1); bg.inputs[1].default_value = .8
@@ -33,9 +33,9 @@ def pbr(name, bc, msk, nor, emi=None, es=4.0):
 def imp(p):
     a = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p, use_anim=False); return [o for o in bpy.data.objects if o not in a]
 def sold_mat(new, sid="Recruit"):
-    d = (ST if new else ART + "Models/Characters") + "/Textures/T_Player_Soldier"; ap = "_ApexWarden" if sid == "ApexWarden" else ""; return pbr("ms_%d_%s" % (new, sid), d + "_%s_BaseColor.png" % sid, d + ap + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % sid)
+    d = (ST if new else OLD + "Characters") + "/Textures/T_Player_Soldier"; ap = "_ApexWarden" if sid == "ApexWarden" else ""; return pbr("ms_%d_%s" % (new, sid), d + "_%s_BaseColor.png" % sid, d + ap + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % sid)
 def soldier(new, sid="Recruit"):
-    ob = imp(ST + "/SK_Player_Soldier.fbx" if new else ART + "Models/Characters/SK_Player_Soldier.fbx"); m = sold_mat(new, sid); r = dict(all=ob)
+    ob = imp(ST + "/SK_Player_Soldier.fbx" if new else OLD + "Characters/SK_Player_Soldier.fbx"); m = sold_mat(new, sid); r = dict(all=ob, new=new)
     for o in ob:
         if o.type == 'ARMATURE': r["rig"] = o
         if o.type == 'MESH':
@@ -62,7 +62,7 @@ def display_mat(txt="27"):
     for i in range(9): a[26:40, 18 + i * 13:27 + i * 13, :3] = (1, .42, .08) if i < 8 else (.10, .04, .01)
     im = bpy.data.images.new("dispim", W_, H_); im.pixels.foreach_set(a.ravel()); im.pack(); m.use_nodes = True; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = im; nt.links.new(tx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 2; b.inputs["Base Color"].default_value = (.004, .005, .006, 1); return m
 def rifle(new, skin="Gunmetal"):
-    ob = imp((ST if new else ART + "Models/Weapons") + "/SM_Wpn_AssaultRifle.fbx")
+    ob = imp((ST if new else OLD + "Weapons") + "/SM_Wpn_AssaultRifle.fbx")
     for o in ob:
         if o.type != 'MESH': continue
         for s in o.material_slots:
@@ -78,6 +78,7 @@ def root(ob, n): return next(o for o in ob if o.type == 'MESH' and not o.name.sp
 def hold(r, new):
     """rifle under Socket_Weapon_R_Rifle with identity rotation, exactly as CharacterAnimator does in the game"""
     g = rifle(new); b = root(g, 0); b.parent = r["mount"]; b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = Matrix.Diagonal((*b.scale, 1)); r["all"] += g; return g
+HAND_FROM_GRIP = Quaternion((.657152, -.657152, -.261059, .261059))   # imported-in-Blender version of CharacterAnimMath.HandFromGrip: hand = socket * this (remade guns only)
 def grip_ik(r):
     """CharacterAnimMath.ReachWithClavicle + SolveTwoBone on the left arm, as CharacterAnimator.LateUpdate runs them for rifle clips"""
     up = bpy.context.view_layer.update; up(); rig = r["rig"]; pb = rig.pose.bones; WM_ = rig.matrix_world; tg = WM_.inverted() @ next(o for o in r["all"] if o.name.startswith("Socket_Grip_L")).matrix_world.translation; C, U, L_, H = [pb["Left" + n] for n in ("Shoulder", "UpperArm", "LowerArm", "Hand")]
@@ -89,7 +90,7 @@ def grip_ik(r):
         from mathutils import Quaternion; swing = math.degrees(mx * hi); turn(C, Quaternion(ax, mx * hi))
     from mathutils import Quaternion
     HR = H.matrix.to_quaternion(); a, b, c = [x.matrix.translation.copy() for x in (U, L_, H)]; ab, cb = (b - a).length, (c - b).length; at = max(1e-4, min((tg - a).length, ab + cb - 1e-4)); A0, B0 = (c - a).angle(b - a), (a - b).angle(c - b); cl = lambda v: max(-1, min(1, v)); A1 = math.acos(cl((cb * cb - ab * ab - at * at) / (-2 * ab * at))); B1 = math.acos(cl((at * at - ab * ab - cb * cb) / (-2 * ab * cb))); ax = (c - a).cross(b - a).normalized()
-    turn(L_, Quaternion(ax, B1 - B0)); turn(U, Quaternion(ax, A1 - A0)); turn(U, (H.matrix.translation - a).rotation_difference(tg - a)); M = HR.to_matrix().to_4x4(); M.translation = H.matrix.translation; H.matrix = M; up()
+    turn(L_, Quaternion(ax, B1 - B0)); turn(U, Quaternion(ax, A1 - A0)); turn(U, (H.matrix.translation - a).rotation_difference(tg - a)); SR = (WM_.inverted() @ next(o for o in r["all"] if o.name.startswith("Socket_Grip_L")).matrix_world).to_quaternion(); HR = SR @ HAND_FROM_GRIP if r.get("new") else HR; M = HR.to_matrix().to_4x4(); M.translation = H.matrix.translation; H.matrix = M; up()
     keep = {b.name: b.matrix_basis.copy() for b in pb}; rig.animation_data.action = None                # else the render re-applies the clip over the IK pose
     for n, m_ in keep.items(): pb[n].matrix_basis = m_
     up()
@@ -168,7 +169,35 @@ if "gunskins" in JOBS:
 if "display" in JOBS:
     g = rifle(1); grid([[shot(180, 55, (0, .085, .078), .10, 1.2), shot(180, 12, (0, .06, .09), .16, 1.2), shot(128, 26, (0, .07, .075), .16, 1.2)]], "rifle_display.png"); [bpy.data.objects.remove(o, do_unlink=True) for o in g]
 if "grip" in JOBS:
-    A, crig = clips(); r = soldier(1); hold(r, 1); rows = []
-    for c, fr in (("RifleIdle", 1), ("RifleWalk", 8), ("RifleRun", 6), ("RifleFire", 3)):
-        play(r["rig"], A["A_Soldier_" + c], fr); result["grip " + c] = grip_ik(r); p = r["rig"].matrix_world @ r["rig"].pose.bones["LeftHand"].matrix.translation; rows.append([shot(yw, pt, p, .42, 1.3) for yw, pt in ((60, 4), (0, -12), (-60, 4))])
+    A, crig = clips(); r = soldier(1); hold(r, 1); rows = []; pb = r["rig"].pose.bones
+    for c, fr in (("RifleIdle", 1), ("RifleWalk", 8), ("RifleRun", 6), ("RifleFire", 3), ("Crouch", 1)):
+        for b in pb: b.matrix_basis = Matrix.Identity(4)
+        play(r["rig"], A["A_Soldier_" + c.replace("Crouch", "RifleIdle")], fr); bpy.context.view_layer.update()
+        if c == "Crouch":
+            r["rig"].animation_data.action = None
+            for n, d in (("LeftUpperLeg", -88), ("RightUpperLeg", -88), ("LeftLowerLeg", 112), ("RightLowerLeg", 112), ("Spine", 22)): bpy.context.view_layer.update(); b = pb[n]; M = b.matrix.copy(); T = Matrix.Translation(M.translation); b.matrix = T @ Matrix.Rotation(math.radians(d), 4, "X") @ T.inverted() @ M
+        result["grip " + c] = grip_ik(r); p = r["rig"].matrix_world @ pb["LeftHand"].matrix.translation + Vector((-.04, -.04, .02)); rows.append([shot(yw, pt, p, s_, 1.0) for yw, pt, s_ in ((60, 4, .36), (0, -8, .36), (-60, 4, .36), (60, -50, .36), (25, 8, 1.0))])
     grid(rows, "soldier_left_hand_grip.png")
+if "slots" in JOBS:                                                                 # material slots as flat colours over the baked skin: both must show the same areas
+    FC = {"M_Wpn_Body": (.30, .32, .36), "M_Wpn_Metal": (.02, .05, .30), "M_Wpn_Grip": (.02, .25, .03), "M_Wpn_Accent": (.9, .25, .01), "M_Wpn_Glow": (.9, .01, .7), "Glass": (.2, .8, .9), "M_Wpn_Display": (.9, .9, .1)}; rows = []
+    for fl in (1, 0):
+        g = rifle(1, "Spartan") if not fl else imp(ST + "/SM_Wpn_AssaultRifle.fbx")
+        for o in g:
+            if fl and o.type == "MESH":
+                for s_ in o.material_slots: c_ = FC[s_.material.name.split(".")[0]]; mm = bpy.data.materials.new("flat"); mm.use_nodes = True; next(x for x in mm.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*c_, 1); s_.material = mm
+        rows.append([shot(90, 0, (0, -.13, -.02), .42, 2.2), shot(130, 16, (0, -.13, -.02), .46, 2.0)]); [bpy.data.objects.remove(o, do_unlink=True) for o in g]
+    grid(rows, "rifle_slots_top_baked_bottom.png")
+if "others" in JOBS:                                                                # the same left glove with the pistol, the SMG and nothing in the hand
+    A, crig = clips(); r = soldier(1); pb = r["rig"].pose.bones; G_ = {}; rows = []
+    for nm, sl_ in (("SM_Wpn_Pistol", "Pistol"), ("SM_Wpn_SMG", "Smg")):
+        ob = imp(ART + "Models/Weapons/%s.fbx" % nm); b = root(ob, 0); b.parent = next(o for o in r["all"] if o.name.startswith("Socket_Weapon_R_" + sl_)); b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = Matrix.Diagonal((*b.scale, 1)); G_[sl_] = [o for o in ob if o.type == "MESH"]
+        for o in G_[sl_]:
+            for s_ in o.material_slots: c_, me_, ro_, _e = WC.get(s_.material.name.split(".")[0], WC["M_Wpn_Body"]); mm = bpy.data.materials.new("w"); mm.use_nodes = True; q = next(x for x in mm.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); q.inputs["Base Color"].default_value = (*c_, 1); q.inputs["Metallic"].default_value = me_; q.inputs["Roughness"].default_value = ro_; s_.material = mm
+    for cl, fr in (("PistolIdle", 1), ("PistolFire", 3), ("SmgIdle", 1), ("SmgRun", 6), (None, 1)):
+        for k_ in G_:
+            for o in G_[k_]: o.hide_render = not (cl and cl.startswith(k_))
+        for b in pb: b.matrix_basis = Matrix.Identity(4)
+        if cl: play(r["rig"], A["A_Soldier_" + cl], fr)
+        else: r["rig"].animation_data.action = None
+        bpy.context.view_layer.update(); p = r["rig"].matrix_world @ pb["LeftHand"].matrix.translation + Vector((0, -.04, -.02 if cl else -.06)); rows.append([shot(yw, pt, p, .36, 1.0) for yw, pt in ((60, 4), (0, -5), (-70, 4), (140, 10))])
+    grid(rows, "soldier_left_hand_pistol_smg_empty.png")

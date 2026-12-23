@@ -104,6 +104,15 @@ namespace BattleLife.Characters
             return (c.position - target).magnitude;
         }
 
+        /// md's Socket_Grip_L convention: the left hand bone's world rotation when gripping is the socket's rotation
+        /// times this offset (identity = the socket's axes are the hand bone's axes). Set when md states the convention.
+        public static Quaternion HandFromGrip = Quaternion.identity;
+
+        /// Left hand rotation on the grip: blends toward the socket's authored rotation; a gun whose socket rotation
+        /// was not authored for the hand (today's guns) keeps the clip's hand rotation exactly.
+        public static Quaternion GripHandRotation(Quaternion hand, Quaternion socket, bool authored, float weight) =>
+            authored && weight > 0f ? Quaternion.Slerp(hand, socket * HandFromGrip, Mathf.Clamp01(weight)) : hand;
+
         /// When `target` is out of the arm's reach, swings the clavicle (up to maxDegrees) so the shoulder comes
         /// forward far enough for <see cref="SolveTwoBone"/> to reach it. md's rifle clips rely on a chest twist
         /// the humanoid import drops, which leaves the left hand ~6 cm short of the handguard.

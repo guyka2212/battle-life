@@ -33,3 +33,11 @@ def grip_warp(P, curl, thb, N=None, which=None):
     out = np.einsum("nij,nj->ni", M, P) + T_
     if N is None: return out
     n2 = np.einsum("nij,nj->ni", np.linalg.inv(M).transpose(0, 2, 1)[which], np.asarray(N, float)); return out, n2 / np.maximum(np.linalg.norm(n2, axis=1, keepdims=True), 1e-9)
+# ---------------------------------------------------------------- the support grip on SM_Wpn_AssaultRifle
+GRIP_CURL = [(51, 40, 18), (67, 40, 20), (74, 40, 20), (80, 38, 18)]                    # degrees per joint: index, middle, ring, little
+GRIP_THB = [(0.018, -0.03, 0.008), (0.0512, -0.0671, 0.0129), (0.0732, -0.0939, 0.0223), (0.0902, -0.1135, 0.0242)]   # thumb joints in hand space (along, toward little finger, palm side), metres
+# wrist and hand axes in gun space (X gun's left, -Y barrel, Z up): knuckle direction and palm normal
+GRIP_WRIST = (0.052, -0.277, -0.0515); GRIP_DIR = (-0.785012, -0.613319, -0.087156); GRIP_PALM = (-0.275106, 0.219093, 0.936117)
+def grip_socket():
+    """Socket_Grip_L in the hand-frame convention of _bl_fp_grips.py: Y wrist -> knuckles, Z back of the hand, X = Y x Z"""
+    Y = nrm(np.array(GRIP_DIR, float)).astype(float); Z = -np.array(GRIP_PALM, float); Z -= Y * (Z @ Y); Z /= np.linalg.norm(Z); M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = np.cross(Y, Z), Y, Z, GRIP_WRIST; return M

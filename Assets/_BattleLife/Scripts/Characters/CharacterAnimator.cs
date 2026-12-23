@@ -88,6 +88,7 @@ namespace BattleLife.Characters
 
         Animator _anim;
         Transform _gripL, _lClav, _lUpper, _lLower, _lHand;
+        bool _gripRot;   // Socket_Grip_L's rotation is authored for the hand (md's remade guns)
         float _clipSpeed = 1f, _runClipSpeed = 4.5f, _phase;
         int _team = -1;
         Color? _tint;
@@ -224,7 +225,7 @@ namespace BattleLife.Characters
             if (!force && weaponId == WeaponId && Weapon) return;
             WeaponId = weaponId;
             if (Weapon) CharacterRig.SafeDestroy(Weapon.gameObject);
-            Weapon = null; _gripL = null;
+            Weapon = null; _gripL = null; _gripRot = false;
             string set = WeaponViews.BodySetName(weaponId);
             var views = WeaponViews.Load();
             var prefab = views ? views.ModelFor(weaponId) : LobbyAssets.Load()?.rifle;
@@ -234,7 +235,7 @@ namespace BattleLife.Characters
                 gun.name = "Weapon_" + weaponId;
                 foreach (var c in gun.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
                 var skins = WeaponSkinSet.Load();
-                if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(weaponId, null));
+                if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(weaponId, null), prefab.name);
                 // Live ammo counter on your own body only: remote players' ammo is not synced, their display stays dark.
                 if (_lod0Only) AmmoDisplay.Attach(gun, GetComponentInParent<WeaponHolder>(), weaponId);
                 var socket = CharacterRig.WeaponSocket(Model, set);
@@ -246,6 +247,7 @@ namespace BattleLife.Characters
                     r.shadowCastingMode = Renderers.Length > 0 && Renderers[0] ? Renderers[0].shadowCastingMode : ShadowCastingMode.On;
                 Weapon = gun.transform;
                 _gripL = CharacterRig.FindDeep(Weapon, "Socket_Grip_L");
+                _gripRot = _gripL && WeaponSkinSet.IsRemadeGun(gun);
             }
             _fpHidden = null;
             var a = LobbyAssets.Load();
@@ -496,6 +498,7 @@ namespace BattleLife.Characters
             {
                 CharacterAnimMath.ReachWithClavicle(_lClav, _lUpper, _lLower, _lHand, _gripL.position);
                 CharacterAnimMath.SolveTwoBone(_lUpper, _lLower, _lHand, _gripL.position, GripIKWeight, -transform.up);
+                if (_gripRot && _lHand) _lHand.rotation = CharacterAnimMath.GripHandRotation(_lHand.rotation, _gripL.rotation, true, GripIKWeight);
             }
         }
 

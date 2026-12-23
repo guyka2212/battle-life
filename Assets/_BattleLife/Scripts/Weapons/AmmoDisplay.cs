@@ -9,9 +9,11 @@ namespace BattleLife.Weapons
     public sealed class AmmoDisplay : MonoBehaviour
     {
         public const string SlotName = "M_Wpn_Display";
-        public const int Width = 64, Height = 32, MaxShown = 999, Blank = -1;
-        /// Readout colour and brightness (HDRP emissive, same scale as the weapon skins' glow).
-        public static Color Glow = new(0.35f, 0.9f, 1f);
+        /// Portrait buffer matching md's quad (about 30 x 37 mm on the rifle).
+        public const int Width = 64, Height = 80, MaxShown = 999, Blank = -1, Pips = 8;
+        /// Readout colour and brightness (HDRP emissive, same scale as the weapon skins' glow): the orange of
+        /// md's log/blender/remake/final/rifle_display.png.
+        public static Color Glow = new(1f, 0.42f, 0.2f);
         public static float GlowIntensity = 6f;
 
         WeaponHolder _holder;
@@ -83,7 +85,8 @@ namespace BattleLife.Weapons
         void Refresh()
         {
             if (!_readout.Changed(ValueFor(_holder, _weaponId))) return;
-            Draw(_readout.Shown, _buf, Width, Height);
+            int mag = _readout.Shown >= 0 && _holder && _holder.Active?.Stats != null ? _holder.Active.Stats.magazine : 0;
+            Draw(_readout.Shown, mag, _buf, Width, Height);
             _tex.SetPixels32(_buf);
             _tex.Apply(false);
         }
@@ -102,50 +105,70 @@ namespace BattleLife.Weapons
 
         // ------------------------------------------------------------ pixels
 
-        // 3x5 digits, top row first, bit 2 = left column.
-        static readonly byte[][] Digits =
-        {
-            new byte[] { 7, 5, 5, 5, 7 }, new byte[] { 2, 6, 2, 2, 7 }, new byte[] { 7, 1, 7, 4, 7 }, new byte[] { 7, 1, 7, 1, 7 },
-            new byte[] { 5, 5, 7, 1, 1 }, new byte[] { 7, 4, 7, 1, 7 }, new byte[] { 7, 4, 7, 5, 7 }, new byte[] { 7, 1, 1, 1, 1 },
-            new byte[] { 7, 5, 7, 5, 7 }, new byte[] { 7, 5, 7, 1, 7 },
-        };
-        static readonly byte[] Dash = { 0, 0, 7, 0, 0 };
-        const int Scale = 4, GlyphW = 3 * Scale, GlyphH = 5 * Scale, Gap = Scale;
+        // Seven-segment digits like md's picture: thin square strokes. Bits a=1 top, b=2 upper right,
+        // c=4 lower right, d=8 bottom, e=16 lower left, f=32 upper left, g=64 middle.
+        static readonly byte[] Segs = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+        const byte DashSegs = 64;
+        public const int GlyphW = 18, GlyphH = 30, Stroke = 3, Gap = 4;
+        /// Top of the digits and of the pip row, in pixels from the top edge.
+        public const int DigitTop = 12, PipTop = 50, PipW = 5, PipH = 4, PipGap = 2;
+        static readonly Color32 Off = new(0, 0, 0, 255), On = new(255, 255, 255, 255), Dim = new(60, 60, 60, 255);
 
         /// Draws `value` (0..999, centred; <see cref="Blank"/> shows two dashes) white on black into `buf`
-        /// (row 0 = bottom, as Texture2D). No allocations.
-        public static void Draw(int value, Color32[] buf, int w, int h)
+        /// (row 0 = bottom, as Texture2D). With magazine > 0 a row of <see cref="Pips"/> shows how full it is,
+        /// empty pips dim. No allocations.
+        public static void Draw(int value, int magazine, Color32[] buf, int w, int h)
         {
-            var off = new Color32(0, 0, 0, 255);
-            for (int i = 0; i < buf.Length; i++) buf[i] = off;
+            for (int i = 0; i < buf.Length; i++) buf[i] = Off;
             int n;
             if (value < 0) n = 2;
             else { value = Mathf.Min(value, MaxShown); n = value >= 100 ? 3 : value >= 10 ? 2 : 1; }
             int total = n * GlyphW + (n - 1) * Gap;
-            int x0 = (w - total) / 2, yTop = (h + GlyphH) / 2 - 1;
+            int x0 = (w - total) / 2;
             int div = n == 3 ? 100 : n == 2 ? 10 : 1;
             for (int k = 0; k < n; k++)
             {
-                byte[] g = value < 0 ? Dash : Digits[value / div % 10];
+                int segs = value < 0 ? DashSegs : Segs[value / div % 10];
                 div /= 10;
-                Glyph(g, buf, w, h, x0 + k * (GlyphW + Gap), yTop);
+                Glyph(segs, buf, w, h, x0 + k * (GlyphW + Gap), DigitTop);
             }
+            if (value < 0 || magazine <= 0) return;
+            int lit = PipsLit(value, magazine);
+            int px = (w - (Pips * PipW + (Pips - 1) * PipGap)) / 2;
+            for (int p = 0; p < Pips; p++)
+                Rect(buf, w, h, px + p * (PipW + PipGap), PipTop, PipW, PipH, p < lit ? On : Dim);
         }
 
-        static void Glyph(byte[] rows, Color32[] buf, int w, int h, int x0, int yTop)
+        public static void Draw(int value, Color32[] buf, int w, int h) => Draw(value, 0, buf, w, h);
+
+        /// Pips lit for `ammo` of `magazine`: any rounds left light at least one, a full magazine lights all.
+        public static int PipsLit(int ammo, int magazine)
         {
-            var on = new Color32(255, 255, 255, 255);
-            for (int row = 0; row < 5; row++)
-                for (int col = 0; col < 3; col++)
-                {
-                    if ((rows[row] & (4 >> col)) == 0) continue;
-                    for (int sy = 0; sy < Scale; sy++)
-                        for (int sx = 0; sx < Scale; sx++)
-                        {
-                            int x = x0 + col * Scale + sx, y = yTop - (row * Scale + sy);
-                            if (x >= 0 && x < w && y >= 0 && y < h) buf[y * w + x] = on;
-                        }
-                }
+            if (magazine <= 0 || ammo <= 0) return 0;
+            return Mathf.Clamp((ammo * Pips + magazine - 1) / magazine, 1, Pips);
+        }
+
+        static void Glyph(int segs, Color32[] buf, int w, int h, int x, int top)
+        {
+            int mid = top + (GlyphH - Stroke) / 2, half = (GlyphH + Stroke) / 2;
+            if ((segs & 1) != 0) Rect(buf, w, h, x, top, GlyphW, Stroke, On);
+            if ((segs & 2) != 0) Rect(buf, w, h, x + GlyphW - Stroke, top, Stroke, half, On);
+            if ((segs & 4) != 0) Rect(buf, w, h, x + GlyphW - Stroke, mid, Stroke, GlyphH - (mid - top), On);
+            if ((segs & 8) != 0) Rect(buf, w, h, x, top + GlyphH - Stroke, GlyphW, Stroke, On);
+            if ((segs & 16) != 0) Rect(buf, w, h, x, mid, Stroke, GlyphH - (mid - top), On);
+            if ((segs & 32) != 0) Rect(buf, w, h, x, top, Stroke, half, On);
+            if ((segs & 64) != 0) Rect(buf, w, h, x, mid, GlyphW, Stroke, On);
+        }
+
+        /// Fills a rectangle given from the top-left (y down) into the bottom-up buffer.
+        static void Rect(Color32[] buf, int w, int h, int x0, int yTop, int rw, int rh, Color32 c)
+        {
+            for (int yy = yTop; yy < yTop + rh; yy++)
+            {
+                int y = h - 1 - yy;
+                if (y < 0 || y >= h) continue;
+                for (int x = Mathf.Max(0, x0); x < Mathf.Min(w, x0 + rw); x++) buf[y * w + x] = c;
+            }
         }
     }
 

@@ -210,7 +210,7 @@ namespace BattleLife.UI
                     if (!gun) return false;
                     _model = Instantiate(gun, _turn);
                     var set = WeaponSkinSet.Load();
-                    if (set) set.Apply(_model, set.SkinFor(subject.WeaponId, subject.SkinItem));
+                    if (set) set.Apply(_model, set.SkinFor(subject.WeaponId, subject.SkinItem), gun.name);
                     _table.Reset(-68f, 9f);                // muzzle to the right, like the shop pictures
                     gap = 0.3f;
                     break;
@@ -259,7 +259,7 @@ namespace BattleLife.UI
             if (!a.rifle || !socket) return;
             var rifle = Instantiate(a.rifle, socket, false);
             var set = WeaponSkinSet.Load();
-            if (set) set.Apply(rifle, WeaponSkinLoadout.LocalSkinFor("wpn_ar_vanguard"));
+            if (set) set.Apply(rifle, WeaponSkinLoadout.LocalSkinFor("wpn_ar_vanguard"), a.rifle.name);
         }
 
         void SpawnRing()

@@ -7,7 +7,7 @@ assert "Assets" not in os.environ.get("BL_ART_OUT", "Assets"), "draft: set BL_AR
 D = TD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"; RD = TD + "remake/"
 exec(open(TD + "_bl_common.py", encoding="utf-8").read()); exec(open(TD + "_bl_weapons.py", encoding="utf-8").read())
 NAME = "SM_Wpn_AssaultRifle"; scol = begin("BL_" + NAME); OSK = {k: dict(v) for k, v in SKINS.items()}; OBASE = list(BASE_SKINS); OWM = list(WMATS); OSN = list(SLOT_NAMES)
-for _f in ("_sdf.py", "rifle_parts.py", "_bake.py"): exec(open(RD + _f, encoding="utf-8").read())
+for _f in ("_sdf.py", "rifle_parts.py", "_bake.py", "glove_grip.py"): exec(open(RD + _f, encoding="utf-8").read())
 CACHE, OUTD = SCRIPT_ARGS[:2]; RES = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2048; SS = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 2; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); log = {}
 src = {}
 for n, (f, p, (lo, hi), h, ob, tris, half) in PARTS.items():
@@ -31,7 +31,11 @@ WM = OWM; pc = {}
 for n in NM:
     o = src[n]; f, p = PARTS[n][:2]; me = o.data; c = arr(me, "vertices", "co", 3)[arr(me, "loops", "vertex_index", 1, np.int32)].reshape(-1, 3, 3).mean(1); N = np.array([q_.normal for q_ in me.polygons], F); t = np.zeros(len(c), F)
     for _ in range(6): t = np.clip(t - .85 * f(c + N * t[:, None]), -.004, .004)
-    s = p(c + N * t[:, None]); me.materials.clear(); [me.materials.append(x) for x in WM]; me.polygons.foreach_set("material_index", s.astype(np.int32)); a = o.copy(); a.data = me.copy(); scol.objects.link(a)
+    s = p(c + N * t[:, None]); tri = arr(me, "vertices", "co", 3)[arr(me, "loops", "vertex_index", 1, np.int32)].reshape(-1, 3, 3)
+    if n == "count":                                                              # the status light is thinner than a triangle: any triangle it crosses goes to the glow slot
+        for i_ in range(13):
+            for j_ in range(13 - i_): q_ = (tri * V(i_ / 12, j_ / 12, 1 - (i_ + j_) / 12)[None, :, None]).sum(1); s[p(q_ + N * t[:, None]) == GLOW] = GLOW
+    me.materials.clear(); [me.materials.append(x) for x in WM]; me.polygons.foreach_set("material_index", s.astype(np.int32)); a = o.copy(); a.data = me.copy(); scol.objects.link(a)
     if PARTS[n][6]:
         b = o.copy(); b.data = me.copy(); scol.objects.link(b); mirror_in(b); activate(a); b.select_set(True); bpy.ops.object.join(); nn = [tuple(x.vector) for x in a.data.corner_normals]; bm = bmesh.new(); bm.from_mesh(a.data); idx = bm.loops.layers.int.new("li")
         for f_ in bm.faces:
@@ -88,7 +92,7 @@ mag.data.transform(Matrix.Translation(-MP)); mag.location = MP; mag.parent = bod
 for sn, loc in {"Socket_Muzzle": (0, -.755, .025), "Muzzle": (0, -.755, .025), "Socket_ADS": (0, SY, .154), "Socket_LeftHand": (0, -.43, -.02), "Socket_Eject": (.038, -.08, .045)}.items(): gobj.append(empty(sn, Vector(loc) * SC, scol, parent=body))
 g = {}; exec(open(TD + "_bl_fp_grips.py", encoding="utf-8").read(), g)
 for sn, M in (("Socket_Grip_R", g["GRIP_R"]), ("Socket_Grip_L", g["GRIP_L"].get(NAME))): e = empty(sn, (0, 0, 0), scol, parent=body); e.matrix_basis = M; gobj.append(e)
-_g = next(o for o in gobj if o.name.startswith("Socket_Grip_L")); _g.matrix_basis = Matrix.Translation(Vector((.066, -.270, -.097)) - _g.matrix_basis.translation) @ _g.matrix_basis   # third person left hand: thumb and palm rest on the underside of this handguard in all rifle clips after CharacterAnimator's clavicle + arm IK (position only, same turn)
+next(o for o in gobj if o.name.startswith("Socket_Grip_L")).matrix_basis = Matrix(grip_socket().tolist())   # third person left hand, position AND rotation, see glove_grip.py
 bpy.context.view_layer.update(); export_fbx(gobj, OUTD + "/" + NAME + ".fbx")
 for o in objs: bpy.data.objects.remove(o, do_unlink=True)
 for k, o in pc.items():
