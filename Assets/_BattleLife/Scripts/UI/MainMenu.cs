@@ -42,8 +42,11 @@ namespace BattleLife.UI
         string _code = "", _ip = "127.0.0.1";
         bool _busy;
 
+        static string BuildLabel;
+
         void Start()
         {
+            useGUILayout = false;   // no GUILayout in the menu or Shop: skip IMGUI's Layout pass
             Time.timeScale = 1f;
             GameInput.UiOpen = true;
             GameInput.SetCursorLocked(false);
@@ -94,7 +97,7 @@ namespace BattleLife.UI
 
             // ---- Title block (top-left) ----
             float lx = Mathf.Max(48, w * 0.06f);
-            var titleStyle = new GUIStyle(UiStyle.Title) { fontSize = Mathf.RoundToInt(Mathf.Clamp(h * 0.085f, 44, 92)), alignment = TextAnchor.UpperLeft };
+            var titleStyle = HudStyles.Derive(UiStyle.Title, TextAnchor.UpperLeft, Mathf.RoundToInt(Mathf.Clamp(h * 0.085f, 44, 92)));
             UiStyle.Fill(new Rect(lx, h * 0.07f + 8, 6, titleStyle.fontSize * 1.05f), UiStyle.Accent2);
             UiStyle.GlowText(new Rect(lx + 22, h * 0.07f, w, titleStyle.fontSize * 1.3f), "BATTLE LIFE", titleStyle, UiStyle.Accent, 2.5f);
             float ty = h * 0.07f + titleStyle.fontSize * 1.25f;
@@ -131,7 +134,7 @@ namespace BattleLife.UI
                     if (Btn(ref y, col, "LAN", "04")) _screen = Screen.Lan;
                     {
                         float bw = (colW - 16) / 3f;
-                        var small = new GUIStyle(UiStyle.Button) { fontSize = Mathf.Min(UiStyle.Button.fontSize, 15) };
+                        var small = HudStyles.Derive(UiStyle.Button, UiStyle.Button.alignment, Mathf.Min(UiStyle.Button.fontSize, 15));
                         if (GUI.Button(new Rect(lx, y, bw, 46), "SHOP", small)) OpenStore(StoreScreen.Tab.Shop);
                         if (GUI.Button(new Rect(lx + bw + 8, y, bw, 46), "FIGHT PASS", small)) OpenStore(StoreScreen.Tab.FightPass);
                         if (GUI.Button(new Rect(lx + 2 * (bw + 8), y, bw, 46), "LOCKER", small)) OpenStore(StoreScreen.Tab.Locker);
@@ -182,7 +185,7 @@ namespace BattleLife.UI
             bool online = NetBootstrap.IsRunning;
             UiStyle.Fill(new Rect(lx, h - 21, 8, 8), online ? UiStyle.Good : new Color(1, 1, 1, 0.25f + 0.25f * UiStyle.Pulse(4)));
             GUI.Label(new Rect(lx + 16, h - 30, 400, 26), online ? (NetBootstrap.IsServer ? "HOSTING" : "CONNECTED") : "READY", UiStyle.Tiny);
-            GUI.Label(new Rect(w - 300 - lx, h - 30, 300, 26), "BUILD v" + Application.version, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight });
+            GUI.Label(new Rect(w - 300 - lx, h - 30, 300, 26), BuildLabel ??= "BUILD v" + Application.version, HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight));
             UiStyle.Brackets(new Rect(14, 14, w - 28, h - 28), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.25f), 30, 2, 0);
         }
 
@@ -197,7 +200,7 @@ namespace BattleLife.UI
                 bool filled = i < n;
                 UiStyle.Fill(new Rect(s.x + 8, s.yMax - 6, s.width - 16, 2), filled ? UiStyle.Good : new Color(1, 1, 1, 0.12f));
                 GUI.Label(new Rect(s.x, s.y + 6, s.width, 18), $"P{i + 1}", UiStyle.TinyCenter);
-                UiStyle.Text(new Rect(s.x, s.y + 22, s.width, 22), filled ? (i == 0 ? "HOST" : "READY") : "OPEN", new GUIStyle(UiStyle.Small) { alignment = TextAnchor.MiddleCenter }, filled ? Color.white : UiStyle.Muted);
+                UiStyle.Text(new Rect(s.x, s.y + 22, s.width, 22), filled ? (i == 0 ? "HOST" : "READY") : "OPEN", HudStyles.Derive(UiStyle.Small, TextAnchor.MiddleCenter), filled ? Color.white : UiStyle.Muted);
             }
             y += 70;
         }
@@ -232,7 +235,7 @@ namespace BattleLife.UI
                 UiStyle.Fill(new Rect(r.xMax + 8, r.y + 10, 3, r.height - 20), UiStyle.Accent);
             }
             bool b = GUI.Button(r, label, UiStyle.ButtonLeft);
-            GUI.Label(new Rect(r.xMax - 50, r.y, 40, r.height), index, new GUIStyle(UiStyle.Tiny) { alignment = TextAnchor.MiddleRight });
+            GUI.Label(new Rect(r.xMax - 50, r.y, 40, r.height), index, HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight));
             y += 60;
             return b;
         }

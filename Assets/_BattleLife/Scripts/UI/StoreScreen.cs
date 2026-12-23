@@ -185,17 +185,38 @@ namespace BattleLife.UI
 
         // ---- shop ----
 
+        // Grouping, counts and labels are rebuilt only when the data changes, not on every frame (QA perf).
+        sealed class Group<T> { public string Kind, Title, Tag; public List<T> Items; }
+        List<Group<ShopItem>> _shopGroups; object _shopGroupsFor;
+        List<Group<(string id, (string kind, string name, string rarity) info)>> _lockerGroups; object _lockerFor; int _lockerCount = -1;
+        Action<Rect, ShopItem> _drawShopCard;
+        Action<Rect, (string id, (string kind, string name, string rarity) info)> _drawLockerCard;
+        static readonly Dictionary<long, string> PriceText = new();
+        static readonly Dictionary<(string, string), string> SubText = new();
+
+        static string Price(long price)
+        {
+            if (!PriceText.TryGetValue(price, out var s)) PriceText[price] = s = "$ " + price.ToString("N0");
+            return s;
+        }
+
         void DrawShop(Rect body)
         {
-            var groups = _shop.GroupBy(i => i.Kind).OrderBy(g => KindOrder(g.Key)).ToList();
+            if (_shopGroups == null || !ReferenceEquals(_shopGroupsFor, _shop))
+            {
+                _shopGroupsFor = _shop;
+                _shopGroups = _shop.GroupBy(i => i.Kind).OrderBy(g => KindOrder(g.Key))
+                    .Select(g => new Group<ShopItem> { Kind = g.Key, Title = KindTitle(g.Key), Tag = g.Count() + " ITEMS", Items = g.ToList() }).ToList();
+            }
+            _drawShopCard ??= ShopCard;
             float contentH = 0;
-            foreach (var g in groups) contentH += 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
+            foreach (var g in _shopGroups) contentH += 40 + Rows(g.Items.Count, body.width - 20, CardW(g.Kind)) * (CardH(g.Kind) + 16);
             _scroll = GUI.BeginScrollView(body, _scroll, new Rect(0, 0, body.width - 20, contentH));
             float y = 0;
-            foreach (var g in groups)
+            foreach (var g in _shopGroups)
             {
-                Section(ref y, body.width - 20, KindTitle(g.Key), g.Count() + " ITEMS");
-                Grid(ref y, body.width - 20, g.Key, g.ToList(), (r, it) => ShopCard(r, it));
+                Section(ref y, body.width - 20, g.Title, g.Tag);
+                Grid(ref y, body.width - 20, g.Kind, g.Items, _drawShopCard);
             }
             GUI.EndScrollView();
         }
@@ -210,7 +231,7 @@ namespace BattleLife.UI
             {
                 bool afford = _profile.Money >= it.Price;
                 var old = GUI.enabled; GUI.enabled = old && afford;
-                if (GUI.Button(btn, "$ " + it.Price.ToString("N0"), UiStyle.Button)) AskToBuy(it);
+                if (GUI.Button(btn, Price(it.Price), UiStyle.Button)) AskToBuy(it);
                 GUI.enabled = old;
             }
         }
@@ -266,16 +287,28 @@ namespace BattleLife.UI
 
         void DrawLocker(Rect body)
         {
-            var owned = _profile.OwnedItemIds.Select(id => (id, info: Describe(id))).GroupBy(x => x.info.kind).OrderBy(g => KindOrder(g.Key)).ToList();
+            if (_lockerGroups == null || !ReferenceEquals(_lockerFor, _profile) || _lockerCount != _profile.OwnedItemIds.Count)
+            {
+                _lockerFor = _profile; _lockerCount = _profile.OwnedItemIds.Count;
+                _lockerGroups = _profile.OwnedItemIds.Select(id => (id, info: Describe(id))).GroupBy(x => x.info.kind).OrderBy(g => KindOrder(g.Key))
+                    .Select(g => new Group<(string id, (string kind, string name, string rarity) info)> { Kind = g.Key, Title = KindTitle(g.Key), Tag = g.Count() + " OWNED", Items = g.ToList() }).ToList();
+            }
+            _drawLockerCard ??= LockerCard;
             float contentH = 0;
-            foreach (var g in owned) contentH += (g.Key == "weapon" ? StartGunH : 0) + 40 + Rows(g.Count(), body.width - 20, CardW(g.Key)) * (CardH(g.Key) + 16);
+            foreach (var g in _lockerGroups) contentH += (g.Kind == "weapon" ? StartGunH : 0) + 40 + Rows(g.Items.Count, body.width - 20, CardW(g.Kind)) * (CardH(g.Kind) + 16);
             _scroll = GUI.BeginScrollView(body, _scroll, new Rect(0, 0, body.width - 20, contentH));
             float y = 0;
-            foreach (var g in owned)
+            foreach (var g in _lockerGroups)
             {
-                Section(ref y, body.width - 20, KindTitle(g.Key), g.Count() + " OWNED");
-                if (g.Key == "weapon") StartGunBar(ref y, body.width - 20);
-                Grid(ref y, body.width - 20, g.Key, g.ToList(), (r, x) =>
+                Section(ref y, body.width - 20, g.Title, g.Tag);
+                if (g.Kind == "weapon") StartGunBar(ref y, body.width - 20);
+                Grid(ref y, body.width - 20, g.Kind, g.Items, _drawLockerCard);
+            }
+            GUI.EndScrollView();
+        }
+
+        void LockerCard(Rect r, (string id, (string kind, string name, string rarity) info) x)
+        {
                 {
                     if (ItemCard(r, x.id, x.info.kind, x.info.name, x.info.rarity, null)) Select(x.id);
                     var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
@@ -284,9 +317,7 @@ namespace BattleLife.UI
                     if (x.info.kind != "character_skin") { UiStyle.Text(btn, "OWNED", UiStyle.TinyCenter, UiStyle.Good); return; }
                     if (_profile.EquippedSkin == x.id) UiStyle.Text(btn, "EQUIPPED", UiStyle.TinyCenter, UiStyle.Good);
                     else if (GUI.Button(btn, "EQUIP", UiStyle.Button)) Run(() => BackendService.EquipSkin(x.id));
-                });
-            }
-            GUI.EndScrollView();
+                }
         }
 
         const float StartGunH = 82;
@@ -408,14 +439,18 @@ namespace BattleLife.UI
             else
             {
                 string glyph = kind switch { "weapon" => "///", "weapon_skin" => "[#]", "teleport_effect" => "( o )", "banner" => "[=]", _ => "?" };
-                UiStyle.GlowText(pic, glyph, new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleCenter }, rc);
+                UiStyle.GlowText(pic, glyph, HudStyles.Derive(UiStyle.Big, TextAnchor.MiddleCenter), rc);
             }
             if (corner != null) UiStyle.Text(new Rect(r.x + 12, r.y + 10, r.width - 24, 18), corner, UiStyle.Tiny, rc);
 
             float ty = r.yMax - 98;
             GUI.Label(new Rect(r.x + 12, ty, r.width - 24, 26), name, UiStyle.Body);
-            string sub = rarity.ToUpperInvariant();
-            if (!string.IsNullOrEmpty(weaponId)) sub += "  //  " + weaponId.Replace("wpn_", "").Replace('_', ' ').ToUpperInvariant();
+            if (!SubText.TryGetValue((rarity, weaponId), out var sub))
+            {
+                sub = rarity.ToUpperInvariant();
+                if (!string.IsNullOrEmpty(weaponId)) sub += "  //  " + weaponId.Replace("wpn_", "").Replace('_', ' ').ToUpperInvariant();
+                SubText[(rarity, weaponId)] = sub;
+            }
             UiStyle.Text(new Rect(r.x + 12, ty + 24, r.width - 24, 20), sub, UiStyle.Tiny, rc);
             if (hover) UiStyle.Text(new Rect(r.x + 12, ty + 24, r.width - 24, 20), "PREVIEW", HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight), Color.white);
             return GUI.Button(new Rect(r.x, r.y, r.width, r.height - 50), GUIContent.none, GUIStyle.none);
