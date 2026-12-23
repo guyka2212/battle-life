@@ -63,6 +63,9 @@ namespace BattleLife.Fx
 
         public static float Lifetime(Vector3 a, Vector3 b) => Mathf.Max(0.045f, (Vector3.Distance(a, b) + TailLength) / Speed);
 
+        /// Build the pool now (scene load) instead of on the first shot of the match.
+        public static void Prewarm() { if (Application.isPlaying) Ensure(); }
+
         static void Ensure()
         {
             if (_root) return;
@@ -135,14 +138,33 @@ namespace BattleLife.Fx
 
         public static int LiveHoles => _holeSlots?.Live(Time.time) ?? 0;
 
+        /// Every decal texture these pools place (their materials are built by <see cref="Prewarm"/>).
+        public static readonly string[] TextureNames = { "hole_metal", "hole_wood", "hole_dirt", "hole_concrete", "blood_splat" };
+
+        public static string HoleTexture(SurfaceKind surface) => surface switch
+        {
+            SurfaceKind.Metal => "hole_metal", SurfaceKind.Wood => "hole_wood",
+            SurfaceKind.Dirt or SurfaceKind.Grass => "hole_dirt", _ => "hole_concrete",
+        };
+
+        /// Pools and every decal material (each art variant) at scene load: the first bullet hole of a match used to
+        /// build all 88 projectors and HDRP's decal set mid-fight (~1.6 MB of garbage in one frame).
+        public static void Prewarm()
+        {
+            if (!Ensure()) return;
+            var art = FxAssets.Art;
+            foreach (var name in TextureNames)
+            {
+                var variants = art ? art.Variants(name) : null;
+                if (variants != null && variants.Count > 0) foreach (var t in variants) FxAssets.Decal(t);
+                else FxAssets.Decal(name);
+            }
+        }
+
         public static void BulletHole(Vector3 point, Vector3 normal, SurfaceKind surface, float size)
         {
             if (!Ensure()) return;
-            string tex = surface switch
-            {
-                SurfaceKind.Metal => "hole_metal", SurfaceKind.Wood => "hole_wood",
-                SurfaceKind.Dirt or SurfaceKind.Grass => "hole_dirt", _ => "hole_concrete",
-            };
+            string tex = HoleTexture(surface);
             int i = _holeSlots.Take(Time.time, HoleLife);
             Place(_holes[i], tex, point, normal, size, 0.25f);
             _holeT[i] = Time.time;
@@ -187,11 +209,11 @@ namespace BattleLife.Fx
             for (int i = 0; i < n; i++)
             {
                 var go = new GameObject(name);
+                go.SetActive(false);   // inactive before the projector is added: no HDRP registration per pooled slot
                 go.transform.SetParent(_root, false);
                 a[i] = go.AddComponent<DecalProjector>();
                 a[i].drawDistance = 60f;
                 a[i].fadeScale = 0.9f;
-                go.SetActive(false);
             }
             return a;
         }
@@ -237,6 +259,8 @@ namespace BattleLife.Fx
         static Transform _root;
         static Material _brass, _shell, _steel, _artMat;
         static CapsuleCollider[] _colliders;
+
+        public static void Prewarm() => Ensure();
 
         public static int Live => _slots?.Live(Time.time) ?? 0;
 
@@ -368,23 +392,7 @@ namespace BattleLife.Fx
         public static void Flash(Vector3 pos, Color c, float intensity, float range, float duration = 0.05f)
         {
             if (!Application.isPlaying || !Enabled) return;
-            if (!_root)
-            {
-                _root = new GameObject("Fx_FlashLights").transform;
-                _root.gameObject.AddComponent<LightDriver>();
-                _lights = new Light[Capacity]; _until = new float[Capacity]; _peak = new float[Capacity];
-                _slots = new RingSlots(Capacity);
-                for (int i = 0; i < Capacity; i++)
-                {
-                    var go = new GameObject("FlashLight");
-                    go.transform.SetParent(_root, false);
-                    var l = go.AddComponent<Light>();
-                    l.type = LightType.Point;
-                    l.shadows = LightShadows.None;
-                    go.SetActive(false);
-                    _lights[i] = l;
-                }
-            }
+            Ensure();
             int k = _slots.Take(Time.time, duration);
             var light = _lights[k];
             light.transform.position = pos;
@@ -394,6 +402,28 @@ namespace BattleLife.Fx
             light.intensity = intensity * Random.Range(0.75f, 1.1f);
             _until[k] = Time.time + duration;
             light.gameObject.SetActive(true);
+        }
+
+        public static void Prewarm() { if (Application.isPlaying) Ensure(); }
+
+        static void Ensure()
+        {
+            if (_root) return;
+            _root = new GameObject("Fx_FlashLights").transform;
+            _root.gameObject.AddComponent<LightDriver>();
+            _lights = new Light[Capacity]; _until = new float[Capacity]; _peak = new float[Capacity];
+            _slots = new RingSlots(Capacity);
+            for (int i = 0; i < Capacity; i++)
+            {
+                var go = new GameObject("FlashLight");
+                go.transform.SetParent(_root, false);
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.shadows = LightShadows.None;
+                if (!go.TryGetComponent<HDAdditionalLightData>(out _)) go.AddComponent<HDAdditionalLightData>();   // HDRP adds it lazily on first sight otherwise
+                go.SetActive(false);
+                _lights[i] = l;
+            }
         }
 
         sealed class LightDriver : MonoBehaviour
@@ -409,6 +439,25 @@ namespace BattleLife.Fx
                 }
             }
             void OnDestroy() { _root = null; }
+        }
+    }
+
+    // ================================================================ prewarm
+
+    /// <summary>Builds every pooled effect when a match scene loads, so the first shot, hole and flash of a match
+    /// cost nothing extra (measured: the first bot engagement used to allocate ~1.6 MB in one frame).</summary>
+    public static class FxPrewarm
+    {
+        public static bool ShouldPrewarm(string sceneName) =>
+            !string.IsNullOrEmpty(sceneName) && !Core.GameInput.IsMenuScene(sceneName);
+
+        public static void All()
+        {
+            if (!Application.isPlaying) return;
+            Tracers.Prewarm();
+            Decals.Prewarm();
+            Casings.Prewarm();
+            FlashLights.Prewarm();
         }
     }
 }

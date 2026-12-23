@@ -116,6 +116,13 @@ namespace BattleLife.Fx
             Health.AnyDied += OnAnyDied;
             CharacterAnimator.FootPlant += OnFootPlant;
             BattleRoyale.LootCrate.AnyOpened += OnLootOpened;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+            OnSceneLoaded(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (mode == UnityEngine.SceneManagement.LoadSceneMode.Single && FxPrewarm.ShouldPrewarm(scene.name)) FxPrewarm.All();
         }
 
         void OnDestroy()
@@ -125,6 +132,7 @@ namespace BattleLife.Fx
             Health.AnyDied -= OnAnyDied;
             CharacterAnimator.FootPlant -= OnFootPlant;
             BattleRoyale.LootCrate.AnyOpened -= OnLootOpened;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
             if (Instance == this) Instance = null;
         }
 

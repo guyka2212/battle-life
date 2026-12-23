@@ -40,5 +40,30 @@ namespace BattleLife.Tests
             Assert.AreEqual(26, b.fontSize);
             Assert.AreEqual(12, src.fontSize, "the source style is untouched");
         }
+    
+        // Battle for Life 2026-12-23: one-time garbage spikes on the first fight (~1.6 MB) and first kill (~3.5 MB).
+        [Test] public void HudGlyphs_WarmEveryPrintableAscii_IncludingTheKillFeedArrow()
+        {
+            Assert.AreEqual(95, HudGlyphs.Warm.Length);
+            for (char c = ' '; c <= '~'; c++) StringAssert.Contains(c.ToString(), HudGlyphs.Warm);
+            StringAssert.Contains(">", HudGlyphs.Warm);
+        }
+
+        [Test] public void FxPrewarm_RunsForMatchScenesOnly()
+        {
+            Assert.IsFalse(BattleLife.Fx.FxPrewarm.ShouldPrewarm("MainMenu"));
+            Assert.IsFalse(BattleLife.Fx.FxPrewarm.ShouldPrewarm(""));
+            Assert.IsFalse(BattleLife.Fx.FxPrewarm.ShouldPrewarm(null));
+            Assert.IsTrue(BattleLife.Fx.FxPrewarm.ShouldPrewarm("BattleForLife_Graybox"));
+            Assert.IsTrue(BattleLife.Fx.FxPrewarm.ShouldPrewarm("Zombies_Graybox"));
+        }
+
+        [Test] public void DecalPrewarm_CoversEveryTextureAHitCanPlace()
+        {
+            var names = new System.Collections.Generic.List<string>(BattleLife.Fx.Decals.TextureNames);
+            foreach (BattleLife.Fx.SurfaceKind k in System.Enum.GetValues(typeof(BattleLife.Fx.SurfaceKind)))
+                CollectionAssert.Contains(names, BattleLife.Fx.Decals.HoleTexture(k), k.ToString());
+            CollectionAssert.Contains(names, "blood_splat");
+        }
     }
 }

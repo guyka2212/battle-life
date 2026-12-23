@@ -202,7 +202,7 @@ namespace BattleLife.UI
         {
             if (_glyphsWarm || Event.current.type != EventType.Repaint) return;
             _glyphsWarm = true;
-            const string chars = "0123456789 $/.,:-+%#!()[]ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            string chars = HudGlyphs.Warm;
             var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, 0f);
             foreach (var st in new[] { UiStyle.Huge, UiStyle.Big, UiStyle.BigRight, UiStyle.Title, UiStyle.Body, UiStyle.Small,
                                        UiStyle.SmallRight, UiStyle.Tiny, UiStyle.TinyCenter,

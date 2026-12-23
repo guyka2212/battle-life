@@ -44,4 +44,19 @@ namespace BattleLife.UI
 
         public static int CacheCount => _cache.Count;
     }
+
+    /// The characters the HUD puts into the font atlas before play. A glyph first seen mid-match makes TextCore
+    /// rebuild the font's kerning records: the kill feed's ">" cost ~3.5 MB of garbage on the first kill.
+    public static class HudGlyphs
+    {
+        /// Every printable ASCII character (space to '~').
+        public static readonly string Warm = Build();
+
+        static string Build()
+        {
+            var c = new char[126 - 32 + 1];
+            for (int i = 0; i < c.Length; i++) c[i] = (char)(32 + i);
+            return new string(c);
+        }
+    }
 }
