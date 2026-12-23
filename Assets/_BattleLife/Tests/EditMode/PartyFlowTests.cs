@@ -49,5 +49,12 @@ namespace BattleLife.Tests
             StringAssert.Contains("HOST", NetBootstrap.DisconnectNotice(""));
             StringAssert.Contains("TIMED OUT", NetBootstrap.DisconnectNotice("timed out"));
         }
+
+        [Test] public void HostCrash_HidesNgoInternalReason()
+        {
+            // What NGO reports when the host process is killed (seen in the hard-drop retest).
+            string n = NetBootstrap.DisconnectNotice("[Disconnect Event][Client-1][TransportClientId-0][TransportShutdown] NetworkConnectionManager was shutdown. The transport was shutdown.");
+            Assert.AreEqual("THE HOST LEFT OR THE CONNECTION WAS LOST", n);
+        }
     }
 }

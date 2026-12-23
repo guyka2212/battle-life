@@ -229,8 +229,11 @@ namespace BattleLife.Network
             Leave();
         }
 
+        /// NGO's own reasons ("[Disconnect Event][Client-1]...Transport was shutdown.") are diagnostics, not text for
+        /// players: a hard host crash shows the plain lost-connection line (the raw reason still goes to the log).
         public static string DisconnectNotice(string reason) =>
-            string.IsNullOrEmpty(reason) ? "THE HOST LEFT OR THE CONNECTION WAS LOST" : "DISCONNECTED: " + reason.ToUpperInvariant();
+            string.IsNullOrEmpty(reason) || reason.TrimStart().StartsWith("[Disconnect Event]", System.StringComparison.OrdinalIgnoreCase)
+                ? "THE HOST LEFT OR THE CONNECTION WAS LOST" : "DISCONNECTED: " + reason.ToUpperInvariant();
 
         /// The local player's equipped character skin, shared with the party so the lobby shows everyone's look.
         public static string LocalSkin { get; private set; } = "skin_char_recruit";
