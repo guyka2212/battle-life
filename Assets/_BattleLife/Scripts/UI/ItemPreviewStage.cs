@@ -267,7 +267,7 @@ namespace BattleLife.UI
             _ring = TeleportRingFx.Spawn(Place);
             _ring.transform.SetParent(transform, true);
             Adopt(_ring.gameObject);
-            _ringWait = 0.3f;
+            _ringWait = 0.05f;
         }
 
         void ClearModel()
@@ -311,10 +311,12 @@ namespace BattleLife.UI
         /// Platform and lights sized to the model, so a pistol and a soldier are lit alike.
         void SetUpSet()
         {
-            float r = PreviewFraming.Sweep(_extents) * (_subject.Kind == PreviewKind.Weapon ? 0.85f : 1.1f);
+            bool ring = _subject.Kind == PreviewKind.Teleport;
+            float r = ring ? Mathf.Max(_extents.x, _extents.z) * 1.15f           // a ring is round already: no corner to sweep
+                    : PreviewFraming.Sweep(_extents) * (_subject.Kind == PreviewKind.Weapon ? 0.85f : 1.1f);
             _platform.localScale = _edge.localScale = new Vector3(r, 1f, r);
-            _edge.gameObject.SetActive(_subject.Kind != PreviewKind.Teleport);   // nothing else cyan next to the ring
-            float dim = _subject.Kind == PreviewKind.Teleport ? 0.06f : 1f;      // the ring glows on a dark floor
+            _edge.gameObject.SetActive(!ring);   // nothing else cyan next to the ring
+            float dim = ring ? 0.03f : 1f;      // the ring glows on a dark floor
             Aim(_key, new Vector3(0.6f, 0.8f, 0.9f), KeyLux * dim);              // the camera looks along -Z: +X is screen left
             Aim(_fill, new Vector3(-0.9f, 0.25f, 0.7f), FillLux * dim);
             Aim(_rim, new Vector3(-0.6f, 0.7f, -1f), RimLux * dim);

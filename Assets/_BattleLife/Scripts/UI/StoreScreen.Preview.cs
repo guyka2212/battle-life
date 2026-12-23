@@ -72,6 +72,7 @@ namespace BattleLife.UI
         /// Opens the item page (or moves it to another item). Never buys, claims or equips.
         public void Select(string id)
         {
+            Confirm.Cancel();                              // a question about another item must not stay open
             CollectEntries();
             SelectIndex(_entries.FindIndex(e => e.Id == id));
         }
@@ -180,7 +181,7 @@ namespace BattleLife.UI
             }
             UiStyle.Fill(new Rect(view.x, view.y, view.width, 3), rc);
             UiStyle.Brackets(view, new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.5f), 18, 2, 3);
-            if (_hasModel) UiStyle.Text(new Rect(view.x, view.yMax - 32, view.width, 20), "DRAG TO ROTATE     SCROLL TO ZOOM     ARROW KEYS TO BROWSE", UiStyle.TinyCenter, UiStyle.Muted);
+            if (_hasModel) UiStyle.Text(new Rect(view.xMax - 400, view.y + 23, 390, 20), "DRAG TO ROTATE     SCROLL TO ZOOM     ARROW KEYS TO BROWSE", UiStyle.TinyCenter, UiStyle.Muted);
             if (GUI.Button(new Rect(view.x + 14, view.y + 14, 150, 38), "<  ALL ITEMS", UiStyle.Button)) close = true;
             if (_entries.Count > 1)
             {
@@ -310,6 +311,7 @@ namespace BattleLife.UI
             _lit ??= new GUIStyle(UiStyle.Button) { normal = UiStyle.Button.onNormal };   // the safe choice stands out
             if (GUI.Button(no, "CANCEL", _lit)) _confirm.Cancel();
             UiStyle.Brackets(no, UiStyle.Accent, 12, 2, 3);
+            GUI.enabled = _confirm.Armed(Time.unscaledTime);   // greyed for the moment a double click would hit it
             if (GUI.Button(yes, _confirm.Running ? "BUYING..." : "BUY", UiStyle.Button) && !_busy && _confirm.Confirm(Time.unscaledTime, out var id))
                 Run(() => BackendService.BuyItem(id), _confirm.Finish);
             GUI.enabled = old;
