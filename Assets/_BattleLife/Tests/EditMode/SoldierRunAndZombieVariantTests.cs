@@ -89,7 +89,11 @@ namespace BattleLife.Tests
                 var z2 = CharacterAnimator.AttachZombie(r2, ZombieType.Walker, 2);
                 Assert.AreEqual(2, z1.Variant);
                 Assert.AreSame(z1.Renderers[0].sharedMaterial, z2.Renderers[0].sharedMaterial, "one material per variant, not per zombie");
-                Assert.AreSame(a.ZombieMaterial(0, 2), z1.Renderers[0].sharedMaterial);
+                // The variant's material asset. Compared by asset, not by object: right after a LobbyAssets rebuild the
+                // asset's array still holds the previous object for the same .mat until the next domain reload.
+                var expected = UnityEditor.AssetDatabase.GetAssetPath(a.ZombieMaterial(0, 2));
+                Assert.IsNotEmpty(expected);
+                Assert.AreEqual(expected, UnityEditor.AssetDatabase.GetAssetPath(z1.Renderers[0].sharedMaterial));
                 z1.ReleaseGraph(); z2.ReleaseGraph();
             }
             finally { Object.DestroyImmediate(r1); Object.DestroyImmediate(r2); }
