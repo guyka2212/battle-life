@@ -41,6 +41,6 @@ for i in range(int(END * FPS_)):
     if EQ and t < .5: p = mix(basis("Equip", t), p, sst((t - .4) / .1))
     put(p); fr = (t - RT0) / (RT1 - RT0) * RL if rl else -1; place(DET <= fr < ATT); A_.hip(G_, (.006 * math.sin(t * 9) * walk, .005 * abs(math.cos(t * 9)) * walk)); H = cam.matrix_world.copy(); k = sst(ads)
     if k > 0: A_.ads(G_); D = cam.matrix_world.copy(); l = H.translation.lerp(D.translation, k); q = H.to_quaternion().slerp(D.to_quaternion(), k); cam.matrix_world = Matrix.Translation(l) @ q.to_matrix().to_4x4()
-    cam.data.angle_y = math.radians(78 + (AFOV.get(G_, 52) - 78) * k); ka = .35 + .65 * k; cam.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-4 * ks * ka), 4, 'X').inverted() @ Matrix.Translation((0, 0, -.04 * ks * ka)) if ks else cam.matrix_world
+    cam.data.angle_y = math.radians(78 + (AFOV.get(G_, 52) - 78) * k); ka = .35 + .65 * k; cam.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-4 * ks * ka), 4, 'X') @ Matrix.Translation((0, 0, -.04 * ks * ka)) if ks else cam.matrix_world
     im = render(TH); g = bpy.data.images.new("o", im.shape[1], im.shape[0]); g.pixels.foreach_set(im.ravel()); g.filepath_raw = _a[0] + "/f%04d.png" % n; g.file_format = 'PNG'; g.save(); bpy.data.images.remove(g); n += 1
 result = {"frames": n, "seconds": round(END, 2), "reload": [RT0, round(RT1, 2)], "aim": [round(x, 2) for x in ADST]}
