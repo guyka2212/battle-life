@@ -57,14 +57,14 @@ for seg, sec, sp in SEG:
         t = i / VF; dist = v * t; T = {}
         if seg in ("roll", "rollslow"): u = (t % .9) if seg == "roll" else t / 4; dist = 11 / .9 * min(u, .45)
         for new in (0, 1):
-            A = NEW if new else OLD_; cr = 0
-            if seg == "idle": a, ph = K("Idle"), t / (4 if new else 2)
+            A = NEW if new else OLD_; cr = 0; v3 = new or K("CrouchIdle") in OLD_      # v3: the clip set has crouch and roll clips of its own
+            if seg == "idle": a, ph = K("Idle"), t / (4 if v3 else 2)
             elif seg == "fire": a, ph = K("Fire"), t / .6
-            elif seg in ("walk", "back"): a, ph = K("Walk"), dist / (1.5 if new else 1.35)
-            elif seg == "run": a, ph = K("Run"), dist / (5.6 * 38 / 60 if new else 5.0 * .7)
-            elif seg == "cidle": a, ph, cr = (K("CrouchIdle"), t / 4, 0) if new else (K("Idle"), t / 2, 1)
-            elif seg == "cwalk": a, ph, cr = (K("CrouchWalk"), dist / 1.6, 0) if new else (K("Walk"), dist / 1.35, 1)
-            else: a, ph, cr = (K("Roll"), min(1, u / .75), 0) if new else ((K("Run"), min(u, .45) * 2.4 / .7, min(1, 5 * u) if u < .45 else max(0, 1 - 5 * (u - .45))) if u < .45 else (K("Idle"), (u - .45) / 2, max(0, 1 - 5 * (u - .45))))
-            pose(A[a], ph % 1 if seg not in ("roll", "rollslow") or not new else ph, new, cr)
+            elif seg in ("walk", "back"): a, ph = K("Walk"), dist / (1.5 if v3 else 1.35)
+            elif seg == "run": a, ph = K("Run"), dist / (5.6 * 38 / 60 if v3 else 5.0 * .7)
+            elif seg == "cidle": a, ph, cr = (K("CrouchIdle"), t / 4, 0) if v3 else (K("Idle"), t / 2, 1)
+            elif seg == "cwalk": a, ph, cr = (K("CrouchWalk"), dist / 1.6, 0) if v3 else (K("Walk"), dist / 1.35, 1)
+            else: a, ph, cr = (K("Roll"), min(1, u / .75), 0) if v3 else ((K("Run"), min(u, .45) * 2.4 / .7, min(1, 5 * u) if u < .45 else max(0, 1 - 5 * (u - .45))) if u < .45 else (K("Idle"), (u - .45) / 2, max(0, 1 - 5 * (u - .45))))
+            pose(A[a], ph % 1 if seg not in ("roll", "rollslow") or not v3 else ph, new, cr)
         floor_scroll(dist % 1.0); sc.render.filepath = _A[3] + "/%s_%04d.jpg" % (seg, i // FS); bpy.ops.render.render(write_still=True)
 result["done"] = [s[0] for s in SEG]
