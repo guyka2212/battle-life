@@ -6,19 +6,40 @@ _A = list(SCRIPT_ARGS); SCRIPT_ARGS = [_A[3], _A[0], "none", "480", "8"]; RD = r
 SET = _A[4] if len(_A) > 4 else "Rifle"; ONLY = _A[5].split(",") if len(_A) > 5 and _A[5] != "all" else None; VF = 30; FS = int(_A[7]) if len(_A) > 7 else 1; sc.render.fps = 60; up = lambda: bpy.context.view_layer.update()
 def acts(p):
     a = set(bpy.data.actions); ob = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects) if o not in ob]; return {x.name.split("|")[-1].split(".")[0]: x for x in bpy.data.actions if x not in a}
-NEW, OLD_ = acts(_A[1]), acts(_A[2]); r = soldier(1); hold(r, 1); rig = r["rig"]; pb = rig.pose.bones
-sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.use_persistent_data = False
-fm = bpy.data.materials.new("floor"); fm.use_nodes = True; nt = fm.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); ck = nt.nodes.new("ShaderNodeTexChecker"); tc = nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"], ck.inputs["Vector"]); ck.inputs["Scale"].default_value = 2.0; ck.inputs["Color1"].default_value = (.10, .11, .125, 1); ck.inputs["Color2"].default_value = (.17, .185, .205, 1); nt.links.new(ck.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .8
-bpy.ops.mesh.primitive_plane_add(size=40); fl = bpy.context.object; fl.data.materials.append(fm); bg.inputs[0].default_value = (.20, .23, .28, 1)
-for (o, q), e in zip(L, (3.6, 2.2, .8)): o.data.energy = e
-TW, TH_ = 640, 520; sc.render.resolution_x, sc.render.resolution_y = TW, TH_; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92
-def view(yaw, pit):
-    y, p = math.radians(yaw), math.radians(pit); t = Vector((0, -.05, .93)); d = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p))); cam.data.lens = 70; cam.data.sensor_height = 24; D = 2.25 / 2 / (12 / 70); cam.location = t + d * D; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
-    for o, q in L: o.rotation_euler = (math.radians(q[0]), 0, math.radians(-30 + q[2]))
+NEW, OLD_ = acts(_A[1]), acts(_A[2]); sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 12
+fm = bpy.data.materials.new("floor"); fm.use_nodes = True; nt = fm.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); ck = nt.nodes.new("ShaderNodeTexChecker"); tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); nt.links.new(tc.outputs["Object"], mp.inputs[0]); nt.links.new(mp.outputs[0], ck.inputs["Vector"]); ck.inputs["Scale"].default_value = 4.0; ck.inputs["Color1"].default_value = (.07, .078, .09, 1); ck.inputs["Color2"].default_value = (.20, .215, .235, 1); nt.links.new(ck.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .8; mp.inputs["Location"].default_value = (.01, 0, .05)
+bg.inputs[0].default_value = (.055, .065, .08, 1); bg.inputs[1].default_value = 2.2; RIG = []; SPC = 1.72; GAP = .30; PIT = 11
+for new in (0, 1):                                                # each soldier (its own rig) lives in a hidden collection that is shown three times
+    r = soldier(1); hold(r, 1); bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=.84, depth=.04, location=(0, 0, -.02)); d = bpy.context.object; d.data.materials.append(fm); r["all"].append(d); c = bpy.data.collections.new("S%d" % new); r["col"] = c; RIG.append(r)
+    for o in r["all"]:
+        if o.type == 'MESH' and o.hide_render: bpy.data.objects.remove(o, do_unlink=True); continue
+        for q in list(o.users_collection): q.objects.unlink(o)
+        c.objects.link(o)
+    r["all"] = [o for o in c.objects]; sc.collection.children.link(c)
+    for k, yw in enumerate((0, 90, 40)):                          # front, side, 3/4
+        e = bpy.data.objects.new("i", None); e.instance_type = 'COLLECTION'; e.instance_collection = c; e.location = ((k + 3 * new - 2.5) * SPC + (new - .5) * GAP, 0, 0); e.rotation_euler = (0, 0, math.radians(yw)); sc.collection.objects.link(e)
+    r["root"] = [o for o in c.objects if o.parent is None]
+    for o in r["root"]: o.location.z += 100                       # the originals themselves stay far out of the picture
+    c.instance_offset = (0, 0, 100)
+for (o, q), e, rt in zip(L, (4.2, 2.6, 1.6), ((48, 0, -24), (60, 0, 158), (65, 0, 40))): o.data.energy = e; o.rotation_euler = [math.radians(v) for v in rt]
+sc.render.resolution_x, sc.render.resolution_y = 2560, 640; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 93; sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'TEXTURE'; sh.show_shadows = True; sh.shadow_intensity = .35; sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.show_specular_highlight = True; sc.display.light_direction = (-.35, -.55, .76); sc.display.render_aa = '8'; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = .55; sc.view_settings.gamma = 1.15; sh.background_type = 'VIEWPORT'; sh.background_color = (.075, .09, .115)
+ci = bpy.data.images.new("chk", 64, 64); a_ = np.ones((64, 64, 4), F); a_[..., :3] = .42; g_ = np.indices((64, 64)) // 32; a_[(g_[0] + g_[1]) % 2 == 0, :3] = .66; ci.pixels.foreach_set(a_.ravel()); ci.pack(); fm.node_tree.nodes.clear(); tn = fm.node_tree.nodes.new("ShaderNodeTexImage"); tn.image = ci; bo = fm.node_tree.nodes.new("ShaderNodeBsdfDiffuse"); mo = fm.node_tree.nodes.new("ShaderNodeOutputMaterial"); fm.node_tree.links.new(tn.outputs[0], bo.inputs[0]); fm.node_tree.links.new(bo.outputs[0], mo.inputs[0]); fm.node_tree.nodes.active = tn
+for m_ in bpy.data.materials:                                       # workbench shows the active image: the base colour
+    if m_.use_nodes and m_ is not fm:
+        q_ = next((n for n in m_.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if q_ and q_.inputs["Base Color"].links: m_.node_tree.nodes.active = q_.inputs["Base Color"].links[0].from_node
+def floor_scroll(d):
+    """checker cells of 0.25 m, sliding back with the ground"""
+    for r_ in RIG:
+        me = next(o for o in r_["all"] if o.type == 'MESH' and fm.name in [x.name for x in o.data.materials if x]).data
+        for l in me.loops: v = me.vertices[l.vertex_index].co; me.uv_layers[0].data[l.index].uv = (v.x * 2, (v.y - d) * 2)
+        me.update()
+cam.data.type = 'ORTHO'; cam.data.sensor_fit = 'HORIZONTAL'; cam.data.ortho_scale = 6 * SPC + GAP + .05; t = Vector((0, 0, 1.0)); d = Vector((0, -math.cos(math.radians(PIT)), math.sin(math.radians(PIT)))); cam.location = t + d * 20; cam.data.clip_end = 60; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 def pose(ac, ph, new, crouch=0):
+    r = RIG[new]; rig = r["rig"]; pb = rig.pose.bones
     f0, f1 = ac.frame_range; f = f0 + (f1 - f0) * ph
     for x in pb: x.matrix_basis = Matrix.Identity(4)
-    rig.animation_data_create(); rig.animation_data.action = ac; rig.animation_data.action_slot = ac.slots[0]; sc.frame_set(int(math.floor(f)), subframe=f - math.floor(f)); keep = {x.name: x.matrix_basis.copy() for x in pb}; rig.animation_data.action = None
+    rig.animation_data_create(); rig.animation_data.action = ac; rig.animation_data.action_slot = ac.slots[0]; sc.frame_set(int(math.floor(f)), subframe=f - math.floor(f)); keep = {x.name: x.matrix_basis.copy() for x in pb}; rig.animation_data.action = None; rig.location = (0, 0, 100)
     for n, m in keep.items(): pb[n].matrix_basis = m
     pb["Chest"].matrix_basis = Matrix.Identity(4); up()
     if crouch:                                                                                    # CharacterAnimator.CrouchPose: thigh, knee, foot, spine lean, body drop
@@ -27,7 +48,7 @@ def pose(ac, ph, new, crouch=0):
         rx("Spine", 9 * crouch); up(); M = pb["Hips"].matrix.copy(); M.translation.z += 0 * crouch; lo = min(pb[s + "Toes"].matrix.translation.z for s in ("Left", "Right")); M.translation.z -= max(0, lo - .035); pb["Hips"].matrix = M; up()
     if SET == "Rifle": grip_ik(r)
 K = lambda s: "A_Soldier_" + SET + s
-SEG = [("idle", 4.0, 0), ("walk", 3.0, 1.35), ("back", 1.6, -1.35), ("run", 2.6, 5.0), ("fire", 1.2, 0), ("cidle", 3.0, 0), ("cwalk", 2.8, 2.4), ("roll", 2.7, 0), ("rollslow", 3.0, 0)]
+SEG = [("idle", 3.6, 0), ("walk", 3.0, 1.35), ("back", 1.6, -1.35), ("run", 2.6, 5.0), ("fire", 1.2, 0), ("cidle", 2.4, 0), ("cwalk", 2.8, 2.4), ("roll", 1.8, 0), ("rollslow", 3.0, 0)]
 os.makedirs(_A[3], exist_ok=True)
 for seg, sec, sp in SEG:
     if ONLY and seg not in ONLY: continue
@@ -44,6 +65,6 @@ for seg, sec, sp in SEG:
             elif seg == "cidle": a, ph, cr = (K("CrouchIdle"), t / 4, 0) if new else (K("Idle"), t / 2, 1)
             elif seg == "cwalk": a, ph, cr = (K("CrouchWalk"), dist / 1.6, 0) if new else (K("Walk"), dist / 1.35, 1)
             else: a, ph, cr = (K("Roll"), min(1, u / .75), 0) if new else ((K("Run"), min(u, .45) * 2.4 / .7, min(1, 5 * u) if u < .45 else max(0, 1 - 5 * (u - .45))) if u < .45 else (K("Idle"), (u - .45) / 2, max(0, 1 - 5 * (u - .45))))
-            pose(A[a], ph % 1 if seg not in ("roll", "rollslow") or not new else ph, new, cr); fl.location.y = dist % 1.0
-            for k, (yw, pt) in enumerate(((0, 6), (-90, 4), (-40, 12))): view(yw, pt); sc.render.filepath = _A[3] + "/%s_%d%d_%04d.jpg" % (seg, new, k, i // FS); bpy.ops.render.render(write_still=True)
+            pose(A[a], ph % 1 if seg not in ("roll", "rollslow") or not new else ph, new, cr)
+        floor_scroll(dist % 1.0); sc.render.filepath = _A[3] + "/%s_%04d.jpg" % (seg, i // FS); bpy.ops.render.render(write_still=True)
 result["done"] = [s[0] for s in SEG]
