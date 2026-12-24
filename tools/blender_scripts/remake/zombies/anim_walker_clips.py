@@ -30,10 +30,33 @@ def solelow(sd, A, R, toe):
     """lowest point of the foot's real mesh when the ankle is at A"""
     k = FV[sd]; c = S.h[sd + "Toes"] - S.h[sd + "Foot"]; Tf = mat(R, A) @ Matrix.Translation(-S.h[sd + "Foot"]); Tt = mat(R @ Rx(-toe), A + R @ c) @ Matrix.Translation(-S.h[sd + "Toes"]); tz = np.array([[x for x in T[2]] for T in (Tf, Tt)]); w = np.where(np.array(BN)[WI[k]] == sd + "Toes", WW[k], 0).sum(1); return float(((1 - w) * (V0h[k] @ tz[0]) + w * (V0h[k] @ tz[1])).min())
 def sit(sd, F, on=1.): A, R, toe = F; return A - Vector((0, 0, on * solelow(sd, A, R, toe))), R, toe
-CL = {}
+CL = {}; HC = Hands(ST + "/SK_Zombie_Walker_v2.blend"); GAP = (.007, .001); HOFF = {}          # wanted distance of a hand to trousers and shirt, metres
+TS = lambda M: {b: np.array(M[b] @ S.ri[b]) for b in BN}
+def clear_hands(name, fn, n, loop):
+    """moves the hand sideways out of the clothes: per frame the smallest shift that clears, then a smooth curve over those, so the swing keeps its shape"""
+    N = n if loop else n + 1; off = {}; Q = [fn(i) for i in range(N)]
+    for k, sg in (("L", 1), ("R", -1)):
+        need = np.zeros(N)
+        for i, q in enumerate(Q):
+            T = TS(pose(q)); cl = HC.cloth(T); o = 0.
+            while True:
+                g = HC.gap(T, k, cl)
+                if (g[0] >= GAP[0] and g[1] >= GAP[1]) or o > .22: break
+                o += min(.010, max(.003, .7 * max(GAP[0] - g[0], GAP[1] - g[1]))); h = q["hand" + k]; T = TS(pose({**q, "hand" + k: (h[0] + sg * o, h[1], h[2])}))
+            need[i] = o
+        if os.environ.get("FEET"): print("NEED", name, k, (need * 1000).astype(int).tolist())
+        w = max(3, round(.10 * FPS)); ix = np.arange(N); pick = lambda j: need[j % N] if loop else need[np.clip(j, 0, N - 1)]; mx = np.max([pick(ix + d) for d in range(-w, w + 1)], 0)
+        if loop: mx = np.maximum(mx, .45 * mx.max())
+        kr = np.hanning(2 * w + 3)[1:-1]; kr /= kr.sum(); g_ = (lambda j: mx[j % N]) if loop else (lambda j: mx[np.clip(j, 0, N - 1)]); off[k] = sum(kr[d + w] * g_(ix + d) for d in range(-w, w + 1))
+        if not loop: e = np.minimum(ix, N - 1 - ix); off[k] = np.where(need[0] + need[-1] < 1e-6, off[k] * np.clip(e / 4, 0, 1), off[k])
+    HOFF[name] = off; result[name + " hand moved out, mm"] = {k: [round(v.min() * 1000), round(v.max() * 1000)] for k, v in off.items()}
+    def out(i): q = dict(Q[i % N if loop else i]); [q.__setitem__("hand" + k, (q["hand" + k][0] + sg * float(off[k][i % N if loop else i]), *q["hand" + k][1:])) for k, sg in (("L", 1), ("R", -1))]; return q
+    return out
 def clip(name, n, fn, loop, meta):
-    if ONLY and name[9:] not in ONLY: return
+    if ONLY and name[9:] not in ONLY and not (name[9:] == "Idle" and ONLY & {"Attack", "Hit"}): return
+    if name != "A_Zombie_Death": fn = clear_hands(name, fn, n, loop)
     S.err = {}; S.stat = {}; fr = [pose(fn(i % n if loop else i)) for i in range(n + 1)]; CL[name] = dict(n=n, M=fr, basis=[S.basis(M) for M in fr], meta=dict(loop=loop, **meta)); lo = [min(low(P, "Foot", "Toes"), 9) for P in map(skin, fr)]; al = [float(skin(M)[:, 2].min()) for M in fr[::2]]
+    gp_ = [[HC.gap(TS(M), k, c) for k in "LR"] for M in fr for c in [HC.cloth(TS(M))]]; result[name + " deepest hand, mm"] = {w: [round(-min(g[a][b] for g in gp_) * 1000, 1), min(range(len(gp_)), key=lambda i: gp_[i][a][b])] for w, a, b in (("L trousers", 0, 0), ("R trousers", 1, 0), ("L shirt", 0, 1), ("R shirt", 1, 1))}
     result[name] = dict(reach_mm={k: round(v * 1000, 1) for k, v in S.err.items()}, ranges={k: [round(min(v)), round(max(v))] for k, v in S.stat.items()}, lowest_mm=[round(min(al) * 1000), round(max(al) * 1000)], feet_mm=[round(min(lo) * 1000), round(max(lo) * 1000)])
 def lag(x, T, f, z=.45):
     """dead weight: periodic signal through a spring (f Hz, damping z), exact loop because it is done per harmonic"""
@@ -83,19 +106,21 @@ def idle_curves():
     d["clavL"] = (0 * br, 2.2 * br); d["clavR"] = (0 * br, 2.2 * br + 5 * tw); d["handL"] = (.020 * lag(sw, TI, .8), .022 * c(.2), .030 * lag(c(.45), TI, .9)); d["handR"] = (.022 * lag(sw, TI, .7, .3), .035 * lag(c(.3), TI, .7, .3), 0 * br); d["wristL"] = (14 * lag(c(.7) + .5 * c(.1, 3), TI, 1.4), 7 * c(.15)); d["wristR"] = (9 * lag(c(.5) + .4 * c(.3, 2), TI, 1.1), 5 * c(.6)); return d
 IC = idle_curves()
 clip("A_Zombie_Idle", NI, lambda i: build({**BASE, **{k: add(BASE[k], [float(x[i]) for x in v]) for k, v in IC.items()}}), True, dict(draft=True))
-IDLE0 = {**BASE, **{k: add(BASE[k], [float(x[0]) for x in v]) for k, v in IC.items()}}
-# ====================================================================== ATTACK (draft): 1.1 s, rears back, steps in, both hands claw down, drags himself back. Hands land at 0.42 s
+IDLE_D = {**BASE, **{k: add(BASE[k], [float(x[0]) for x in v]) for k, v in IC.items()}}
+IDLE0 = dict(IDLE_D)                                                                         # Death was approved from the earlier pose and keeps it (IDLE_D); Attack and Hit use Idle's real first frame
+if "A_Zombie_Idle" in HOFF: IDLE0.update({"hand" + k: (IDLE_D["hand" + k][0] + sg * float(HOFF["A_Zombie_Idle"][k][0]), *IDLE_D["hand" + k][1:]) for k, sg in (("L", 1), ("R", -1))})
+# ====================================================================== ATTACK (draft): 1.1 s, rears back, steps in, both hands claw down, drags himself back. The hands pass chest height at 0.35 s
 O = offs(dict(hip=[(0, (0, 0, 0)), (.22, (.01, .06, -.01)), (.42, (.02, -.17, -.075)), (.60, (.02, -.13, -.07)), (1.1, (0, 0, 0))], hrot=[(0, (0, 0, 0)), (.22, (-9, -2, 12)), (.42, (8, 2, -10)), (.60, (7, 1, -6)), (1.1, (0, 0, 0))], spine=[(0, (0, 0, 0)), (.24, (-15, 6, 10)), (.43, (12, 6, -12)), (.62, (10, 3, -4)), (1.1, (0, 0, 0))],
     head=[(0, (0, 0, 0)), (.26, (-14, 12, 6)), (.45, (3, 4, -6)), (.56, (-8, -6, 4)), (.68, (4, 6, -4)), (1.1, (0, 0, 0))], clavL=[(0, (0, 0)), (.24, (-8, 14)), (.42, (14, 2)), (1.1, (0, 0))], palmL=[(0, (0, 0, 0)), (.24, (.4, -.9, -.4)), (.44, (.5, -.4, -.6)), (.7, (.4, -.2, -.5)), (1.1, (0, 0, 0))], poleL=[(0, (0, 0, 0)), (.24, (.3, -.5, -.4)), (.44, (.2, -.4, -.5)), (1.1, (0, 0, 0))], clavR=[(0, (0, 0)), (.24, (-10, 16)), (.42, (18, 4)), (1.1, (0, 0))],
     handL=[(0, (0, 0, 0)), (.24, (.07, -.09, .65)), (.42, (-.12, -.33, .46)), (.60, (-.07, -.10, .16)), (1.1, (0, 0, 0))], handR=[(0, (0, 0, 0)), (.24, (-.06, -.18, .74)), (.44, (.17, -.52, .52)), (.64, (.10, -.24, .22)), (1.1, (0, 0, 0))], wristL=[(0, (0, 0)), (.24, (-62, 0)), (.44, (12, 0)), (.60, (30, 0)), (1.1, (0, 0))], wristR=[(0, (0, 0)), (.24, (-44, 0)), (.46, (30, 0)), (.64, (40, 0)), (1.1, (0, 0))],
     palmR=[(0, (0, 0, 0)), (.24, (-.6, -1.2, -.3)), (.44, (-.7, -.2, -1.1)), (.7, (-.5, -.2, -.9)), (1.1, (0, 0, 0))], poleR=[(0, (0, 0, 0)), (.24, (-.4, -.6, -.3)), (.44, (-.2, -.4, -.9)), (1.1, (0, 0, 0))], fR=[(0, (0, 0, 0, 0, 0)), (.18, (0, .0, 0, 0, 0)), (.30, (0, -.15, 0, 0, .07)), (.40, (0, -.27, 0, 0, 0)), (.70, (0, -.27, 0, 0, 0)), (.86, (0, -.13, 0, 0, .05)), (1.0, (0, 0, 0, 0, 0)), (1.1, (0, 0, 0, 0, 0))]), Mono)
-clip("A_Zombie_Attack", 66, lambda i: build(plus(O, i / FPS, IDLE0)), False, dict(draft=True, hit_second=.42))
+clip("A_Zombie_Attack", 66, lambda i: build(plus(O, i / FPS, IDLE0)), False, dict(draft=True, hit_second=.35))
 # ====================================================================== HIT (draft): 0.5 s flinch from the front, starts and ends on the idle's first frame
 Oh = offs(dict(hip=[(0, (0, 0, 0)), (.07, (.01, .045, -.02)), (.24, (0, .02, -.035)), (.5, (0, 0, 0))], hrot=[(0, (0, 0, 0)), (.07, (-6, 2, -8)), (.26, (3, -1, 2)), (.5, (0, 0, 0))], spine=[(0, (0, 0, 0)), (.07, (-17, 9, -17)), (.26, (6, -3, 4)), (.5, (0, 0, 0))], head=[(0, (0, 0, 0)), (.05, (7, -6, 4)), (.13, (-24, 17, -13)), (.30, (8, -6, 4)), (.5, (0, 0, 0))],
     handL=[(0, (0, 0, 0)), (.10, (.12, -.05, .16)), (.28, (-.02, .03, -.05)), (.5, (0, 0, 0))], handR=[(0, (0, 0, 0)), (.10, (-.10, -.14, .10)), (.28, (.02, .05, 0)), (.5, (0, 0, 0))], wristL=[(0, (0, 0)), (.07, (28, 0)), (.18, (-40, 0)), (.33, (10, 0)), (.5, (0, 0))], wristR=[(0, (0, 0)), (.08, (24, 0)), (.19, (-30, 0)), (.34, (8, 0)), (.5, (0, 0))], clavL=[(0, (0, 0)), (.08, (-10, 9)), (.5, (0, 0))], clavR=[(0, (0, 0)), (.08, (8, 6)), (.5, (0, 0))]), Mono)
 clip("A_Zombie_Hit", 30, lambda i: build(plus(Oh, i / FPS, IDLE0)), False, dict(draft=True))
 # ====================================================================== DEATH: 1.6 s, whips back, the bad leg folds, sits down hard, back and head follow, arms and legs flop and lie on the floor by 1.3 s
-ND = 96; b0 = IDLE0; D = {k: Mono(v) for k, v in dict(
+ND = 96; b0 = IDLE_D; D = {k: Mono(v) for k, v in dict(
     hip=[(0, b0["hip"]), (.10, (-.01, .06, -.06)), (.32, (.05, .24, -.21)), (.54, (.075, .44, -.56)), (.67, (.06, .49, -.80)), (.78, (.05, .495, -.785)), (.88, (.05, .50, -.81)), (1.6, (.05, .50, -.81))], hrot=[(0, b0["hrot"]), (.10, (-5, 3, -8)), (.32, (-23, 17, 12)), (.56, (-54, 15, 20)), (.70, (-68, 6, 17)), (.94, (-88, -7, 9)), (1.6, (-88, -7, 9))],
     spine=[(0, b0["spine"]), (.09, (-17, 0, -10)), (.32, (-9, 9, 6)), (.56, (8, 8, 8)), (.72, (10, 3, 5)), (.95, (-24, 0, 3)), (1.6, (-24, 0, 3))], head=[(0, b0["head"]), (.05, (6, -8, 3)), (.15, (-34, 8, -8)), (.36, (-4, 10, 4)), (.58, (20, 6, 6)), (.80, (24, -4, 8)), (1.02, (-26, -8, 26)), (1.09, (-17, -7, 28)), (1.18, (-26, -8, 32)), (1.6, (-26, -8, 32))], headL=[(0, 0), (.12, 0), (.50, 1), (1.6, 1)],
     clavL=[(0, b0["clavL"]), (.10, (-8, 14)), (.6, (0, 8)), (1.0, (-6, 6)), (1.6, (-6, 6))], clavR=[(0, b0["clavR"]), (.10, (-8, 10)), (.6, (0, 6)), (1.0, (-4, 0)), (1.6, (-4, 0))],

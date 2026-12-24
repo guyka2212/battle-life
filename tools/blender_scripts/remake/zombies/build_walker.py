@@ -1,5 +1,5 @@
 # md remake: SK_Zombie_Walker v2, staging only (nothing is written to Assets).
-#   run cloth.py first. args: <cache> <out folder> [res=2048] [ss=2] [stage: all | low]
+#   run cloth.py first. args: <cache> <out folder> [res=2048] [ss=2] [stage: all | low] Afterwards run lods_walker.py: it replaces LOD1 and LOD2 (eyes, boils, collar).
 # Rig = the shipped one, imported read only from the shipped FBX, so bone names, parents and rest pose cannot drift.
 import bpy, bmesh, math, os, json, time
 from mathutils import Vector, Matrix

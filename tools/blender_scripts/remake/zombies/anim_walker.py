@@ -8,7 +8,9 @@ Z = "C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_sc
 exec(open(Z + "anim_core.py", encoding="utf-8").read()); exec(open(Z + "fbx_takes.py", encoding="utf-8").read())
 ST, OUTD = SCRIPT_ARGS[:2]; assert "Assets" not in OUTD; EXPORT = len(SCRIPT_ARGS) < 3 or SCRIPT_ARGS[2] != "0"; FPS = 60; N_ = "SK_Zombie_Walker"; sc = bpy.context.scene; vl = bpy.context.view_layer; result = {}
 bpy.ops.import_scene.fbx(filepath=ST + "/" + N_ + ".fbx"); rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); LODS = {o.name[-1]: o for o in bpy.data.objects if o.type == 'MESH'}; sc.render.fps = FPS; sc.render.fps_base = 1.
-exec(open(Z + "zombies/anim_walker_clips.py", encoding="utf-8").read())
+exec(open(Z + "zombies/hand_check.py", encoding="utf-8").read()); exec(open(Z + "zombies/anim_walker_clips.py", encoding="utf-8").read())
+DEEP = {n: v for n, v in result.items() if n.endswith("deepest hand, mm") and max(x[0] for x in v.values()) > 2}
+if DEEP and not os.environ.get("ALLOW_HANDS"): raise RuntimeError("hand inside the clothes, nothing exported: %s" % DEEP)
 if EXPORT:
     os.makedirs(OUTD, exist_ok=True)
     for a in [a for a in bpy.data.actions]: bpy.data.actions.remove(a)
