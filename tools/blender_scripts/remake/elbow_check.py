@@ -1,4 +1,5 @@
 # md remake: elbows and arm clearance of the soldier clips, from the exported files. args: <soldier fbx> <anims fbx> <clip[,clip]> [frame step=2]
+# optional 5th arg: gun model for the Smg clips (SMG, Shotgun)
 # per clip: elbow swing (deg from straight down, + = outwards, seen from the front of the chest) and the deepest overlap in mm: arm into thigh, forearm into torso, rifle into right forearm, left pistol into thigh
 import bpy, math, json, numpy as np
 from mathutils import Matrix, Vector
@@ -22,13 +23,13 @@ def part(objs, bones, rigid=.6):
     F_ = np.array(F_); u, inv = np.unique(F_, return_inverse=True); return np.concatenate(V)[u], np.concatenate(W_)[u], inv.reshape(-1, 3)
 def obj(n): return bpy.data.objects["SK_Player_Soldier" + n]
 def sets(pist):
-    ob = [obj("_LOD0"), obj("_GloveL_%s_LOD0" % ("Closed" if pist else "Open"))]; return {"thighL": part(ob, ["LeftUpperLeg"]), "armL": part(ob, ["LeftUpperArm", "LeftLowerArm", "LeftHand"]), "foreL": part(ob, ["LeftLowerArm"]), "foreR": part(ob, ["RightLowerArm"]), "torso": part(ob, ["Chest", "Spine", "Hips"])}
+    ob = [obj("_LOD0"), obj("_GloveL_%s_LOD0" % ("Closed" if pist else "Open"))]; return {"legs": part(ob, ["LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"]), "armR": part(ob, ["RightLowerArm", "RightHand"]), "handarmL": part(ob, ["LeftLowerArm", "LeftHand"]), "body": part(ob, ["Chest", "Spine", "Hips", "LeftShoulder", "RightShoulder", "Neck", "Head"]), "thighL": part(ob, ["LeftUpperLeg"]), "armL": part(ob, ["LeftUpperArm", "LeftLowerArm", "LeftHand"]), "foreL": part(ob, ["LeftLowerArm"]), "foreR": part(ob, ["RightLowerArm"]), "torso": part(ob, ["Chest", "Spine", "Hips"])}
 def imp_gun(p):
     a = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); vl.update(); V, T = [], []; k = 0
     for o in [o for o in bpy.data.objects if o not in a]:
         if o.type == 'MESH' and "LOD1" not in o.name and "LOD2" not in o.name: o.data.calc_loop_triangles(); V += [[*(o.matrix_world @ v.co), 1] for v in o.data.vertices]; T += [[k + i for i in t.vertices] for t in o.data.loop_triangles]; k += len(o.data.vertices)
     return np.array(V), T
-RIF = imp_gun(RD + "final/SM_Wpn_AssaultRifle.fbx"); PIS = imp_gun(RD + "../../../Assets/_BattleLife/Art/Models/Weapons/SM_Wpn_Pistol.fbx"); SETS_ = {True: sets(True), False: sets(False)}
+RIF = imp_gun(RD + "final/SM_Wpn_AssaultRifle.fbx"); PIS = imp_gun(RD + "../../../Assets/_BattleLife/Art/Models/Weapons/SM_Wpn_Pistol.fbx"); SMG = imp_gun(RD + "../../../Assets/_BattleLife/Art/Models/Weapons/SM_Wpn_%s.fbx" % (A_[4] if len(A_) > 4 else "SMG")); SETS_ = {True: sets(True), False: sets(False)}
 def deep(P, bvh, lim=.045):
     """deepest point of P behind the surface; judged by the sign at the nearest face and by a ray count so open plates don't fool it"""
     d = 0
@@ -53,7 +54,9 @@ for cl in A_[2].split(","):
         for sd, s in (("Left", 1), ("Right", -1)): v = C @ (M[sd + "LowerArm"].translation - M[sd + "UpperArm"].translation); el[sd].append(math.degrees(math.atan2(s * v.x, -v.z))); vw = M[sd + "LowerArm"].translation - M[sd + "UpperArm"].translation; ew[sd].append(math.degrees(math.atan2(s * vw.x, -vw.z))); wr[sd].append(math.degrees((M[sd + "Hand"].to_3x3().col[1]).angle(M[sd + "Hand"].translation - M[sd + "LowerArm"].translation)))
         bv = lambda p: BVHTree.FromPolygons(sk(p).tolist(), p[2].tolist()); T = {}
         th = bv(SS["thighL"]); T["armL in thigh"] = max(deep(sk(SS["armL"])[::2], th), deep(sk(SS["thighL"])[::2], bv(SS["armL"]))); to = bv(SS["torso"]); T["foreL in torso"] = deep(sk(SS["foreL"])[::3], to); T["foreR in torso"] = deep(sk(SS["foreR"])[::3], to)
-        if pist: G = np.array(M["LeftHand"] @ KLC.inverted()); T["pistolL in thigh"] = deep((PIS[0] @ G.T)[::3, :3], th)
+        if cl.startswith("Smg"):                                             # both forearms and the gun against the whole body, whatever the pose
+            lg = bv(SS["legs"]); bo = bv(SS["body"]); T["armR in legs"] = deep(sk(SS["armR"])[::2], lg); T["armL in legs"] = deep(sk(SS["handarmL"])[::2], lg); T["armR in body"] = deep(sk(SS["armR"])[::2], bo); T["armL in body"] = deep(sk(SS["handarmL"])[::2], bo); G = np.array(M["RightHand"] @ KRS.inverted()); g_ = (SMG[0] @ G.T)[:, :3]; T["gun in body"] = deep(g_, bo, .3); T["gun in legs"] = deep(g_, lg, .3); T["gun in foreR"] = deep(g_, bv(SS["foreR"])); T["gun in foreL"] = deep(g_, bv(SS["foreL"]))
+        elif pist: G = np.array(M["LeftHand"] @ KLC.inverted()); T["pistolL in thigh"] = deep((PIS[0] @ G.T)[::3, :3], th)
         else: G = np.array(M["RightHand"] @ KRG.inverted()); T["rifle in foreR"] = deep((RIF[0] @ G.T)[::2, :3], bv(SS["foreR"]))
         for k, v in T.items(): dp.setdefault(k, []).append((round(v, 1), f - int(f0)))
     result[cl] = {"elbow L": [round(min(el["Left"]), 1), round(max(el["Left"]), 1)], "elbow R": [round(min(el["Right"]), 1), round(max(el["Right"]), 1)], "from the world front L, R": [round(min(ew["Left"]), 1), round(max(ew["Left"]), 1), round(min(ew["Right"]), 1), round(max(ew["Right"]), 1)], "wrist L/R max": [round(max(wr["Left"])), round(max(wr["Right"]))], **{k: {"max": max(v)[0], "at": max(v)[1], "frames over 1 mm": sum(x[0] > 1 for x in v), "of": len(v)} for k, v in dp.items() if max(v)[0] > 0}}

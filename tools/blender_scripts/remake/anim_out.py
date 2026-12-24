@@ -11,7 +11,7 @@ def skin_data(obs):
                 if n in BN: w[v.index, BN.index(n)] = g.weight
         Wt.append(w / np.maximum(w.sum(1, keepdims=True), 1e-6)); V.append(np.array([[*(rig.matrix_world.inverted() @ lod.matrix_world @ v.co), 1] for v in lod.data.vertices], np.float32))
     return np.concatenate(V), np.concatenate(Wt)
-_L = lambda *n: [bpy.data.objects[SN + x] for x in n if SN + x in bpy.data.objects]; SKIN = {"Rifle": skin_data(_L("_LOD2", "_GloveL_Open_LOD2")), "Pistol": skin_data(_L("_LOD2", "_GloveL_Closed_LOD2"))}; V0, W_ = SKIN["Rifle"]; RI = np.array([np.array(S.ri[n]) for n in BN])
+_L = lambda *n: [bpy.data.objects[SN + x] for x in n if SN + x in bpy.data.objects]; SKIN = {"Rifle": skin_data(_L("_LOD2", "_GloveL_Open_LOD2")), "Pistol": skin_data(_L("_LOD2", "_GloveL_Closed_LOD2"))}; SKIN["Smg"] = SKIN["Rifle"]; V0, W_ = SKIN["Rifle"]; RI = np.array([np.array(S.ri[n]) for n in BN])
 GV = np.array([[*(o.matrix_world @ v.co), 1] for o in GUN if o.type == 'MESH' for v in list(o.data.vertices)[::3]], np.float32)
 def skin(M): A = np.einsum('bij,bjk->bik', np.array([np.array(M[n]) for n in BN]), RI); return np.einsum('vb,bij,vj->vi', W_, A[:, :3], V0)
 def gverts(G): return GV @ np.array(G)[:3].T
@@ -42,7 +42,7 @@ def key(name, frames):
         for k in c.keyframe_points: k.interpolation = 'LINEAR'
     return act
 ONLY = [x for x in os.environ.get("BL_CLIPS", "").split(",") if x]; ACTS = {}; META = []; SOLVED = {}
-BANK = {"Rifle": (S, CL, GV), "Pistol": (SP, CLP, GVP)} if "Pistol" in SETS else {"Rifle": (S, CL, GV)}
+BANK = {"Rifle": (S, CL, GV), **({"Pistol": (SP, CLP, GVP)} if "Pistol" in SETS else {}), **({"Smg": (SM, CLS, GVS)} if "Smg" in SETS else {})}
 for W in [w for w in SETS if w in os.environ.get("BL_SETS", ",".join(SETS)).split(",")]:                # BL_SETS + BL_CLIPS: quick partial runs
     S, CK_, GV = BANK[W]; V0, W_ = SKIN[W]
     for k, spec in CK_.items():

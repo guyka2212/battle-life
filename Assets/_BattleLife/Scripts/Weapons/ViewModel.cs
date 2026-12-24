@@ -47,6 +47,11 @@ namespace BattleLife.Weapons
         public bool MagOnHand => _magOnHand;
         public float WalkWeight => _walkW;
         public string ArmsClipSet => _set?.set;
+        /// For tests, probes and the debug overlay: a layer of the arms graph (0 idle/walk, 1 aimed hold, 2 fire, 3 reload, 4 draw).
+        public float ArmsLayerWeight(int layer) => _layers.IsValid() && layer < _layers.GetInputCount() ? _layers.GetInputWeight(layer) : 0f;
+        /// The shot clips on the fire layer now (hip, aimed).
+        public string FireClip => _fire.IsValid() ? _fire.GetAnimationClip().name : null;
+        public string AdsFireClip => _adsFire.IsValid() ? _adsFire.GetAnimationClip().name : null;
 
         PlayerCameraRig _rig;
         WeaponHolder _holder;
@@ -68,7 +73,14 @@ namespace BattleLife.Weapons
         AnimationLayerMixerPlayable _layers;
         AnimationMixerPlayable _loco;
         AnimationClipPlayable _idle, _walk, _fire, _reload, _fireR, _fireL;
+        /// md's aimed clips: the held sight pose, the aimed shots (per hand) and the draw.
+        AnimationClipPlayable _adsHold, _adsFire, _adsFireR, _adsFireL, _equip;
+        /// Fire layer: input 0 the hip shot, input 1 the aimed shot, blended by the aim.
+        AnimationMixerPlayable _fireMix;
+        float _equipT = 99f;
         WeaponViews.ArmsSet _set;
+        // layer order of the arms graph
+        const int LayerLoco = 0, LayerAds = 1, LayerFire = 2, LayerReload = 3, LayerEquip = 4, LayerCount = 5;
 
         void Awake()
         {
@@ -91,7 +103,12 @@ namespace BattleLife.Weapons
 
         void OnDestroy() => DestroyGraph();
 
-        void OnFired() => _fireT = 0f;
+        void OnFired()
+        {
+            _fireT = 0f;
+            // a shot cuts the draw short (its fade starts now), so the recoil shows
+            if (_equip.IsValid()) _equipT = Mathf.Max(_equipT, _equip.GetAnimationClip().length);
+        }
         void OnSkinsChanged() => _shownId = null;   // rebuild with the new look
 
         public void Kick() => Kick(GunHand.Right);
@@ -102,16 +119,20 @@ namespace BattleLife.Weapons
             _kick = 1f;
             hand = DualPistol.ViewHand(hand, _gunL);
             _kickSide = _gunL ? DualPistol.EjectSide(hand) : 0f;
-            if (_graph.IsValid() && _fireL.IsValid() && _fireR.IsValid())
-            {
-                var want = hand == GunHand.Left ? _fireL : _fireR;
-                if (!_fire.Equals(want))
-                {
-                    _graph.Disconnect(_layers, 1);
-                    _graph.Connect(want, 0, _layers, 1);
-                    _fire = want;
-                }
-            }
+            if (!_graph.IsValid()) return;
+            if (_fireL.IsValid() && _fireR.IsValid()) _fire = SwapFire(_fire, hand == GunHand.Left ? _fireL : _fireR, 0);
+            if (_adsFireL.IsValid() && _adsFireR.IsValid()) _adsFire = SwapFire(_adsFire, hand == GunHand.Left ? _adsFireL : _adsFireR, 1);
+        }
+
+        /// Puts that hand's shot clip on the fire mixer's input (0 hip, 1 aimed).
+        AnimationClipPlayable SwapFire(AnimationClipPlayable current, AnimationClipPlayable want, int input)
+        {
+            if (current.Equals(want)) return current;
+            float w = _fireMix.GetInputWeight(input);
+            _graph.Disconnect(_fireMix, input);
+            _graph.Connect(want, 0, _fireMix, input);
+            _fireMix.SetInputWeight(input, w);
+            return want;
         }
 
         void Update()
@@ -122,7 +143,7 @@ namespace BattleLife.Weapons
             _rig.ForceFirstPerson = Ads > 0.5f && _rig.Mode == ViewMode.ThirdPerson;
             _rig.SensitivityScale = Mathf.Lerp(1f, adsSensitivity, Ads);
             string id = _holder.Active?.Stats.id;
-            _rig.Cam.fieldOfView = Mathf.Lerp(GameSettings.FieldOfView, WeaponViews.AdsFov(id), Mathf.SmoothStep(0, 1, Ads));
+            _rig.Cam.fieldOfView = Mathf.Lerp(GameSettings.FieldOfView, WeaponViews.AdsFov(id), ViewModelMath.AdsBlend(Ads));
             DriveAnimation(Time.deltaTime);
         }
 
@@ -132,25 +153,41 @@ namespace BattleLife.Weapons
             if (!_graph.IsValid() || _set == null) return;
             float speed = _motor ? new Vector2(_motor.Velocity.x, _motor.Velocity.z).magnitude : 0f;
             bool grounded = !_motor || _motor.IsGrounded;
-            var w = ViewModelMath.Weights(speed, grounded, Ads, _holder.IsReloading, _fireT,
-                _set.fire ? _set.fire.length : 0f, _walkW, _reloadW, dt);
+            float fireLen = _fire.IsValid() ? _fire.GetAnimationClip().length : 0f;
+            var w = ViewModelMath.Weights(speed, grounded, Ads, _holder.IsReloading, _fireT, fireLen, _walkW, _reloadW, dt);
             _walkW = w.walk; _reloadW = w.reload;
             _loco.SetInputWeight(0, 1f - _walkW);
             _loco.SetInputWeight(1, _walkW);
             _walkTime += dt * ViewModelMath.WalkRate(speed, armsWalkClipSpeed);
             if (_set.walk) _walk.SetTime(Mathf.Repeat(_walkTime, _set.walk.length));
 
+            // Aimed hold: in on the camera's own curve (SmoothStep of Ads over adsTime), so arms and zoom move together.
+            float aim = ViewModelMath.AdsBlend(Ads);
+            if (_adsHold.IsValid()) _layers.SetInputWeight(LayerAds, aim);
+
             _fireT += dt;
             if (_fire.IsValid())
             {
-                _fire.SetTime(Mathf.Min(_fireT, _set.fire.length));
-                _layers.SetInputWeight(1, w.fire);
+                _fire.SetTime(Mathf.Min(_fireT, fireLen));
+                float aimedShot = _adsFire.IsValid() ? aim : 0f;
+                if (_adsFire.IsValid()) _adsFire.SetTime(Mathf.Min(_fireT, _adsFire.GetAnimationClip().length));
+                _fireMix.SetInputWeight(0, 1f - aimedShot);
+                _fireMix.SetInputWeight(1, aimedShot);
+                _layers.SetInputWeight(LayerFire, w.fire);
             }
             if (_reload.IsValid())
             {
                 float p = _holder.IsReloading ? _holder.ReloadProgress : 1f;
                 _reload.SetTime(p * _set.reload.length);
-                _layers.SetInputWeight(2, _reloadW);
+                _layers.SetInputWeight(LayerReload, _reloadW);
+            }
+            if (_equip.IsValid())
+            {
+                float len = _equip.GetAnimationClip().length;
+                if (_holder.IsReloading) _equipT = Mathf.Max(_equipT, len);   // a reload takes over from the draw
+                _equipT += dt;
+                _equip.SetTime(Mathf.Min(_equipT, len));
+                _layers.SetInputWeight(LayerEquip, ViewModelMath.EquipWeight(_equipT, len));
             }
         }
 
@@ -171,7 +208,7 @@ namespace BattleLife.Weapons
             if (_motor && _motor.IsGrounded) _bob += dt * speed * 1.6f;
             float bobAmt = Mathf.Lerp(_arms ? 0.5f : 1f, 0.08f, Ads) * Mathf.Clamp01(speed / 6f);   // the arms' walk clip already sways
             var bob = new Vector3(Mathf.Sin(_bob) * 0.012f, -Mathf.Abs(Mathf.Cos(_bob)) * 0.010f, 0f) * bobAmt;
-            float k = Mathf.SmoothStep(0, 1, Ads);
+            float k = ViewModelMath.AdsBlend(Ads);
 
             UpdateMagazine();
 
@@ -232,6 +269,7 @@ namespace BattleLife.Weapons
 
         void Rebuild(string id, string skin, Color? tint)
         {
+            bool newGun = id != _shownId;   // the draw plays on a weapon change, not on a new skin or team colour
             _shownId = id; _shownSkin = skin; _shownTint = tint;
             DestroyGraph();
             if (_pivot) Destroy(_pivot.gameObject);
@@ -278,7 +316,7 @@ namespace BattleLife.Weapons
             AddRedDot(ViewModelMath.RedDotScale(id));
             PrepareRenderers(_pivot.gameObject);
             AddFill();
-            if (_set != null) BuildGraph();
+            if (_set != null) BuildGraph(newGun);
         }
 
         /// The dual pistols' left gun on md's Socket_Weapon_L, same skin, its magazine on Prop_Mag_L for reloads.
@@ -320,7 +358,7 @@ namespace BattleLife.Weapons
             }
         }
 
-        void BuildGraph()
+        void BuildGraph(bool draw)
         {
             var anim = _arms.GetComponent<Animator>();
             if (!anim) anim = _arms.gameObject.AddComponent<Animator>();   // (Unity null: no ?? on components)
@@ -330,26 +368,52 @@ namespace BattleLife.Weapons
             _graph = PlayableGraph.Create("FP_Arms");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             var output = AnimationPlayableOutput.Create(_graph, "arms", anim);
-            _layers = AnimationLayerMixerPlayable.Create(_graph, 3);   // 0 idle/walk, 1 fire, 2 reload
+            // 0 idle/walk, 1 aimed hold, 2 fire (hip/aimed), 3 reload, 4 draw
+            _layers = AnimationLayerMixerPlayable.Create(_graph, LayerCount);
             _loco = AnimationMixerPlayable.Create(_graph, 2);
             _idle = Clip(_set.idle, true);
             _walk = Clip(_set.walk ? _set.walk : _set.idle, false);
             _graph.Connect(_idle, 0, _loco, 0);
             _graph.Connect(_walk, 0, _loco, 1);
             _loco.SetInputWeight(0, 1f);
-            _graph.Connect(_loco, 0, _layers, 0);
-            _layers.SetInputWeight(0, 1f);
+            _graph.Connect(_loco, 0, _layers, LayerLoco);
+            _layers.SetInputWeight(LayerLoco, 1f);
+            _adsHold = _adsFire = _adsFireR = _adsFireL = _equip = default;
+            _fire = _fireR = _fireL = default;
+            if (_set.ads)
+            {
+                _adsHold = Clip(_set.ads, true);
+                _graph.Connect(_adsHold, 0, _layers, LayerAds);
+            }
             if (_set.fire)
             {
-                _fire = _fireR = Clip(_set.fire, false);
-                _graph.Connect(_fire, 0, _layers, 1);
-                // Dual pistols with md's per-hand clips: the left one waits unconnected until a left shot.
-                if (_set.fireL && _gunL) _fireL = Clip(_set.fireL, false);
+                // The pair (left gun built) uses md's per-hand shots; one pistol keeps the single-gun clip.
+                bool pair = _gunL && _set.fireL;
+                _fireMix = AnimationMixerPlayable.Create(_graph, 2);
+                _fire = _fireR = Clip(pair && _set.fireR ? _set.fireR : _set.fire, false);
+                _graph.Connect(_fire, 0, _fireMix, 0);
+                // the other hand's clip waits unconnected until that hand shoots
+                if (pair) _fireL = Clip(_set.fireL, false);
+                if (_set.adsFire)
+                {
+                    _adsFire = _adsFireR = Clip(_set.adsFire, false);
+                    _graph.Connect(_adsFire, 0, _fireMix, 1);
+                    if (pair && _set.adsFireL) _adsFireL = Clip(_set.adsFireL, false);
+                }
+                _fireMix.SetInputWeight(0, 1f);
+                _graph.Connect(_fireMix, 0, _layers, LayerFire);
             }
             if (_set.reload)
             {
                 _reload = Clip(_set.reload, false);
-                _graph.Connect(_reload, 0, _layers, 2);
+                _graph.Connect(_reload, 0, _layers, LayerReload);
+            }
+            if (_set.equip)
+            {
+                _equip = Clip(_set.equip, false);
+                _graph.Connect(_equip, 0, _layers, LayerEquip);
+                _equipT = draw ? 0f : 99f;
+                _layers.SetInputWeight(LayerEquip, ViewModelMath.EquipWeight(_equipT, _set.equip.length));
             }
             output.SetSourcePlayable(_layers);
             _graph.Play();
@@ -468,6 +532,13 @@ namespace BattleLife.Weapons
             float f = Mathf.Clamp01(reloadProgress) * frames;
             return f >= detach && f < attach;
         }
+
+        /// The aim curve shared by the zoom, the rig's move onto the sight and md's aimed clips (Ads runs 0..1 over adsTime).
+        public static float AdsBlend(float ads) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(ads));
+
+        /// The draw: full while it plays, then hands back to idle over 0.1 s.
+        public static float EquipWeight(float sinceDraw, float length) =>
+            length <= 0f ? 0f : sinceDraw < length ? 1f : Mathf.Clamp01(1f - (sinceDraw - length) / 0.1f);
 
         public static float WalkRate(float speed, float clipSpeed) => Mathf.Clamp(speed / Mathf.Max(0.1f, clipSpeed), 0.6f, 1.9f);
 

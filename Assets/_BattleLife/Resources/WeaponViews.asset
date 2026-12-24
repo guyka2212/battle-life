@@ -34,6 +34,11 @@ MonoBehaviour:
     fire: {fileID: 7887519496761111626, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: -498895387618721243, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fireL: {fileID: 0}
+    fireR: {fileID: 0}
+    equip: {fileID: 0}
+    ads: {fileID: 0}
+    adsFire: {fileID: 0}
+    adsFireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -43,6 +48,11 @@ MonoBehaviour:
     fire: {fileID: -1816698372087170249, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: -4386491818848614760, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fireL: {fileID: 0}
+    fireR: {fileID: 0}
+    equip: {fileID: 0}
+    ads: {fileID: 0}
+    adsFire: {fileID: 0}
+    adsFireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -52,6 +62,11 @@ MonoBehaviour:
     fire: {fileID: 6623821037317903067, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: 8886422211924994790, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fireL: {fileID: 0}
+    fireR: {fileID: 0}
+    equip: {fileID: 0}
+    ads: {fileID: 0}
+    adsFire: {fileID: 0}
+    adsFireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -60,7 +75,12 @@ MonoBehaviour:
     walk: {fileID: 1727848582547184201, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fire: {fileID: 1688409387245420839, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: 2894421185203957687, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
-    fireL: {fileID: 0}
+    fireL: {fileID: -2351059574225913925, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fireR: {fileID: -3619784845149859570, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    equip: {fileID: -7850848961050832262, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    ads: {fileID: -6870513292735646610, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    adsFire: {fileID: -4573089156735934072, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    adsFireL: {fileID: -6945237800681644459, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     detach: 12
     attach: 41
     frames: 54

@@ -8,6 +8,10 @@ namespace BattleLife.Player
     /// <summary>Mouse look and F5 view cycling: first person -> second person (camera in front, facing you) -> third person.</summary>
     public class PlayerCameraRig : MonoBehaviour
     {
+        /// Near plane of the player camera. 5 cm cut the rifle and sniper stocks and the forearm in md's reloads at
+        /// wide FOVs (mt, 2026-12-24); the reloads come to within NearClipNeeded of the eye. HDRP's reversed depth
+        /// keeps the far range stable this close.
+        public const float NearClip = 0.01f;
         public float sensitivity = 0.08f;
         public float eyeHeightRatio = 0.92f;
         public Vector3 thirdPersonOffset = new(0.6f, 0.25f, -3.2f);
@@ -45,7 +49,7 @@ namespace BattleLife.Player
             var camGo = new GameObject("PlayerCamera");
             camGo.tag = "MainCamera";
             Cam = camGo.AddComponent<Camera>();
-            Cam.nearClipPlane = 0.05f;
+            Cam.nearClipPlane = NearClip;
             Cam.fieldOfView = GameSettings.FieldOfView;
             camGo.AddComponent<AudioListener>();
             _yaw = transform.eulerAngles.y;

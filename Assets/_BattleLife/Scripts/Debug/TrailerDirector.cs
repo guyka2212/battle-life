@@ -116,7 +116,7 @@ namespace BattleLife.DebugTools
             camGo.transform.SetParent(transform, false);
             _cam = camGo.AddComponent<Camera>();
             _cam.depth = 100;
-            _cam.nearClipPlane = 0.05f;
+            _cam.nearClipPlane = BattleLife.Player.PlayerCameraRig.NearClip;   // same view model as the player camera
             _cam.farClipPlane = 1500f;
             _cam.fieldOfView = 50f;
             var hd = camGo.AddComponent<HDAdditionalCameraData>();

@@ -24,7 +24,7 @@ namespace BattleLife.EditorTools
 
         static readonly string[] ArmsSets = { "Rifle", "SMG", "Shotgun", "Pistol" };
 
-        /// Arms model, its 16 clips (A_FP_&lt;set&gt;_&lt;Idle|Walk|Fire|Reload&gt;), skins and team masks into WeaponViews.
+        /// Arms model, its clips (A_FP_&lt;set&gt;_&lt;Idle|Walk|Fire|Reload&gt;, plus the pistol pair's Fire_R/_L, Equip, ADS and ADSFire_R/_L), skins and team masks into WeaponViews.
         public static void BuildArms(WeaponViews v)
         {
             v.arms = File.Exists(ArmsFbx) ? AssetDatabase.LoadAssetAtPath<GameObject>(ArmsFbx) : null;
@@ -34,14 +34,19 @@ namespace BattleLife.EditorTools
             v.soldierTeamMask = MaskTexture(Chars + "/Textures/T_Player_Soldier_TeamMask.png");
             if (!v.arms || !File.Exists(ArmsAnims)) return;
 
-            SetupClips(ArmsAnims, n => n.EndsWith("_Idle") || n.EndsWith("_Walk"));
+            SetupClips(ArmsAnims, ArmsClipLoops);
             var clips = AssetDatabase.LoadAllAssetsAtPath(ArmsAnims).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToList();
             var json = JObject.Parse(File.ReadAllText(Chars + "/FPArms.json"));
             var sets = new List<WeaponViews.ArmsSet>();
             foreach (var set in ArmsSets)
             {
                 AnimationClip C(string kind) => clips.Find(c => c.name == $"A_FP_{set}_{kind}");
-                var s = new WeaponViews.ArmsSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") ?? C("Fire_R"), reload = C("Reload"), fireL = C("Fire_L") };
+                var s = new WeaponViews.ArmsSet
+                {
+                    set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") ?? C("Fire_R"), reload = C("Reload"),
+                    fireL = C("Fire_L"), fireR = C("Fire_R"), equip = C("Equip"), ads = C("ADS"),
+                    adsFire = C("ADSFire") ?? C("ADSFire_R"), adsFireL = C("ADSFire_L"),
+                };
                 if (json["reload"]?[set] is JObject r)
                 {
                     s.detach = (int)r["detach"]; s.attach = (int)r["attach"]; s.frames = (int)r["frames"];
@@ -64,6 +69,9 @@ namespace BattleLife.EditorTools
             }
             Debug.Log($"[Arms] {sets.Count} clip sets ({string.Join(",", sets.Select(x => x.set))}), {v.armsSkins.Count} skins");
         }
+
+        /// Arms takes that loop: idle, walk and the aimed hold (A_FP_*_ADS); shots, reloads and the draw play once.
+        public static bool ArmsClipLoops(string clip) => clip.EndsWith("_Idle") || clip.EndsWith("_Walk") || clip.EndsWith("_ADS");
 
         /// Loop flags on every take, re-read from the file (a re-export may change frame ranges).
         public static void SetupClips(string path, System.Func<string, bool> loop)

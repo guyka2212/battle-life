@@ -29,7 +29,11 @@ namespace BattleLife.Weapons
             public AnimationClip idle, walk, fire, reload;
             /// md's left-gun shot for the dual pistols (A_FP_Pistol_Fire_L); `fire` is then the right-gun one.
             public AnimationClip fireL;
-            public int detach = 13, attach = 46, frames = 60;   // reload: mag leaves the gun / goes back in (30 fps)
+            /// md's right-gun shot of the pair (A_FP_Pistol_Fire_R); `fire` stays the single-gun shot.
+            public AnimationClip fireR;
+            /// md's draw (A_FP_<set>_Equip), aimed hold (A_FP_<set>_ADS, looped) and aimed shots (A_FP_<set>_ADSFire[_R|_L]).
+            public AnimationClip equip, ads, adsFire, adsFireL;
+            public int detach = 13, attach = 46, frames = 60;   // reload: mag leaves the gun / goes back in (FPArms.json frames; only the ratio is used)
         }
 
         [Serializable]

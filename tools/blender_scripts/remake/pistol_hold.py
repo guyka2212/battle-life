@@ -13,3 +13,6 @@ KRS = _k(((.68622, 0, -.72739, -.034), (.12306, -.98558, .1161, .0975), (-.71691
 KLP = _k(((.73895, -.21714, .63781, .05946), (-.25873, -.96552, -.02894, .09692), (.6221, -.14363, -.76965, -.03392)))
 # closed left glove (SK_Player_Soldier_GloveL_Closed_*): the exact mirror of the right pistol hold; both hand bones are mirror images at rest
 KLC = Matrix.Diagonal((-1, 1, 1, 1)) @ KRP @ Matrix.Diagonal((-1, 1, 1, 1))
+# SMG: the open left glove around the vertical foregrip (KLP moved onto it, then turned about the round grip so the wrist stays straighter)
+def smg_left(turn, x=0., y=-.143, z=-.075): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Translation((0, -.030, .06)) @ KLP
+KLS = smg_left(-38)
