@@ -135,6 +135,15 @@ def join_copy(objs, name, coll, mats=None):
     for c in cp: c.select_set(True)
     bpy.ops.object.join(); j = cp[0]; j.name = j.data.name = name; return j
 def lod_parts(parts, name, target, coll, keep):
+    """decimate stops short on open borders, so aim lower until the real count fits"""
+    aim_ = target
+    for _ in range(6):
+        o = lod_once(parts, name, aim_, coll, keep); n = len(o.data.polygons)
+        if n <= target * 1.02: break
+        aim_ *= target / n * .97; bpy.data.objects.remove(o, do_unlink=True)
+    else: o = lod_once(parts, name, aim_, coll, keep)
+    return o
+def lod_once(parts, name, target, coll, keep):
     """each piece reduced on its own, so big flat armour keeps its planes; keep = {piece: weight in the budget}"""
     n = {o.name: len(o.data.polygons) for o in parts}; k_ = {o.name: next((v for a, v in keep.items() if a in o.name), 1.0) for o in parts}; r = target / sum(n.values()); full = lambda s: sum(min(1, s * k_[a]) * n[a] for a in n)
     lo, hi = 0.0, 1.0
