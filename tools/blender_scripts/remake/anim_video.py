@@ -9,8 +9,9 @@ def acts(p):
 exec(open(RD + "pistol_hold.py", encoding="utf-8").read()); OLDFIX = RX90.inverted() @ KRG @ KRO.inverted() @ RX90       # old side: the gun where the old rifle socket held it
 def dual(r, new):
     """new: a pistol on each hold socket; old: one pistol where the game had it (the old pistol mount = the rifle mount)"""
-    for k in ("R", "L") if new else ("R",):
-        ob = imp(ST + "/SM_Wpn_Pistol.fbx"); b = root(ob, 0); b.parent = next(o for o in r["all"] if o.name.startswith("Socket_Weapon_%s_Pistol" % k)) if new else r["mount"]; b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = (Matrix.Identity(4) if new else OLDFIX) @ Matrix.Diagonal((*b.scale, 1)); r["all"] += ob
+    smg = SET == "Smg"                                              # one SMG on its own hold socket on both sides
+    for k in ("R", "L") if new and not smg else ("R",):
+        ob = imp(ST + ("/SM_Wpn_SMG.fbx" if smg else "/SM_Wpn_Pistol.fbx")); b = root(ob, 0); b.parent = next(o for o in r["all"] if o.name.startswith("Socket_Weapon_%s_%s" % (k, SET))) if new or smg else r["mount"]; b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = (Matrix.Identity(4) if new or smg else OLDFIX) @ Matrix.Diagonal((*b.scale, 1)); r["all"] += ob
         for o in ob:
             if o.type == 'MESH':
                 for s in o.material_slots: n = s.material.name.split(".")[0]; m = bpy.data.materials.get("PV_" + n) or bpy.data.materials.new("PV_" + n); m.diffuse_color = (*[min(1, v * 1.6 + .02) for v in WC.get(n, ((.3, .3, .3),))[0]], 1); s.material = m
@@ -18,7 +19,7 @@ NEW, OLD_ = acts(_A[1]), acts(_A[2]); sc.render.engine = 'BLENDER_EEVEE'; sc.eev
 fm = bpy.data.materials.new("floor"); fm.use_nodes = True; nt = fm.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); ck = nt.nodes.new("ShaderNodeTexChecker"); tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); nt.links.new(tc.outputs["Object"], mp.inputs[0]); nt.links.new(mp.outputs[0], ck.inputs["Vector"]); ck.inputs["Scale"].default_value = 4.0; ck.inputs["Color1"].default_value = (.07, .078, .09, 1); ck.inputs["Color2"].default_value = (.20, .215, .235, 1); nt.links.new(ck.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .8; mp.inputs["Location"].default_value = (.01, 0, .05)
 bg.inputs[0].default_value = (.055, .065, .08, 1); bg.inputs[1].default_value = 2.2; RIG = []; SPC = 1.72; GAP = .30; PIT = 11
 for new in (0, 1):                                                # each soldier (its own rig) lives in a hidden collection that is shown three times
-    r = soldier(1); hold(r, 1) if SET != "Pistol" else dual(r, new); bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=.84, depth=.04, location=(0, 0, -.02)); d = bpy.context.object; d.data.materials.append(fm); r["all"].append(d); c = bpy.data.collections.new("S%d" % new); r["col"] = c; RIG.append(r)
+    r = soldier(1); hold(r, 1) if SET == "Rifle" else dual(r, new); bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=.84, depth=.04, location=(0, 0, -.02)); d = bpy.context.object; d.data.materials.append(fm); r["all"].append(d); c = bpy.data.collections.new("S%d" % new); r["col"] = c; RIG.append(r)
     for o in r["all"]:
         if "GloveL_" in o.name: o.hide_render = "LOD0" not in o.name or ("Closed" in o.name) != (SET == "Pistol" and new == 1)        # the closed left glove goes with the pistols
         if o.type == 'MESH' and o.hide_render: bpy.data.objects.remove(o, do_unlink=True); continue
@@ -69,7 +70,7 @@ for seg, sec, sp in SEG:
             A = NEW if new else OLD_; cr = 0; v3 = new or K("CrouchIdle") in OLD_      # v3: the clip set has crouch and roll clips of its own
             if seg == "idle": a, ph = K("Idle"), t / (4 if v3 else 2)
             elif seg == "fire" and SET == "Pistol": sh = int(t / (60 / 380)); a, ph = (K("Fire_L" if sh % 2 else "Fire_R"), min(.999, (t - sh * 60 / 380) / .4)) if new else (K("Fire"), t / .5333)      # right, left, right ... at 380 rpm
-            elif seg == "fire": a, ph = K("Fire"), t / .6
+            elif seg == "fire": a, ph = K("Fire"), t / ((.4 if new else .5) if SET == "Smg" else .6)
             elif seg in ("walk", "back"): a, ph = K("Walk"), dist / (1.5 if v3 else 1.35)
             elif seg == "run": a, ph = K("Run"), dist / (5.6 * 38 / 60 if v3 else 5.0 * .7)
             elif seg == "cidle": a, ph, cr = (K("CrouchIdle"), t / 4, 0) if v3 else (K("Idle"), t / 2, 1)

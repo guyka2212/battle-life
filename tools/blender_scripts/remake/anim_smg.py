@@ -11,7 +11,7 @@ SLOC = (0, .235, .018)                                                # middle o
 def sgun(butt, yaw, pitch, cant=0, d=(0, 0, 0)): return gun(butt, yaw, pitch, cant, d, SLOC)
 SEL = {"Right": (-.55, .25, -.8), "Left": (.55, .0, -.85)}; SSW = {"Right": (24, .5), "Left": (24, .5)}
 def smg(P, g, **kw): P = dict(P, gun=g, elbow=SEL, sw=SSW); P.update(kw); return P
-CEL = {"Right": (-.85, .25, -.7), "Left": SEL["Left"]}                   # crouched: right elbow a little out, clear of the stock bars
+CEL = {"Right": (-1, .25, -.55), "Left": SEL["Left"]}                   # crouched: right elbow a little out, clear of the stock bars
 SB = (-.115, -.215, 1.400); SC = (-.115, -.212, 1.412)
 def sidle(t, still=False):
     k = 0 if still else 1; b = k * .5 * (1 - cosw(t, .02)); w2 = k * math.sin(TAU * (2 * t + .13)); w3 = k * math.sin(TAU * (t - .10)); x, y, z = SB
@@ -36,14 +36,14 @@ def _(t):
 @sclip("CrouchWalk", 48, **CL["CrouchWalk"][3])
 def _(t):
     c = lambda ph, k=1: cosw(t, ph * k, k); return smg(CL["CrouchWalk"][0](t), sgun(SC, 3 + 1.4 * c(.09), 1 + 1.0 * c(.13, 2), -12, d=(0, 0, .45 * .013 * c(.07, 2))), elbow=CEL)
-# ---- roll: same body path; the SMG is pulled in to the port position (muzzle up and a little left) and comes up again during the settle
-_SI = sidle(0); STK = dict(yaw=25, pitch=-40, cant=20, butt=(-.200, -.280, 1.450))
+# ---- roll: same body path; the SMG is pulled in to the port position (across the chest, muzzle up and left) and comes up again during the settle
+_SI = sidle(0); STK = dict(yaw=45, pitch=-40, cant=25, butt=(-.075, -.255, 1.370))
 def stuck(w, f_):
     R = Rz(STK["yaw"]) @ Rx(STK["pitch"]) @ Ry(STK["cant"]); L = mat(R, Vector(STK["butt"]) - R @ Vector(SLOC)); G0 = _SI["gun"]
     def f(Cw): a, b = G0(Cw), Cw @ L; return mat(a.to_quaternion().slerp(b.to_quaternion(), w).to_matrix(), a.translation.lerp(b.translation, w) + Cw.to_3x3() @ (Vector((.03, -.06, 0)) * math.exp(-((f_ - 3.8) / 1.8) ** 2)) + Vector((0, 0, .075 * math.exp(-((f_ - 23.) / 3.2) ** 2))))      # the last term lifts gun and arms over the knees while the feet come under
     return f
 def sroll(f, z):
-    P = roll_pose(f, z); e = smooth((f - 24) / 12); er = Vector(P["elbow"]["Right"]).lerp(Vector(SEL["Right"]), e)
+    P = roll_pose(f, z); e = smooth((f - 24) / 12); er = Vector(P["elbow"]["Right"]).lerp(Vector(SEL["Right"]), e) + Vector((-.6, 0, .35)) * math.exp(-((f - 28) / 5) ** 2)
     return dict(P, gun=stuck(R_gw(f), f), elbow={"Right": er, "Left": SEL["Left"]}, sw={"Right": (12, 1.), "Left": (24, .5)})
 _zs = None
 @sclip("Roll", RN, loop=False, **CL["Roll"][3])
