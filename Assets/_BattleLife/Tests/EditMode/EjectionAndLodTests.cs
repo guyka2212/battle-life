@@ -39,9 +39,10 @@ namespace BattleLife.Tests
             var ads = FxMath.Ejection("rifle", 1f, GunRight, GunUp, ViewRight, true, true);
             Assert.Less(hip.sideScale, 1f); Assert.Less(ads.sideScale, hip.sideScale);
             Assert.Greater(hip.backScale, 1f);
+            Assert.Less(hip.up.magnitude, 1f, "a lower arc in first person");
             // worst case of the throw: 2.6 sideways, 1.2 up, 0.3 back (x3): after 0.1 s the case is further back
             // than sideways when aimed, so it goes past the camera instead of across the sight
-            Vector3 v = ads.side * 2.6f * ads.sideScale + ads.up * 1.2f - Vector3.forward * 0.3f * ads.backScale;
+            Vector3 v = ads.side * 2.6f * ads.sideScale + ads.up * 2.0f - Vector3.forward * 0.3f * ads.backScale;
             Assert.Greater(Mathf.Abs(v.z), Mathf.Abs(v.x));
         }
 

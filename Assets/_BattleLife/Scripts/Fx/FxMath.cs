@@ -15,12 +15,13 @@ namespace BattleLife.Fx
         public static EjectionThrow Ejection(string cls, float outward, Vector3 gunRight, Vector3 gunUp, Vector3 viewRight, bool firstPerson, bool aiming)
         {
             var side = cls == "pistol" ? viewRight.normalized * Mathf.Sign(outward == 0f ? 1f : outward) : -gunRight.normalized;
-            var up = gunUp.sqrMagnitude > 0.01f ? gunUp.normalized : Vector3.up;
+            // first person: a lower arc too, so the brass drops out of the bottom of the view instead of rising across it
+            var up = (gunUp.sqrMagnitude > 0.01f ? gunUp.normalized : Vector3.up) * (firstPerson ? 0.4f : 1f);
             return new EjectionThrow
             {
                 side = side, up = up,
-                sideScale = !firstPerson ? 1f : aiming ? 0.35f : 0.6f,
-                backScale = firstPerson ? (aiming ? 3.5f : 3f) : 1f,
+                sideScale = !firstPerson ? 1f : aiming ? 0.2f : 0.25f,
+                backScale = firstPerson ? (aiming ? 3.5f : 4f) : 1f,
             };
         }
 
