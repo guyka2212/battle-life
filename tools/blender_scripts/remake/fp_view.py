@@ -29,19 +29,25 @@ def cull(m):
     nt = m.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); src = out.inputs[0].links[0].from_socket; g = nt.nodes.new("ShaderNodeNewGeometry"); t = nt.nodes.new("ShaderNodeBsdfTransparent"); x = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(g.outputs["Backfacing"], x.inputs[0]); nt.links.new(src, x.inputs[1]); nt.links.new(t.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], out.inputs[0]); m["culled"] = 1
 class FP:
     def __init__(s, folder, anims, skin="Recruit"):
-        a0 = set(bpy.data.actions); ob = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=anims); s.acts = {x.name.split("|")[-1]: x for x in bpy.data.actions if x not in a0}
+        a0 = set(bpy.data.actions); ob = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=anims); s.acts = {x.name.split("|")[-1]: x for x in bpy.data.actions if x not in a0}; s.k = bpy.context.scene.render.fps / 30
         for o in [o for o in bpy.data.objects if o not in ob]: bpy.data.objects.remove(o, do_unlink=True)
-        s.ob = imp(folder + "/SK_FP_Arms.fbx"); s.rig = next(o for o in s.ob if o.type == 'ARMATURE'); s.me = next(o for o in s.ob if o.type == 'MESH'); s.sw = next(o for o in s.ob if o.name.startswith("Socket_Weapon")); s.sc = next(o for o in s.ob if o.name.startswith("Socket_Camera")); s.guns = {}; s.rest = {}
+        s.ob = imp(folder + "/SK_FP_Arms.fbx"); s.rig = next(o for o in s.ob if o.type == 'ARMATURE'); s.me = next(o for o in s.ob if o.type == 'MESH'); s.sw = next(o for o in s.ob if o.name.split(".")[0] == "Socket_Weapon"); s.swl = next((o for o in s.ob if o.name.startswith("Socket_Weapon_L")), None); s.sc = next(o for o in s.ob if o.name.startswith("Socket_Camera")); s.guns = {}; s.rest = {}
         s.folder = folder; s.skin(skin)
     def skin(s, sid):
         d = s.folder + "/Textures/T_FP_Arms"; ap = d + "_ApexWarden_MaskMap.png"; m = pbr("fpa_" + sid, d + "_%s_BaseColor.png" % sid, ap if sid == "ApexWarden" and os.path.exists(ap) else d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % sid); s.me.data.materials.clear(); s.me.data.materials.append(m)
     def pose(s, clip, fr):
-        play(s.rig, s.acts[clip], int(s.acts[clip].frame_range[0]) + fr); bpy.context.view_layer.update()
+        play(s.rig, s.acts[clip], int(s.acts[clip].frame_range[0]) + int(round(fr * s.k))); bpy.context.view_layer.update()
     def gun(s, g, clip="", fr=0):
-        if g not in s.guns: s.guns[g] = gun_obs(g); b = root(s.guns[g], 0); s.rest[g] = [(o, o.matrix_world.copy(), b) for o in s.guns[g]]; s.g0 = b.matrix_world.copy(); s.rest[g] = [(o, b.matrix_world.inverted() @ o.matrix_world) for o in s.guns[g]], b.matrix_world.to_scale()
+        """dual pistols like ViewModel.BuildLeftGun: a second copy on Socket_Weapon_L, its magazine on Prop_Mag_L (one-hand arms: right gun only)"""
+        l = g + "|L"
+        if g.startswith("Pistol") and s.swl: s.gun1(l, clip, fr, s.swl, "Prop_Mag_L")
+        for o in s.guns.get(l, []): o.hide_render = not (g.startswith("Pistol") and s.swl)
+        return s.gun1(g, clip, fr, s.sw, "Prop_Mag")
+    def gun1(s, g, clip, fr, sw, prop):
+        if g not in s.guns: s.guns[g] = gun_obs(g.split("|")[0]); b = root(s.guns[g], 0); s.rest[g] = [(o, o.matrix_world.copy(), b) for o in s.guns[g]]; s.g0 = b.matrix_world.copy(); s.rest[g] = [(o, b.matrix_world.inverted() @ o.matrix_world) for o in s.guns[g]], b.matrix_world.to_scale()
         for k, v in s.guns.items():
-            for o in v: o.hide_render = k != g
-        rel, sc_ = s.rest[g]; l, q, _ = s.sw.matrix_world.decompose(); M = Matrix.Translation(l) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((*sc_, 1)); st = CSET.get(g, "Rifle"); rng = {"Pistol": (12, 41)}.get(st, (13, 46)); s.magon = "Reload" in clip and rng[0] <= fr < rng[1]
+            for o in v: o.hide_render = k.split("|")[0] != g.split("|")[0]
+        rel, sc_ = s.rest[g]; l, q, _ = sw.matrix_world.decompose(); M = Matrix.Translation(l) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((*sc_, 1)); st = CSET.get(g.split("|")[0], "Rifle"); rng = {"Pistol": (12, 41)}.get(st, (13, 46)); s.magon = "Reload" in clip and rng[0] <= fr < rng[1]
         for o, r in rel:
             if o.parent and o.name.split(".")[0].endswith("_Mag"): continue
             if o.parent is None or o.type == 'MESH': o.matrix_world = M @ r
@@ -50,7 +56,7 @@ class FP:
         if mg:
             r = dict((o.name, r) for o, r in rel)[mg.name]; mg.matrix_world = M @ r
             if s.magon:                                                                    # magazine rides Prop_Mag from the detach frame on
-                s.pose(clip, rng[0]); l2, q2, _ = s.sw.matrix_world.decompose(); M2 = Matrix.Translation(l2) @ q2.to_matrix().to_4x4() @ Matrix.Diagonal((*sc_, 1)); pm = s.rig.matrix_world @ s.rig.pose.bones["Prop_Mag"].matrix; rel2 = pm.inverted() @ M2 @ r; s.pose(clip, fr); mg.matrix_world = s.rig.matrix_world @ s.rig.pose.bones["Prop_Mag"].matrix @ rel2
+                s.pose(clip, rng[0]); l2, q2, _ = sw.matrix_world.decompose(); M2 = Matrix.Translation(l2) @ q2.to_matrix().to_4x4() @ Matrix.Diagonal((*sc_, 1)); pm = s.rig.matrix_world @ s.rig.pose.bones[prop].matrix; rel2 = pm.inverted() @ M2 @ r; s.pose(clip, fr); mg.matrix_world = s.rig.matrix_world @ s.rig.pose.bones[prop].matrix @ rel2
         bpy.context.view_layer.update(); return M
     def hip(s, g, bob=(0, 0)):
         n = NUDGE.get(CSET.get(g, "Rifle"), (0, 0, 0)); p = s.sc.matrix_world.translation + Vector((n[0] + bob[0], n[2], -n[1] - bob[1])); cam.matrix_world = Matrix.Translation(p) @ Vector((0, -1, 0)).to_track_quat('-Z', 'Y').to_matrix().to_4x4(); cam.data.angle_y = math.radians(78)

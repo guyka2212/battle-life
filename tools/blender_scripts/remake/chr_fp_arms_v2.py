@@ -3,12 +3,17 @@
 # Same bone names and hierarchy, sockets, object and material names, clip names and lengths, texture names and skins as the shipped arms (chr_fp_arms.py).
 # The two arm bones have a new bind pose (elbow open) and are re-solved in every clip (fp_arm_solve.py): mesh and clip FBX belong together.
 import os, json, sys
+if os.environ.get("BL_FP_STAGE") == "anim": bpy.ops.wm.open_mainfile(filepath=SCRIPT_ARGS[1] + "/SK_FP_Arms_v2.blend")
 assert "Assets" not in os.environ.get("BL_ART_OUT", "Assets"), "set BL_ART_OUT to a staging folder"
 TD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"; RD = TD + "remake/"; AST = TD + "../../Assets/_BattleLife/Art/"
 CACHE, OUTD = SCRIPT_ARGS[:2]; RES = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2048; SS = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 2; STAGE = os.environ.get("BL_FP_STAGE", "all")
 _old = open(TD + "chr_player_soldier.py", encoding="utf-8").read(); exec(_old[:_old.index("def bone_dist_matrix")]); scol = coll
 for _f in ("_sdf.py", "soldier_parts.py", "_bake.py", "fp_parts.py", "fp_arm_solve.py"): exec(open(RD + _f, encoding="utf-8").read())
 NAME = "SK_FP_Arms"; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); os.makedirs(CACHE, exist_ok=True); log = {}; result = {}
+if STAGE == "anim":                                                                    # clips only: rig, mesh and sockets from the last full build
+    vl = bpy.context.view_layer; sc = bpy.context.scene; rig = bpy.data.objects[NAME + "_Rig"]; body_ = bpy.data.objects[NAME]; socks = [o for o in rig.children if o.type == 'EMPTY']; RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    for x in list(bpy.data.actions): bpy.data.actions.remove(x)
+    exec(open(RD + "fp_clips.py", encoding="utf-8").read()); print("RESULT_JSON " + json.dumps(result, default=str), flush=True); os._exit(0)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 vl = bpy.context.view_layer; sc = bpy.context.scene; sc.render.fps = 30; sc.render.fps_base = 1
 # ---------------------------------------------------------------- the shipped rig, read only
@@ -16,19 +21,22 @@ def imp(p, anim=False): a = set(bpy.data.objects); bpy.ops.import_scene.fbx(file
 old = imp(AST + "Models/Characters/SK_FP_Arms.fbx"); vl.update(); orig = next(o for o in old if o.type == 'ARMATURE'); BO = {b.name: ((orig.matrix_world @ b.matrix_local).normalized(), b.length, b.parent.name if b.parent else None, b.use_deform) for b in orig.data.bones}; SOCK = {n: next(o for o in old if o.name.startswith(n)).matrix_world.copy() for n in ("Socket_Camera", "Socket_Weapon")}
 for o in old: bpy.data.objects.remove(o, do_unlink=True)
 REST = {n: v[0].copy() for n, v in BO.items()}
+BO["Prop_Mag_L"] = BO["Prop_Mag"]; _m = Matrix.Diagonal((-1, 1, 1, 1)); REST["Prop_Mag_L"] = _m @ REST["Prop_Mag"] @ _m                                            # new: magazine bone and gun socket of the left pistol
+exec(open(TD + "_bl_fp_grips.py", encoding="utf-8").read()); SOCK["Socket_Weapon_L"] = REST["LeftHand"] @ (_m @ GRIP_R @ _m).inverted() @ Matrix.Rotation(math.pi / 2, 4, 'X')
+result["right socket as built from the grip frame, mm off"] = round(1000 * max((((REST["RightHand"] @ GRIP_R.inverted() @ Matrix.Rotation(math.pi / 2, 4, 'X')).normalized() @ Vector(p)) - SOCK["Socket_Weapon"].normalized() @ Vector(p)).length for p in ((0, 0, 0), (.2, 0, 0), (0, .2, 0), (0, 0, .2))), 3)
 for sd in ("Left", "Right"): U_, F_, w_, e_ = solve_arm(sd, REST[sd + "Hand"]); REST[sd + "UpperArm"], REST[sd + "LowerArm"] = U_, F_; result["rest wrist / elbow bend " + sd] = [round(w_, 1), round(e_, 1)]
-ad_ = bpy.data.armatures.new(NAME + "_Rig"); rig = bpy.data.objects.new(NAME + "_Rig", ad_); scol.objects.link(rig); activate(rig); bpy.ops.object.mode_set(mode='EDIT'); eb = ad_.edit_bones
-for n, (M, L, p, df) in BO.items(): b = eb.new(n); b.head = (0, 0, 0); b.tail = (0, L, 0); b.matrix = REST[n]; b.length = {"UpperArm": A_L1, "LowerArm": A_L2}.get(n.replace("Left", "").replace("Right", ""), L); b.use_deform = n not in ("Prop_Mag",)
+ad_ = bpy.data.armatures.new(NAME + "_Rig"); rig = bpy.data.objects.new(NAME + "_Rig", ad_); scol.objects.link(rig); vl.update(); activate(rig); bpy.ops.object.mode_set(mode='EDIT'); eb = ad_.edit_bones
+for n, (M, L, p, df) in BO.items(): b = eb.new(n); b.head = (0, 0, 0); b.tail = (0, L, 0); b.matrix = REST[n]; b.length = {"UpperArm": A_L1, "LowerArm": A_L2}.get(n.replace("Left", "").replace("Right", ""), L); b.use_deform = not n.startswith("Prop_Mag")
 for n, (M, L, p, df) in BO.items():
     if p: eb[n].parent = eb[p]; eb[n].use_connect = False
 bpy.ops.object.mode_set(mode='OBJECT'); RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
 def bone_empty(name, bone, M): e = bpy.data.objects.new(name, None); scol.objects.link(e); e.empty_display_type = 'ARROWS'; e.empty_display_size = .05; e.parent = rig; e.parent_type = 'BONE'; e.parent_bone = bone; vl.update(); e.matrix_world = M; return e
-socks = [bone_empty("Socket_Camera", "FP_Root", SOCK["Socket_Camera"]), bone_empty("Socket_Weapon", "RightHand", SOCK["Socket_Weapon"])]; vl.update()
+socks = [bone_empty("Socket_Camera", "FP_Root", SOCK["Socket_Camera"]), bone_empty("Socket_Weapon", "RightHand", SOCK["Socket_Weapon"]), bone_empty("Socket_Weapon_L", "LeftHand", SOCK["Socket_Weapon_L"])]; vl.update()
 # ---------------------------------------------------------------- pieces: canonical left arm
 def base(P): return np.minimum(armc(P) if P[:, 1].min() < .02 else np.full(len(P), 9., F), flesh(P))
 def hidden(n):
     if n in ("sleeve", "glove"):
-        cov = [forec_f] if n == "sleeve" else [bplate_f, knuck_f]
+        cov = [forec_f, inner_f] if n == "sleeve" else [bplate_f, knuck_f]
         def g(c, nn):
             k = np.zeros(len(c), bool)
             for f in cov: k |= (f(c + nn * .0022) < -.0004) & (f(c + nn * .0008) < .0002)
@@ -36,7 +44,7 @@ def hidden(n):
             return k
         return g
     if n == "cuff": return lambda c, nn: farmc(c) < -.0018
-    def f(c, nn): d = (armc if n in ("bstrap", "elbow", "estrap", "fore", "fstrap") else palm if n in ("gstrap", "bplate") else flesh)(c); d2 = (armc if n in ("bstrap", "elbow", "estrap", "fore", "fstrap") else palm if n in ("gstrap", "bplate") else flesh)(c + nn * .001); return (d < .0014) & (d2 < d - .0005)
+    def f(c, nn): d = (armc if n in ("bstrap", "elbow", "estrap", "fore", "inner", "fstrap") else palm if n in ("gstrap", "bplate") else flesh)(c); d2 = (armc if n in ("bstrap", "elbow", "estrap", "fore", "inner", "fstrap") else palm if n in ("gstrap", "bplate") else flesh)(c + nn * .001); return (d < .0014) & (d2 < d - .0005)
     return f
 src = {}; TS = .78
 for n, (f, p, (lo, hi), h, tris, rule) in FPARTS.items():
@@ -44,7 +52,7 @@ for n, (f, p, (lo, hi), h, tris, rule) in FPARTS.items():
     if not os.path.exists(fn): FINE = False; v, q = mesh(f, lo, hi, h); FINE = True; np.savez(fn, v=v, q=q)
     d = np.load(fn); src[n] = low_part(n, d["v"], d["q"], tris * TS, False, scol, hidden(n), None)
 NM = list(src); objs = [src[n] for n in NM]
-unwrap(objs, {"sleeve": .42, "bstrap": .55, "elbow": .7, "estrap": .5, "fore": .95, "fstrap": .8, "cuff": .85, "glove": 1.25, "gstrap": 1.1, "bplate": 1.5, "knuck": 1.4, "fplates": 1.25}, margin=.0015)
+unwrap(objs, {"sleeve": .42, "bstrap": .55, "elbow": .7, "estrap": .5, "fore": .95, "fstrap": .8, "cuff": .85, "inner": 1.1, "glove": 1.25, "gstrap": 1.1, "bplate": 1.5, "knuck": 1.4, "fplates": 1.25}, margin=.0015)
 for o in objs: shade(o, False)
 def micro(P, s):
     h = np.zeros(len(P), F); w = s == SUIT
@@ -103,4 +111,5 @@ _s = _old.index("SK = {"); _e = _old.index("trim_band ="); exec(_old[_s:_e])
 SK["Recruit"]["col"].update({SUIT: (.030, .036, .043), ARM_A: (.15, .18, .080), ARM_B: (.24, .245, .245), FRAME: (.045, .049, .055), RUBBER: (.013, .013, .014), WEB: (.20, .155, .090), TRIM: (.75, .30, .045), GLOVE: (.062, .055, .046)})
 exec(open(RD + "fp_maps.py", encoding="utf-8").read())
 for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.wm.save_as_mainfile(filepath=OUTD + "/SK_FP_Arms_v2.blend", compress=True)
 exec(open(RD + "fp_clips.py", encoding="utf-8").read())

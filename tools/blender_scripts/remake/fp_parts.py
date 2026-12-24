@@ -133,12 +133,25 @@ def forec_f(P):
     f = groove(f, b, line([(-.050, .150), (.020, .150), (.036, .134)], u, v), .0135, .0013, .0012); f = np.maximum(f, -np.maximum(cmax(np.abs(u + .010) - .0125, np.abs(v - .115) - .0085, .002), .0110 - b)); return np.minimum(f, np.maximum(np.maximum(np.abs(u + .010) - .0105, np.abs(v - .115) - .0065), np.maximum(b - .0126, .009 - b)))
 def forec_p(P):
     s = fore_p(S_F(P)).copy(); u, v = auv(farm, S_F(P), .055); b = farmc(P); s[(np.abs(u + .010) < .0130) & (np.abs(v - .115) < .0090) & (b < .0131)] = FRAME; s[(np.abs(np.abs(u + .010) - .0055) < .0030) & (np.abs(v - .115) < .0018) & (b > .0118) & (b < .0131)] = LIGHT; return s
+# inner forearm plate: first person looks at the palm side of the left forearm (hand under the handguard), which the soldier's guard leaves open
+IPO = [(-.0220, -.2300), (.0220, -.2300), (.0310, -.2140), (.0270, -.0980), (.0170, -.0760), (-.0170, -.0760), (-.0270, -.0980), (-.0310, -.2140)]
+IPR = [(-.0140, -.2210), (.0140, -.2210), (.0205, -.2090), (.0175, -.1040), (.0095, -.0880), (-.0095, -.0880), (-.0175, -.1040), (-.0205, -.2090)]
+def ipu(P): return np.arctan2(P[:, 0], -P[:, 2]) * .046
+def inner_f(P):
+    b = farmc(P); u, y = ipu(P), P[:, 1]; o = poly(IPO, u, y); r = poly(IPR, u, y); f = plate(b, o, .0006, .0072, .0024); f = np.minimum(f, plate(b, r, .004, .0112, .0028)); f = groove(f, b, np.abs(o + .0040), .0072, .0009, .0010); f = groove(f, b, np.abs(y + .1530) - .0008, .0112, .0009, .0010); f = groove(f, b, np.abs(y + .1430) - .0008, .0112, .0009, .0010)
+    f = np.maximum(f, -np.maximum(cmax(np.abs(u) - .0036, np.abs(y + .1180) - .0190, .0016), .0088 - b)); f = np.minimum(f, np.maximum(cmax(np.abs(u) - .0022, np.abs(y + .1180) - .0174, .0010), np.maximum(b - .0100, .007 - b)))
+    for k in range(4): f = np.maximum(f, -np.maximum(cmax(np.abs(y + .1720 + k * .0095) - .0019, np.abs(u) - .0105, .0012), .0090 - b))
+    return bolts(f, b, u, y, [(.0245, -.2060), (-.0245, -.2060), (.0208, -.1060), (-.0208, -.1060)], .0072, .0024)
+def inner_p(P):
+    b = farmc(P); u, y = ipu(P), P[:, 1]; s = np.full(len(P), ARM_B); r = poly(IPR, u, y); s[r < .0004] = ARM_A; s[(r < .0004) & (np.abs(y + .1480) < .0046)] = TRIM; s[(np.abs(u) < .0040) & (np.abs(y + .1180) < .0194) & (b < .0104)] = FRAME; s[(np.abs(u) < .0024) & (np.abs(y + .1180) < .0176) & (b < .0103) & (b > .0086)] = LIGHT
+    for k in range(4): s[(np.abs(y + .1720 + k * .0095) < .0021) & (np.abs(u) < .0107) & (b < .0100)] = FRAME
+    s[(poly(IPO, u, y) > -.0010) & (b < .0045)] = FRAME; return s
 def ustrapc_p(P): return bstrap_p(S_U(P))
 B2 = lambda y0, y1, r: ((-r, y0, -r), (r, y1, r))
 FPARTS = {   # name: field, paint, bounds, voxel, LOD0 tris, weight rule
     "sleeve": (sleeve_f, sleeve_p, B2(-.70, -.040, .11), .0016, 1700, "arm"), "bstrap": (lambda P: bstrap_f(S_U(P)), ustrapc_p, B2(-.52, -.38, .11), .0014, 420, "LeftUpperArm"),
     "elbow": (onf(elbow_f), lambda P: elbow_p(S_F(P)), B2(-.38, -.22, .10), .0013, 460, "LeftLowerArm"), "estrap": (lambda P: plate(armc(P), np.abs(P[:, 1] - ELY) - .0125, -.001, .0050, .001), sleeve_p, B2(-.33, -.27, .09), .0014, 340, "arm"),
-    "fore": (forec_f, forec_p, B2(-.30, -.03, .10), .0010, 3000, "LeftLowerArm"), "fstrap": (onf(fstrap_f), lambda P: fstrap_p(S_F(P)), B2(-.16, -.07, .09), .0011, 460, "LeftLowerArm"), "cuff": (cuffc_f, cuffc_p, B2(-.065, -.004, .075), .0008, 1500, "wrist"),
+    "fore": (forec_f, forec_p, B2(-.30, -.03, .10), .0010, 3000, "LeftLowerArm"), "inner": (inner_f, inner_p, B2(-.245, -.06, .075), .0008, 1500, "LeftLowerArm"), "fstrap": (lambda P: np.maximum(fstrap_f(S_F(P)), .0015 - poly(IPO, ipu(P), P[:, 1])), lambda P: fstrap_p(S_F(P)), B2(-.16, -.07, .09), .0011, 460, "LeftLowerArm"), "cuff": (cuffc_f, cuffc_p, B2(-.065, -.004, .075), .0008, 1500, "wrist"),
     "glove": (glove_f, glove_p, ((-.055, -.062, -.115), (.10, .20, .035)), .00075, 7600, "hand"), "gstrap": (gstrap_f, gstrap_p, B2(-.010, .018, .055), .0007, 620, "wriststrap"), "bplate": (bplate_f, bplate_p, ((-.04, .004, -.005), (.04, .075, .035)), .00055, 1500, "LeftHand"),
     "knuck": (knuck_f, knuck_p, ((-.05, .055, -.02), (.05, .115, .03)), .0005, 1200, "LeftHand"), "fplates": (fplates_f, fplates_p, ((-.055, .02, -.115), (.105, .20, .03)), .0005, 2700, "fplates")}
 # ---------------------------------------------------------------- weights (bones without the side prefix)
