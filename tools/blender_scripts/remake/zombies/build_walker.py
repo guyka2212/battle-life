@@ -11,7 +11,7 @@ for f in ("zsdf.py", "walker_skin.py", "walker_head.py", "garments.py", "walker_
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Walker_v2"); bpy.context.scene.collection.children.link(scol)
 CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"jacket": (1950, .9), "pants": (1750, .9), "tee": (520, .5)}; CSLOT = {"jacket": JACKET, "pants": PANTS, "tee": TEE}; THICK = {"jacket": .0026, "pants": .0024, "tee": .0016}
-BUD = dict(head=4050, teeth=680, gums=240, eyes=80, jawbone=110, masseter=240, body=1800, handL=1120, handR=1120, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=380, buckle=130, belttail=130, badge=90, cord=180, watch=210, bandage=290, rebar=190, collar=360, pus=400, moss=320)
+BUD = dict(head=4050, teeth=680, gums=240, eyes=80, jawbone=110, masseter=240, body=1850, handL=1120, handR=1120, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=380, buckle=130, belttail=130, badge=90, cord=180, watch=210, bandage=290, rebar=190, collar=360, pus=400, moss=320)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -38,7 +38,7 @@ def quadn(v, q): n = np.cross(v[q[:, 2]] - v[q[:, 0]], v[q[:, 3]] - v[q[:, 1]]);
 src, INFO = {}, {}
 for n, (v, q) in MS.items():
     if n in ("body", "lowleg", "sock", "belt", "toesL", "head", "cord", "collar"):
-        occ = TREE_C if n not in ("sock", "toesL") else bvh(cl + [(MS["boot"][0], np.concatenate([MS["boot"][1][:, :3], MS["boot"][1][:, [0, 2, 3]]]))]); k = visible(v[q].mean(1), quadn(v, q), occ, {"body": .030, "lowleg": .035, "head": .02, "sock": .02, "toesL": .008}.get(n, .02)); INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
+        occ = TREE_C if n not in ("sock", "toesL") else bvh(cl + [(MS["boot"][0], np.concatenate([MS["boot"][1][:, :3], MS["boot"][1][:, [0, 2, 3]]]))]); k = visible(v[q].mean(1), quadn(v, q), occ, {"body": .030, "lowleg": .035, "head": .02, "sock": .02, "toesL": .008}.get(n, .02)); k |= (n == "body") & (np.linalg.norm(v[q].mean(1) - JNT["LKne"], axis=1) < .125); INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
     if n == "moss": k = quadn(v, q); c = v[q].mean(1); d_ = jacket_f(c); q = q[d_ > -.016]
     src[n] = low_part(n, v, q, BUD[n], False, scol)
 tick("low")
@@ -96,6 +96,7 @@ def shell(n):
     fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM) >= 5 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
     if n == "jacket":                                                                       # the arm holes fold over when the arms swing: the inside must exist there
         for sd in "LR": a_, b_, _ = armframe(sd); vis |= np.linalg.norm((v[t].mean(1) - (a_ + V(0, .01, -.16))) * V(1, .8, .75), axis=1) < .165
+    if n == "pants": vis |= np.linalg.norm(v[t].mean(1) - JNT["LKne"], axis=1) < .10      # the knee hole opens when the leg bends
     e = {}; [e.setdefault((min(a, b), max(a, b)), []).append((i, k)) for i, tr in enumerate(t.tolist()) for k, (a, b) in enumerate(((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])))]; bd = [x[0] for x in e.values() if len(x) == 1]
     if n in ("tee", "pants"):                                                               # an edge that only exists because the hidden part was dropped needs no rim
         g = CL[n]; ee = np.sort(np.concatenate([g["t"][:, [0, 1]], g["t"][:, [1, 2]], g["t"][:, [2, 0]]]), 1); u, c_ = np.unique(ee, axis=0, return_counts=True); bv = np.unique(u[c_ == 1]); kd = KDTree(len(bv)); [kd.insert(g["v"][i].tolist(), 0) for i in bv]; kd.balance(); bd = [(i, k) for i, k in bd if kd.find(((v[t[i, k]] + v[t[i, (k + 1) % 3]]) / 2).tolist())[2] < .008]
