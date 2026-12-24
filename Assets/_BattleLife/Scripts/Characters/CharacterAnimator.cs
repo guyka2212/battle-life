@@ -737,24 +737,16 @@ namespace BattleLife.Characters
             return _fpHidden = list.ToArray();
         }
 
-        SkinnedMeshRenderer _shadowLod0;
-        Mesh _fullMesh, _shadowMesh;
+        System.Collections.Generic.List<(SkinnedMeshRenderer lod0, Mesh full, Mesh shadow)> _shadowPairs;
 
         /// While your own body only casts a shadow (first person), LOD0 draws LOD1's mesh: same bones and bind poses,
         /// a third of the triangles in every shadow cascade, and nobody sees the difference in a shadow.
         public void UseShadowBody(bool hidden)
         {
             if (!Model) return;
-            if (!_shadowLod0)
-            {
-                _shadowLod0 = null; _fullMesh = _shadowMesh = null;
-                foreach (var r in Model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                {
-                    if (r.name.EndsWith("LOD0")) { _shadowLod0 = r; _fullMesh = r.sharedMesh; }
-                    else if (r.name.EndsWith("LOD1")) _shadowMesh = r.sharedMesh;
-                }
-            }
-            CharacterRig.SetShadowBody(_shadowLod0, _fullMesh, _shadowMesh, hidden);
+            // Body and each glove: LOD0 swaps to the LOD1 mesh of the same name (never another part's).
+            _shadowPairs ??= CharacterRig.ShadowPairs(Model.GetComponentsInChildren<SkinnedMeshRenderer>(true));
+            foreach (var (lod0, full, shadow) in _shadowPairs) CharacterRig.SetShadowBody(lod0, full, shadow, hidden);
         }
 
         /// Shadows-only switch for everything this character draws (used for the local body in first person).

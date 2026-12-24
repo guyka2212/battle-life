@@ -217,6 +217,7 @@ namespace BattleLife.Fx
             if (local && shooter.TryGetComponent<ViewModel>(out var vm) && shooter.TryGetComponent<PlayerCameraRig>(out var rig)
                 && rig.EffectiveMode == ViewMode.FirstPerson)
             {
+                hand = DualPistol.ViewHand(hand, vm.GunL);   // one pistol on screen: all of it from that gun
                 pos = vm.MuzzlePositionFor(hand);
                 firstPerson = true; aiming = vm.Aiming;
                 fwd = rig.Cam.transform.forward; right = rig.Cam.transform.right;

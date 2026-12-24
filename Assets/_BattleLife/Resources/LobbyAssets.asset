@@ -96,21 +96,21 @@ MonoBehaviour:
     crouchWalk: {fileID: 0}
     roll: {fileID: 0}
     fireL: {fileID: 0}
-    walkSpeed: 1.3245203
-    runSpeed: 4.9073024
+    walkSpeed: 1.3244373
+    runSpeed: 4.9067736
     crouchWalkSpeed: 0
   - set: Pistol
     idle: {fileID: 4556416995848908574, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     walk: {fileID: 3098942488851536950, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     fire: {fileID: 5161709922985586447, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     run: {fileID: -1601485782132601754, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
-    crouchIdle: {fileID: 0}
-    crouchWalk: {fileID: 0}
-    roll: {fileID: 0}
-    fireL: {fileID: 0}
-    walkSpeed: 1.3258588
-    runSpeed: 4.920531
-    crouchWalkSpeed: 0
+    crouchIdle: {fileID: -3986280611372612453, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    crouchWalk: {fileID: -1348788132645177703, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    roll: {fileID: 9081183294121188896, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    fireL: {fileID: -2180179414589848760, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    walkSpeed: 1.5
+    runSpeed: 5.6
+    crouchWalkSpeed: 2
   soldierWalkSpeed: 1.5
   soldierRunSpeed: 5.6
   zombieVariants:

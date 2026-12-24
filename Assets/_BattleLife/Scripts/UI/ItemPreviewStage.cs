@@ -209,7 +209,7 @@ namespace BattleLife.UI
                     var gun = views ? views.ModelFor(subject.WeaponId) : null;
                     if (!gun) return false;
                     _model = Instantiate(gun, _turn);
-                    if (DualPistol.IsDual(subject.WeaponId))
+                    if (DualPistol.IsDualView(subject.WeaponId))
                     {
                         // the pair: the left gun just behind and below the right one, both in the item's skin
                         var pair = Instantiate(gun, _model.transform);

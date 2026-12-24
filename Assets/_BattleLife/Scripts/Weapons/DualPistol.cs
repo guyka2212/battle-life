@@ -24,28 +24,43 @@ namespace BattleLife.Weapons
 
         // ---- the switch ----
         public enum Mode { Auto, On, Off }
-        /// Auto: on once md has delivered both halves (<see cref="ClipsDelivered"/>): the soldier's left-hand fire
-        /// clip AND the first-person arms' Socket_Weapon_L. Never half dual: no "Dual M9" with one gun on screen. On: force it (captures, tests, QA preview). Off: always one pistol.
+        /// Two halves, switched on separately in Auto (coordinator, 2026-12-24):
+        /// - third person (<see cref="Enabled"/>, <see cref="IsDual"/>): bodies, shot order, remote fx, closed glove. On as
+        ///   soon as the soldier's pistol set has md's left-hand fire clip: md's pistol clips are two-gun poses, so a single
+        ///   pistol on them would leave an empty left fist.
+        /// - first person (<see cref="ViewEnabled"/>, <see cref="IsDualView"/>): the view model, HUD / store names and the
+        ///   Shop / Locker preview (text and picture agree). On when the arms also have Socket_Weapon_L.
+        /// On: force both (captures, tests, QA preview). Off: always one pistol.
         public static Mode Switch = Mode.Auto;
-        /// Set by the asset side (LobbyAssets): true when the soldier's pistol set has md's left-hand fire clip.
+        /// Third-person half delivered (default: the soldier's pistol set has A_Soldier_PistolFire_L).
         public static System.Func<bool> ClipsDelivered;
+        /// First-person half delivered (default: the arms have Socket_Weapon_L).
+        public static System.Func<bool> ArmsDelivered;
 
         public static bool Enabled => Switch switch
         {
             Mode.On => true,
             Mode.Off => false,
-            _ => ClipsDelivered != null ? ClipsDelivered() : DefaultDelivered(),
+            _ => ClipsDelivered != null ? ClipsDelivered() : SoldierDelivered(Lobby.LobbyAssets.Load()),
         };
 
-        static bool DefaultDelivered() => Delivered(Lobby.LobbyAssets.Load(), WeaponViews.Load());
+        public static bool ViewEnabled => Switch switch
+        {
+            Mode.On => true,
+            Mode.Off => false,
+            _ => Enabled && (ArmsDelivered != null ? ArmsDelivered() : ArmsHaveLeftSocket(WeaponViews.Load())),
+        };
 
-        /// Both deliveries present: third person (left fire clip) and first person (left socket on the arms).
-        public static bool Delivered(Lobby.LobbyAssets a, WeaponViews v)
+        /// The soldier's half: the pistol set has md's left-hand fire clip.
+        public static bool SoldierDelivered(Lobby.LobbyAssets a)
         {
             if (!a || a.soldierSets == null) return false;
             var s = System.Array.Find(a.soldierSets, x => x.set == "Pistol");
-            return s != null && s.fireL && ArmsHaveLeftSocket(v);
+            return s != null && s.fireL;
         }
+
+        /// Both deliveries present: third person (left fire clip) and first person (left socket on the arms).
+        public static bool Delivered(Lobby.LobbyAssets a, WeaponViews v) => SoldierDelivered(a) && ArmsHaveLeftSocket(v);
 
         static GameObject _armsChecked; static bool _armsLeft;
         public static bool ArmsHaveLeftSocket(WeaponViews v)
@@ -59,10 +74,17 @@ namespace BattleLife.Weapons
             return _armsLeft;
         }
 
+        /// Third person: the body holds the pair and shots alternate right, left.
         public static bool IsDual(string weaponId) => weaponId == WeaponId && Enabled;
+        /// First person, HUD, store and previews: the pair is shown and named.
+        public static bool IsDualView(string weaponId) => weaponId == WeaponId && ViewEnabled;
 
-        /// Client-side name: "Dual M9" for the pair, the catalogue / backend name otherwise.
-        public static string DisplayName(string weaponId, string name) => IsDual(weaponId) ? HudName : name;
+        /// Client-side name: "Dual M9" when the pair is shown in first person, the catalogue / backend name otherwise.
+        public static string DisplayName(string weaponId, string name) => IsDualView(weaponId) ? HudName : name;
+
+        /// The hand a first-person shot's flash, tracer and brass use: a view showing one pistol uses that gun for
+        /// left-hand shots too (the body alternates, the view model can't).
+        public static GunHand ViewHand(GunHand hand, bool viewHasLeftGun) => viewHasLeftGun ? hand : GunHand.Right;
 
         // ---- which gun fires: derived from the shot order, the same rule on every machine ----
 

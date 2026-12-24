@@ -100,6 +100,7 @@ namespace BattleLife.Weapons
         public void Kick(GunHand hand)
         {
             _kick = 1f;
+            hand = DualPistol.ViewHand(hand, _gunL);
             _kickSide = _gunL ? DualPistol.EjectSide(hand) : 0f;
             if (_graph.IsValid() && _fireL.IsValid() && _fireR.IsValid())
             {
@@ -262,7 +263,7 @@ namespace BattleLife.Weapons
                 else if (t.name.EndsWith("_Mag") && t.parent == _gun) _mag = t;
             }
             if (_mag) { _magPos = _mag.localPosition; _magRot = _mag.localRotation; }
-            if (DualPistol.IsDual(id) && _socketWpnL) BuildLeftGun(prefab, id);
+            if (DualPistol.IsDualView(id) && _socketWpnL) BuildLeftGun(prefab, id);
 
             float adsZ = _ads ? _ads.localPosition.z : 0.05f;
             // A model with a real open sight (md gives its lens a material named "Glass") is aimed through

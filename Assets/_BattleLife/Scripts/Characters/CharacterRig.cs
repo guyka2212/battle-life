@@ -81,6 +81,20 @@ namespace BattleLife.Characters
             if (lod0.sharedMesh != want) lod0.sharedMesh = want;
         }
 
+        /// Each "X_LOD0" renderer with the mesh of its own "X_LOD1" (body, open glove, closed glove).
+        public static List<(SkinnedMeshRenderer lod0, Mesh full, Mesh shadow)> ShadowPairs(SkinnedMeshRenderer[] renderers)
+        {
+            var list = new List<(SkinnedMeshRenderer, Mesh, Mesh)>();
+            foreach (var r in renderers)
+            {
+                if (!r || !r.name.EndsWith("_LOD0")) continue;
+                string stem = r.name.Substring(0, r.name.Length - 5);
+                var lod1 = System.Array.Find(renderers, x => x && x.name == stem + "_LOD1");
+                if (lod1 && r.sharedMesh && lod1.sharedMesh) list.Add((r, r.sharedMesh, lod1.sharedMesh));
+            }
+            return list;
+        }
+
         public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only, Material overrideMaterial = null)
         {
             var mat = overrideMaterial ? overrideMaterial : skin?.material;
@@ -204,7 +218,8 @@ namespace BattleLife.Characters
         public static string[] GloveOpenLNames = { "SK_Player_Soldier_GloveL_Open" }, GloveClosedLNames = { "SK_Player_Soldier_GloveL_Closed" };
 
         /// Shows the closed left glove (dual pistols) or the open one (everything else). Returns whether the model has
-        /// both variants (false = untouched).
+        /// both variants (false = untouched). Switches Renderer.enabled, not the GameObject: <see cref="ApplySoldierSkin"/>
+        /// owns SetActive (which LODs exist on this body) and runs again on every skin / team tint change.
         public static bool SetLeftGlove(Transform model, bool closed)
         {
             if (!model) return false;
@@ -219,8 +234,9 @@ namespace BattleLife.Characters
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
                 string n = StripLod(t.name);
-                if (System.Array.IndexOf(GloveOpenLNames, n) >= 0) t.gameObject.SetActive(!closed);
-                else if (System.Array.IndexOf(GloveClosedLNames, n) >= 0) t.gameObject.SetActive(closed);
+                bool isOpen = System.Array.IndexOf(GloveOpenLNames, n) >= 0;
+                if (!isOpen && System.Array.IndexOf(GloveClosedLNames, n) < 0) continue;
+                if (t.TryGetComponent<Renderer>(out var r)) r.enabled = isOpen ? !closed : closed;
             }
             return true;
         }

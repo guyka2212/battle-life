@@ -12,12 +12,17 @@ def pist(sd, x, y, z, yaw=0, pitch=0, cant=0, d=(0, 0, 0)):
     """top of the grip at (x outwards, y, z) in the chest's rest frame, muzzle direction in the world: yaw + = inwards, pitch + = down, cant + = sights lean inwards"""
     s = 1 if sd == "Left" else -1; R = Rz(-s * yaw) @ Rx(pitch) @ Ry(-s * cant); return lambda Cw: mat(R, Cw @ Vector((s * x, y, z)) + Vector(d))
 PEL = {"Right": (-.42, .15, -.9), "Left": (.42, .10, -.9)}; TURN = 27.                # chest yaw taken out of the rifle's bladed stance
+import json as _j
+LOUT = _j.loads(os.environ.get("BL_LOUT", "{}"))
+def lout(clip, x, lim=6):
+    """left elbow of one clip: outward share of its direction. It stands as far out as the right one and clear of chest and thigh; the wrist may pull it only `lim` degrees"""
+    x = LOUT.get(clip, x); return dict(elbow={"Right": PEL["Right"], "Left": (x, .10, -.9)}, sw={"Left": (lim, 1.)})
 def pair(P, r, l=None, turn=TURN, clav=(8, 1), **kw):
     p, ro, y = P["spine"]; P = dict(P, spine=(p, ro, y + turn), clavR=clav, clavL=clav, elbow=PEL, sw={}); P.update(kw); P["gun"] = pist("Right", *r[:3], **(r[3] if len(r) > 3 else {})); l = l or r; P["gunL"] = pist("Left", *l[:3], **(l[3] if len(l) > 3 else {})); return P
 IDL = (.128, -.455, 1.440)
 def pidle(t, still=False):
     k = 0 if still else 1; b = k * .5 * (1 - cosw(t, .02)); w3 = k * math.sin(TAU * (t - .10)); w2 = k * math.sin(TAU * (2 * t + .13)); x, y, z = IDL; P = idle_pose(t, still)
-    return pair(P, (x, y, z + .004 * b, dict(yaw=2 + .8 * w3, pitch=1 - 1.2 * b + .5 * w2, cant=8)), (x + .004, y + .012, z - .004 + .005 * b, dict(yaw=2 - .8 * w3, pitch=2 - 1.0 * b - .5 * w2, cant=8)), clav=(8, 1 + 1.5 * b))
+    return pair(P, (x, y, z + .004 * b, dict(yaw=2 + .8 * w3, pitch=1 - 1.2 * b + .5 * w2, cant=8)), (x + .004, y + .012, z - .004 + .005 * b, dict(yaw=2 - .8 * w3, pitch=2 - 1.0 * b - .5 * w2, cant=8)), clav=(8, 1 + 1.5 * b), **lout("Idle", .85))
 @pclip("Idle", 240)
 def _(t): return pidle(t)
 def pkick(f): return (f / 1.6) * math.exp(1 - f / 1.6) if f >= 0 else 0.
@@ -31,7 +36,7 @@ pclip("Fire", 24, shot_frames=[0], hand="right")(pfire("Right")); pclip("Fire_R"
 @pclip("Walk", 60, **CL["Walk"][3])
 def _(t):
     c = lambda ph, k=1: cosw(t, ph * k, k); x, y, z = IDL; P = CL["Walk"][0](t); zz = dict(d=(0, 0, .45 * .019 * c(.055, 2)))
-    return pair(P, (x, y + .012 * c(.52), z, dict(yaw=2 + 1.2 * c(.09), pitch=2 + 1.5 * c(.12, 2), cant=8, **zz)), (x + .003, y + .010 - .012 * c(.52), z, dict(yaw=2 - 1.2 * c(.09), pitch=2 + 1.5 * c(.17, 2), cant=8, **zz)), clav=(8, 1 - 1.4 * c(.10, 2)))
+    return pair(P, (x, y + .012 * c(.52), z, dict(yaw=2 + 1.2 * c(.09), pitch=2 + 1.5 * c(.12, 2), cant=8, **zz)), (x + .003, y + .010 - .012 * c(.52), z, dict(yaw=2 - 1.2 * c(.09), pitch=2 + 1.5 * c(.17, 2), cant=8, **zz)), clav=(8, 1 - 1.4 * c(.10, 2)), **lout("Walk", .85))
 @pclip("Run", 38, **CL["Run"][3])
 def _(t):                                                                      # arms drive a little against the legs, pistols stay up and pointing ahead
     c = lambda ph, k=1: cosw(t, ph * k, k); P = CL["Run"][0](t); zz = dict(d=(0, 0, .35 * .036 * c(.105, 2)))
@@ -40,11 +45,11 @@ CID = (.128, -.450, 1.495)
 @pclip("CrouchIdle", 240)
 def _(t):
     b = .5 * (1 - cosw(t, .02)); w3 = math.sin(TAU * (t - .10)); w2 = math.sin(TAU * (2 * t + .13)); x, y, z = CID
-    return pair(CL["CrouchIdle"][0](t), (x, y, z + .004 * b, dict(yaw=2 + .7 * w3, pitch=1 - .9 * b + .4 * w2, cant=8)), (x + .004, y + .010, z - .004 + .005 * b, dict(yaw=2 - .7 * w3, pitch=2 - .8 * b - .4 * w2, cant=8)), clav=(8, 1 + 1.5 * b))
+    return pair(CL["CrouchIdle"][0](t), (x, y, z + .004 * b, dict(yaw=2 + .7 * w3, pitch=1 - .9 * b + .4 * w2, cant=8)), (x + .004, y + .010, z - .004 + .005 * b, dict(yaw=2 - .7 * w3, pitch=2 - .8 * b - .4 * w2, cant=8)), clav=(8, 1 + 1.5 * b), **lout("CrouchIdle", .95))
 @pclip("CrouchWalk", 48, **CL["CrouchWalk"][3])
 def _(t):
     c = lambda ph, k=1: cosw(t, ph * k, k); x, y, z = CID; zz = dict(d=(0, 0, .45 * .013 * c(.07, 2)))
-    return pair(CL["CrouchWalk"][0](t), (x, y + .010 * c(.52), z, dict(yaw=2 + 1.0 * c(.09), pitch=1 + 1.2 * c(.13, 2), cant=8, **zz)), (x + .003, y + .008 - .010 * c(.52), z, dict(yaw=2 - 1.0 * c(.09), pitch=2 + 1.2 * c(.18, 2), cant=8, **zz)), clav=(8, 1 - c(.10, 2)))
+    return pair(CL["CrouchWalk"][0](t), (x, y + .010 * c(.52), z, dict(yaw=2 + 1.0 * c(.09), pitch=1 + 1.2 * c(.13, 2), cant=8, **zz)), (x + .003, y + .008 - .010 * c(.52), z, dict(yaw=2 - 1.0 * c(.09), pitch=2 + 1.2 * c(.18, 2), cant=8, **zz)), clav=(8, 1 - c(.10, 2)), **lout("CrouchWalk", .95))
 # ---- roll: same body path; both pistols tucked against the chest, muzzles up, out again during the settle
 _PI = pidle(0); SP.solve(_PI); QHP = (SP.Cw.to_3x3().transposed() @ (Rz(_PI["head"][2]) @ Rx(_PI["head"][0]) @ Ry(_PI["head"][1]))).to_quaternion()
 def ptuck(sd, w, G0):
@@ -54,7 +59,7 @@ def ptuck(sd, w, G0):
 R_pw = Mono([(0, .15), (5, 1), (18, 1), (21, .92), (25, .40), (30, .06), (34, 0), (45, 0)])
 def proll(f, z):
     P = roll_pose(f, z); u = smooth((f - 24) / 14); p, ro, y = P["spine"]; w = R_pw(f); h = R_hd(f); c = (8 - 4 * h, 1 + 6 * h)
-    return dict(P, spine=(p, ro, y + TURN * (1 - .75 * h)), headq=QHP.slerp(QT, h), gun=ptuck("Right", w, _PI["gun"]), gunL=ptuck("Left", w, _PI["gunL"]), clavR=c, clavL=c, elbow=PEL, sw={})
+    return dict(P, spine=(p, ro, y + TURN * (1 - .75 * h)), headq=QHP.slerp(QT, h), gun=ptuck("Right", w, _PI["gun"]), gunL=ptuck("Left", w, _PI["gunL"]), clavR=c, clavL=c, **lout("Roll", .85))
 _zp = None
 @pclip("Roll", RN, loop=False, **CL["Roll"][3])
 def _(t):

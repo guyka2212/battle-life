@@ -113,36 +113,142 @@
    }
   },
   {
-   "remade": false,
-   "clip": "A_Soldier_PistolFire",
-   "frames": 32,
-   "fps": 60,
-   "seconds": 0.5333,
-   "loop": true
-  },
-  {
-   "remade": false,
+   "remade": true,
    "clip": "A_Soldier_PistolIdle",
-   "frames": 120,
+   "frames": 240,
    "fps": 60,
-   "seconds": 2.0,
+   "seconds": 4.0,
    "loop": true
   },
   {
-   "remade": false,
-   "clip": "A_Soldier_PistolRun",
-   "frames": 42,
+   "remade": true,
+   "clip": "A_Soldier_PistolFire",
+   "frames": 24,
    "fps": 60,
-   "seconds": 0.7,
-   "loop": true
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "right"
   },
   {
-   "remade": false,
+   "remade": true,
+   "clip": "A_Soldier_PistolFire_R",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "right"
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolFire_L",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "left"
+  },
+  {
+   "remade": true,
    "clip": "A_Soldier_PistolWalk",
    "frames": 60,
    "fps": 60,
    "seconds": 1.0,
+   "loop": true,
+   "speed": 1.5,
+   "contacts": {
+    "left": [
+     0,
+     0.6
+    ],
+    "right": [
+     0.5,
+     0.1
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolRun",
+   "frames": 38,
+   "fps": 60,
+   "seconds": 0.6333,
+   "loop": true,
+   "speed": 5.6,
+   "contacts": {
+    "left": [
+     0,
+     0.26
+    ],
+    "right": [
+     0.5,
+     0.76
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolCrouchIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
    "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolCrouchWalk",
+   "frames": 48,
+   "fps": 60,
+   "seconds": 0.8,
+   "loop": true,
+   "speed": 2.0,
+   "contacts": {
+    "left": [
+     0,
+     0.58
+    ],
+    "right": [
+     0.5,
+     0.08
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolRoll",
+   "frames": 45,
+   "fps": 60,
+   "seconds": 0.75,
+   "loop": false,
+   "travel_frames": 27,
+   "travel_seconds": 0.45,
+   "distance_world_m": 4.95,
+   "speed_world_mps": 11,
+   "contacts": {
+    "push_off": [
+     0,
+     3
+    ],
+    "right_shoulder": 9,
+    "back": 13,
+    "hips": 17,
+    "left": [
+     20,
+     23
+    ],
+    "right": [
+     24,
+     45
+    ]
+   }
   },
   {
    "remade": false,
