@@ -1,4 +1,4 @@
-# md remake: LOD1 / LOD2 of the approved rifle as separate, drop-in FBX files (LOD0 is only read). args: <rifle fbx> <out folder> <preview png> [LOD1 tris=6000] [LOD2 tris=2000]
+# md remake: LOD1 / LOD2 of an approved gun (rifle, pistol) as separate, drop-in FBX files (LOD0 is only read). args: <SM_Wpn_X fbx> <out folder> <preview png> [LOD1 tris=6000] [LOD2 tris=2000]
 # Same object names, hierarchy, pivots, sockets, material slots (order too), UVMap + UVTile. The display quad is kept as it is; normals: face-area weighted, split at 32 degrees.
 import bpy, bmesh, math, os, numpy as np
 from mathutils import Matrix, Vector
@@ -13,7 +13,7 @@ def slots(o):
     return d
 def only(o): [x.select_set(False) for x in vl.objects]; o.select_set(True); vl.objects.active = o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-L0 = imp(SRC); REF = nodes(L0); BD, MG = "SM_Wpn_AssaultRifle", "SM_Wpn_AssaultRifle_Mag"; RX = Matrix.Rotation(math.radians(90), 4, 'X'); T0 = {n: sum(slots(L0[n]).values()) for n in (BD, MG)}; result["LOD0"] = {n: slots(L0[n]) for n in (BD, MG)}
+L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; TK = 1 if "Rifle" in BD else .28; RX = Matrix.Rotation(math.radians(90), 4, 'X'); T0 = {n: sum(slots(L0[n]).values()) for n in (BD, MG)}; result["LOD0"] = {n: slots(L0[n]) for n in (BD, MG)}
 for n in (BD, MG): L0[n].name = "L0_" + n
 def decim(src, target, small):
     """src: LOD0 object -> new object in Blender axes, local to its pivot"""
@@ -39,7 +39,7 @@ def decim(src, target, small):
     bpy.ops.mesh.customdata_custom_splitnormals_clear(); o.data.set_sharp_from_angle(angle=math.radians(32)); d = o.modifiers.new("n", 'WEIGHTED_NORMAL'); d.keep_sharp = True; d.weight = 100; bpy.ops.object.modifier_apply(modifier="n"); o.vertex_groups.clear(); return o
 SHOW = [(L0[BD], L0[MG])]
 for k, tot in enumerate(TG, 1):
-    tm = round(tot * .09); b = decim(L0[BD], tot - tm, (.006, .016)[k - 1]); g = decim(L0[MG], tm, (.006, .012)[k - 1]); keepn = {}
+    tm = round(tot * (.09 if TK == 1 else .12)); b = decim(L0[BD], tot - tm, (.006, .016)[k - 1] * TK); g = decim(L0[MG], tm, (.006, .012)[k - 1] * TK); keepn = {}
     for n in (BD, MG) + tuple(x for x in L0 if x not in (BD, MG)):
         x = bpy.data.objects.get(n)
         if x: x.name = "hold_" + n; keepn[n] = x
@@ -55,12 +55,12 @@ for k, tot in enumerate(TG, 1):
     for x in objs: bpy.data.objects.remove(x, do_unlink=True)
     for n, x in keepn.items(): x.name = n
 # ---------------------------------------------------------------- preview: the three LODs, near and at the distance they are meant for
-TX = os.path.dirname(SRC) + "/Textures/T_Wpn_AssaultRifle_"; M = bpy.data.materials.new("P"); M.use_nodes = True; nt = M.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+TX = os.path.dirname(SRC) + "/Textures/T_%s_" % BD[3:]; M = bpy.data.materials.new("P"); M.use_nodes = True; nt = M.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
 def tx(f, cs): t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(TX + f); t.image.colorspace_settings.name = cs; return t
 nt.links.new(tx("Gunmetal_BaseColor.png", "sRGB").outputs[0], bs.inputs["Base Color"]); mm = tx("MaskMap.png", "Non-Color"); sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mm.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[0], bs.inputs["Metallic"]); iv = nt.nodes.new("ShaderNodeMath"); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1; nt.links.new(mm.outputs[1], iv.inputs[1]); nt.links.new(iv.outputs[0], bs.inputs["Roughness"])
 nm = nt.nodes.new("ShaderNodeNormalMap"); nm.uv_map = "UVMap"; nt.links.new(tx("Normal.png", "Non-Color").outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], bs.inputs["Normal"])
 for i, (b, g) in enumerate(SHOW):
-    b.location.z -= .42 * i
+    b.location.z -= (.42 if TK == 1 else .21) * i
     for o in (b, g):
         for j, m in enumerate(o.data.materials):
             if m.name.split(".")[0] not in ("Glass", "M_Wpn_Display"): o.data.materials[j] = M
@@ -69,4 +69,4 @@ for o in bpy.data.objects:
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs[0].default_value = (.35, .4, .47, 1)
 for e, r in ((4, (50, 0, 60)), (2, (60, 0, -130))): l = bpy.data.lights.new("s", 'SUN'); l.energy = e; q = bpy.data.objects.new("s", l); q.rotation_euler = [math.radians(v) for v in r]; sc.collection.objects.link(q)
 cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.image_settings.file_format = 'PNG'
-c = Vector((0, -.13, -.42)); d = Vector((1, -.25, .22)).normalized(); cam.location = c + d * 5; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.data.ortho_scale = 1.35; sc.render.resolution_x, sc.render.resolution_y = 1400, 1400; sc.render.filepath = PNG; bpy.ops.render.render(write_still=True)
+c = Vector((0, -.13, -.42)) if TK == 1 else Vector((0, -.06, -.24)); d = Vector((1, -.25, .22)).normalized(); cam.location = c + d * 5; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.data.ortho_scale = 1.35 if TK == 1 else .66; sc.render.resolution_x, sc.render.resolution_y = 1400, 1400; sc.render.filepath = PNG; bpy.ops.render.render(write_still=True)

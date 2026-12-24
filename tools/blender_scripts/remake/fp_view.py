@@ -2,11 +2,11 @@
 # (moved by HipNudge) at 78 degrees vertical FOV, or 0.13 m behind Socket_ADS along the gun at the weapon's aim FOV. Near clip 0.05.
 #   args: <out png> <arms folder> <anims fbx> <rows> <cols> [tile height] [samples] [cull 0/1] [skin]
 #   rows = guns (AssaultRifle,Pistol,...), cols = clip:frame, or ads:clip:frame, or sprint:frame (walk clip + ViewModel's running bob)
-#   AssaultRifle = the remade rifle in remake/final (AssaultRifleOld = the shipped one), the other guns = Assets.
+#   AssaultRifle / Pistol = the remade ones in remake/final (AssaultRifleOld / PistolOld = the shipped ones), the other guns = Assets.
 FPA = list(SCRIPT_ARGS); FRD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; SCRIPT_ARGS = [FPA[0].rsplit("/", 1)[0], FRD + "final", "none", FPA[5] if len(FPA) > 5 else "270", FPA[6] if len(FPA) > 6 else "8"]
 _s = open(FRD + "sheet.py", encoding="utf-8").read(); exec(_s[:_s.index("FULL = (")])
 CULL = len(FPA) > 7 and FPA[7] == "1"; SKIN = FPA[8] if len(FPA) > 8 else "Recruit"
-AFOV = {"Sniper": 22, "SMG": 58, "Shotgun": 64, "Pistol": 62}; CSET = {"Pistol": "Pistol", "SMG": "SMG", "Shotgun": "Shotgun"}; NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10)}
+AFOV = {"Sniper": 22, "SMG": 58, "Shotgun": 64, "Pistol": 62, "PistolOld": 62}; CSET = {"Pistol": "Pistol", "PistolOld": "Pistol", "SMG": "SMG", "Shotgun": "Shotgun"}; NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10)}
 cam.data.clip_start = .05
 def simple(n, tag=""):
     k = "fpw_" + n; m = bpy.data.materials.get(k)
@@ -17,8 +17,14 @@ def simple(n, tag=""):
     return m
 def gun_obs(g):
     if g == "AssaultRifle": return rifle(1)
-    st = FRD + "final/SM_Wpn_%s.fbx" % g
-    ob = imp(OLD + "Weapons/SM_Wpn_AssaultRifle.fbx" if g == "AssaultRifleOld" else ART + "Models/Weapons/SM_Wpn_%s.fbx" % g)
+    st = os.environ.get("BL_GUN_DIR", FRD + "final") + "/SM_Wpn_%s.fbx" % g                       # remade guns waiting in final/ (or in BL_GUN_DIR) come before the shipped ones
+    if os.path.exists(st):
+        ob = imp(st); d = os.path.dirname(st) + "/Textures/T_Wpn_%s" % g; k = os.environ.get("BL_GUN_SKIN", "Gunmetal"); m = bpy.data.materials.get("gun_" + g) or pbr("gun_" + g, d + "_%s_BaseColor.png" % k, d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % k)
+        for o in ob:
+            if o.type == 'MESH':
+                for s in o.material_slots: s.material = simple("Glass") if s.material.name.split(".")[0] == "Glass" else m
+        return ob
+    ob = imp(OLD + "Weapons/SM_Wpn_AssaultRifle.fbx" if g == "AssaultRifleOld" else ART + "Models/Weapons/SM_Wpn_%s.fbx" % g.replace("Old", ""))
     for o in ob:
         if o.type == 'MESH':
             for s in o.material_slots: s.material = simple(s.material.name.split(".")[0])
