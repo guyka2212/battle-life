@@ -19,6 +19,9 @@ MonoBehaviour:
   sniper: {fileID: 919132149155446097, guid: 6f783d015bde99e4eb19f9cab952ce0a, type: 3}
   lmg: {fileID: 919132149155446097, guid: 2d9593284b170ce4d85406adea3b995d, type: 3}
   energy: {fileID: 919132149155446097, guid: 195a4b42b8306be49a9a536911aaeb39, type: 3}
+  rifleLods:
+  - {fileID: 919132149155446097, guid: 9fffced88a35c6e4591f565472476783, type: 3}
+  - {fileID: 919132149155446097, guid: 0fa8ae47e3a29ef469c5b2504d102a1e, type: 3}
   pistolClear: 0.07000023
   smgClear: 0.13250017
   shotgunClear: 0.12250018
@@ -30,6 +33,7 @@ MonoBehaviour:
     walk: {fileID: -8417638217445637502, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fire: {fileID: 7887519496761111626, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: -498895387618721243, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -38,6 +42,7 @@ MonoBehaviour:
     walk: {fileID: -2499619848084220983, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fire: {fileID: -1816698372087170249, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: -4386491818848614760, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -46,6 +51,7 @@ MonoBehaviour:
     walk: {fileID: 1062399768337092772, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fire: {fileID: 6623821037317903067, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: 8886422211924994790, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fireL: {fileID: 0}
     detach: 13
     attach: 46
     frames: 60
@@ -54,6 +60,7 @@ MonoBehaviour:
     walk: {fileID: 1727848582547184201, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     fire: {fileID: 1688409387245420839, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     reload: {fileID: 2894421185203957687, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    fireL: {fileID: 0}
     detach: 12
     attach: 41
     frames: 54

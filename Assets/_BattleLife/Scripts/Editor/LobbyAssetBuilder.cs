@@ -58,6 +58,7 @@ namespace BattleLife.EditorTools
             GameObject W(string n) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Weapons/SM_Wpn_{n}.fbx");
             v.pistol = W("Pistol"); v.smg = W("SMG"); v.shotgun = W("Shotgun"); v.rifle = W("AssaultRifle");
             v.sniper = W("Sniper"); v.lmg = W("LMG"); v.energy = W("EnergyRifle");
+            v.rifleLods = new[] { W("AssaultRifle_LOD1"), W("AssaultRifle_LOD2") }.Where(g => g).ToArray();
             ArtIntegrationBuilder.BuildArms(v);
             v.pistolClear = ClearLine(v.pistol); v.smgClear = ClearLine(v.smg);
             v.shotgunClear = ClearLine(v.shotgun); v.rifleClear = ClearLine(v.rifle);
@@ -143,6 +144,15 @@ namespace BattleLife.EditorTools
                 File.Exists(animsJson) ? ArtIntegrationBuilder.ClipSpeeds(File.ReadAllText(animsJson)) : null);
             a.soldierWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
             a.soldierRunSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.SoldierSet("Rifle").run);
+            // Sets md gave no speeds for (the unchanged pistol and SMG clips): measure their own clips, so they don't
+            // borrow the remade rifle walk's 1.5 m/s.
+            foreach (var cs in a.soldierSets)
+            {
+                if (cs.walkSpeed <= 0f && cs.walk) cs.walkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, cs.walk);
+                if (cs.runSpeed <= 0f && cs.run) cs.runSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, cs.run);
+                if (cs.crouchWalkSpeed <= 0f && cs.crouchWalk) cs.crouchWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, cs.crouchWalk);
+            }
+            Debug.Log("[Lobby] clip speeds " + string.Join("; ", a.soldierSets.Select(x => $"{x.set} walk {x.walkSpeed:F2} run {x.runSpeed:F2} crouch {x.crouchWalkSpeed:F2}")));
             Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
             a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();
             Debug.Log($"[Lobby] walk speeds: soldier {a.soldierWalkSpeed:F2} m/s, zombies {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {a.zombieWalkSpeeds[i]:F2}"))}; soldier sets {string.Join(",", a.soldierSets.Select(x => x.set))}");

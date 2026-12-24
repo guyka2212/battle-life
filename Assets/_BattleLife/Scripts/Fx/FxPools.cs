@@ -272,8 +272,9 @@ namespace BattleLife.Fx
         public static int Live => _slots?.Live(Time.time) ?? 0;
 
         /// kind: "pistol", "rifle", "shell" (shotgun), "big" (sniper / LMG).
-        public static void Eject(Vector3 port, Vector3 forward, Vector3 right, string kind)
+        public static void Eject(Vector3 port, Vector3 forward, Vector3 right, string kind, Vector3 up = default, float sideScale = 1f, float backScale = 1f)
         {
+            if (up.sqrMagnitude < 0.01f) up = Vector3.up;
             if (!Ensure()) return;
             int i = _slots.Take(Time.time, Life);
             var rb = _bodies[i];
@@ -303,7 +304,7 @@ namespace BattleLife.Fx
             _renderers[i].sharedMaterial = mesh && _artMat ? _artMat : kind == "shell" ? _shell : _brass;
             rb.gameObject.SetActive(true);
             t.SetPositionAndRotation(port, Quaternion.LookRotation(forward) * Quaternion.Euler(90f, 0, 0));
-            rb.linearVelocity = right * Random.Range(1.6f, 2.6f) + Vector3.up * Random.Range(1.2f, 2.0f) - forward * Random.Range(0.1f, 0.6f);
+            rb.linearVelocity = right * (Random.Range(1.6f, 2.6f) * sideScale) + up * Random.Range(1.2f, 2.0f) - forward * (Random.Range(0.1f, 0.6f) * backScale);
             rb.angularVelocity = Random.insideUnitSphere * 25f;
             _born[i] = Time.time;
         }

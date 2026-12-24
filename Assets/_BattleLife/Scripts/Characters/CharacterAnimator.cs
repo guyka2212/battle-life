@@ -256,6 +256,7 @@ namespace BattleLife.Characters
                 if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(weaponId, null), prefab.name);
                 // Live ammo counter on your own body only: remote players' ammo is not synced, their display stays dark.
                 if (_lod0Only) AmmoDisplay.Attach(gun, GetComponentInParent<WeaponHolder>(), weaponId);
+                else AddGunLods(gun, prefab, weaponSkin ?? (skins ? skins.SkinFor(weaponId, null) : null));
                 var socket = CharacterRig.WeaponSocket(Model, set);
                 // No socket yet: ride the left hand bone (so the gun follows death and culled frames), placed in LateUpdate.
             var hand = _anim && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
@@ -302,6 +303,35 @@ namespace BattleLife.Characters
                 r.shadowCastingMode = Renderers.Length > 0 && Renderers[0] ? Renderers[0].shadowCastingMode : ShadowCastingMode.On;
             WeaponL = gun.transform;
             PlaceLeftGun();
+        }
+
+        /// Screen heights for a held gun's LODs (about half a body's size: the body's 0.25 / 0.08 / 0.012, halved).
+        public static readonly float[] GunLodHeights = { 0.10f, 0.035f, 0.004f };
+
+        /// Other players' and bots' guns: md's lighter meshes (SM_Wpn_*_LOD1/2) in a LODGroup, same skin. Their
+        /// sockets are dropped so muzzle and grip lookups keep finding the full gun's.
+        public static LODGroup AddGunLods(GameObject gun, GameObject prefab, string skin)
+        {
+            var views = WeaponViews.Load();
+            var lods = views ? views.LodsFor(prefab) : Array.Empty<GameObject>();
+            if (!gun || lods.Length == 0) return null;
+            var levels = new System.Collections.Generic.List<LOD> { new(GunLodHeights[0], gun.GetComponentsInChildren<Renderer>(true)) };
+            var skins = WeaponSkinSet.Load();
+            for (int i = 0; i < lods.Length && i + 1 < GunLodHeights.Length; i++)
+            {
+                if (!lods[i]) continue;
+                var l = Instantiate(lods[i], gun.transform, false);
+                l.name = "LOD" + (i + 1);
+                foreach (var c in l.GetComponentsInChildren<Collider>(true)) CharacterRig.SafeDestroy(c);
+                foreach (var t in l.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("Socket_")) { t.name = "lod_" + t.name; }
+                if (skins) skins.Apply(l, skin, prefab.name);
+                levels.Add(new LOD(GunLodHeights[i + 1], l.GetComponentsInChildren<Renderer>(true)));
+            }
+            var g = gun.GetComponent<LODGroup>() ? gun.GetComponent<LODGroup>() : gun.AddComponent<LODGroup>();
+            g.SetLODs(levels.ToArray());
+            g.RecalculateBounds();
+            return g;
         }
 
         /// Stop-gap placement: the right gun mirrored across the body's centre plane.

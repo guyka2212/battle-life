@@ -24,8 +24,8 @@ namespace BattleLife.Weapons
 
         // ---- the switch ----
         public enum Mode { Auto, On, Off }
-        /// Auto: on once md's per-hand clips are in (<see cref="ClipsDelivered"/>), so the game never shows the
-        /// stop-gap pose. On: force it (captures, tests, QA preview). Off: always one pistol.
+        /// Auto: on once md has delivered both halves (<see cref="ClipsDelivered"/>): the soldier's left-hand fire
+        /// clip AND the first-person arms' Socket_Weapon_L. Never half dual: no "Dual M9" with one gun on screen. On: force it (captures, tests, QA preview). Off: always one pistol.
         public static Mode Switch = Mode.Auto;
         /// Set by the asset side (LobbyAssets): true when the soldier's pistol set has md's left-hand fire clip.
         public static System.Func<bool> ClipsDelivered;
@@ -37,12 +37,26 @@ namespace BattleLife.Weapons
             _ => ClipsDelivered != null ? ClipsDelivered() : DefaultDelivered(),
         };
 
-        static bool DefaultDelivered()
+        static bool DefaultDelivered() => Delivered(Lobby.LobbyAssets.Load(), WeaponViews.Load());
+
+        /// Both deliveries present: third person (left fire clip) and first person (left socket on the arms).
+        public static bool Delivered(Lobby.LobbyAssets a, WeaponViews v)
         {
-            var a = Lobby.LobbyAssets.Load();
             if (!a || a.soldierSets == null) return false;
             var s = System.Array.Find(a.soldierSets, x => x.set == "Pistol");
-            return s != null && s.fireL;
+            return s != null && s.fireL && ArmsHaveLeftSocket(v);
+        }
+
+        static GameObject _armsChecked; static bool _armsLeft;
+        public static bool ArmsHaveLeftSocket(WeaponViews v)
+        {
+            if (!v || !v.arms) return false;
+            if (_armsChecked != v.arms)
+            {
+                _armsChecked = v.arms;
+                _armsLeft = System.Array.Exists(v.arms.GetComponentsInChildren<Transform>(true), t => t.name == FpSocketL);
+            }
+            return _armsLeft;
         }
 
         public static bool IsDual(string weaponId) => weaponId == WeaponId && Enabled;
@@ -103,7 +117,7 @@ namespace BattleLife.Weapons
         /// Shop / Locker preview: where the left gun of the pair sits relative to the right one (gun space, metres).
         public static readonly Vector3 PreviewOffset = new(-0.06f, -0.07f, -0.05f);
 
-        /// Shell casings fly out to the gun's right; the left gun is mirrored, so its brass goes left.
+        /// Pistol brass goes outward: the right gun's to the right, the left gun's to the left.
         public static float EjectSide(GunHand hand) => hand == GunHand.Left ? -1f : 1f;
 
         // ---- stop-gap left hold (before md's sockets): the right socket mirrored onto the left hand ----

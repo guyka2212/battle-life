@@ -211,17 +211,20 @@ namespace BattleLife.Fx
             }
             // Muzzle: where the visible gun is (view model in first person, the body's gun otherwise).
             Vector3 pos = muzzle, fwd = dir.sqrMagnitude > 0.01f ? dir.normalized : shooter.transform.forward, right = Vector3.Cross(Vector3.up, fwd).normalized;
-            bool firstPerson = false;
+            bool firstPerson = false, aiming = false;
+            var hand = DualPistol.Last(shooter);
+            Transform gun = null;
             if (local && shooter.TryGetComponent<ViewModel>(out var vm) && shooter.TryGetComponent<PlayerCameraRig>(out var rig)
                 && rig.EffectiveMode == ViewMode.FirstPerson)
             {
-                pos = vm.MuzzlePositionFor(DualPistol.Last(shooter));
-                firstPerson = true;
+                pos = vm.MuzzlePositionFor(hand);
+                firstPerson = true; aiming = vm.Aiming;
                 fwd = rig.Cam.transform.forward; right = rig.Cam.transform.right;
+                gun = hand == GunHand.Left && vm.GunL ? vm.GunL : vm.Gun;
             }
             else if (shooter.TryGetComponent<CharacterAnimator>(out var ca) && ca.Weapon)
             {
-                var gun = ca.WeaponFor(DualPistol.Last(shooter));   // dual pistols: the gun that fired
+                gun = ca.WeaponFor(hand);   // dual pistols: the gun that fired
                 var m = FindMuzzle(gun);
                 pos = m ? m.position : gun.position + fwd * 0.45f;
             }
@@ -230,9 +233,28 @@ namespace BattleLife.Fx
             string casing = FxMath.CasingKind(cls);
             if (casing != null && (local || DistanceToListener(pos) < 25f))
             {
-                var side = right * DualPistol.EjectSide(DualPistol.Last(shooter));   // the mirrored left gun ejects left
-                Casings.Eject(pos - fwd * (cls == "pistol" ? 0.12f : 0.28f) + side * 0.03f, fwd, side, casing);
+                // md: brass leaves from Socket_Eject (the gun's left, -x). Long guns throw it left and up; pistols eject
+                // from the top of the slide, outward (right gun right, left gun left).
+                var port = gun ? FindSocket(gun, "Socket_Eject", EjectCache) : null;
+                var gunRight = gun ? gun.right : right;
+                var gunUp = gun ? gun.up : Vector3.up;
+                var e = FxMath.Ejection(cls, DualPistol.EjectSide(hand), gunRight, gunUp, right, firstPerson, aiming);
+                var at = port ? port.position : pos - fwd * (cls == "pistol" ? 0.12f : 0.28f) + e.side * 0.03f;
+                if (cls == "pistol") at += gunUp * 0.015f;   // top of the slide
+                Casings.Eject(at, fwd, e.side, casing, e.up, e.sideScale, e.backScale);
             }
+        }
+
+        static readonly Dictionary<Transform, Transform> EjectCache = new();
+        static Transform FindSocket(Transform weapon, string name, Dictionary<Transform, Transform> cache)
+        {
+            if (cache.TryGetValue(weapon, out var s) && s) return s;
+            s = null;
+            foreach (var t in weapon.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith(name)) { s = t; break; }
+            if (cache.Count > 256) cache.Clear();
+            cache[weapon] = s;
+            return s;
         }
 
         static readonly Dictionary<Transform, Transform> MuzzleCache = new();

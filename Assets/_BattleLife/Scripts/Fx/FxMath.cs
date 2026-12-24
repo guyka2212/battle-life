@@ -5,6 +5,25 @@ namespace BattleLife.Fx
     /// <summary>Pure helpers shared by the sound and effect code (EditMode tested).</summary>
     public static class FxMath
     {
+        /// How a spent case leaves the gun: `side` is the throw direction, `up` the gun's up, plus speed scales.
+        public struct EjectionThrow { public Vector3 side, up; public float sideScale, backScale; }
+
+        /// md's ejection rule. Long guns (rifle, SMG, shotgun, sniper, LMG): out of the left-hand port (-gun.right), up.
+        /// Pistols: up off the slide and outward, `outward` = +1 for the right gun, -1 for the left (viewRight = the
+        /// shooter's or camera's right). First person: a gentler sideways throw and more backwards, so the brass leaves
+        /// past the camera instead of crossing the view; aimed, gentler still so nothing passes the sight.
+        public static EjectionThrow Ejection(string cls, float outward, Vector3 gunRight, Vector3 gunUp, Vector3 viewRight, bool firstPerson, bool aiming)
+        {
+            var side = cls == "pistol" ? viewRight.normalized * Mathf.Sign(outward == 0f ? 1f : outward) : -gunRight.normalized;
+            var up = gunUp.sqrMagnitude > 0.01f ? gunUp.normalized : Vector3.up;
+            return new EjectionThrow
+            {
+                side = side, up = up,
+                sideScale = !firstPerson ? 1f : aiming ? 0.35f : 0.6f,
+                backScale = firstPerson ? (aiming ? 3.5f : 3f) : 1f,
+            };
+        }
+
         /// Weapon id -> sound/effect class: pistol, smg, rifle, shotgun, sniper, lmg, energy.
         public static string WeaponClass(string weaponId)
         {
