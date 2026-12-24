@@ -55,7 +55,7 @@ GR = gait(38 / 60, 5.6, dict(dur=.26, x=.075, yf=-.395, strike=5, off=58, a1=.14
 def _(t):
     c = lambda ph, k=1: cosw(t, ph * k, k); z = -.117 - .036 * c(.105, 2); py = -9 - 8 * c(.0); pr = -4.0 * c(.12); cy = -22 + 8.0 * c(.03)
     return dict(hips=hips(.013 * c(.13), -.01 + .012 * c(.2, 2), z, 8 + 2.0 * c(.10, 2), pr, py), spine=(18 + 2.4 * c(.16, 2), -.7 * pr + 1.5 * c(.2), cy - py), clavL=(14, 3 - 3 * c(.15, 2)), clavR=(0, 3 - 3 * c(.15, 2)),
-                head=(7 + 1.5 * c(.17, 2), 1.2 * c(.2), 2.0 * c(.05)), sw={"Right": (4, 1)}, gun=gun((-.185, -.182, 1.345), 32 + 4.0 * c(.07), 14 + 3.0 * c(.18, 2), -18, d=(0, 0, .35 * .036 * c(.105, 2))), feet=feet(GR, t), knee={"Left": (.05, -1, .1), "Right": (-.07, -1, .1)}, elbow={"Right": (-1, .2, -.3), "Left": EL["Left"]})          # elbow a little out: the stock runs past the forearm
+                head=(7 + 1.5 * c(.17, 2), 1.2 * c(.2), 2.0 * c(.05)), sw={"Right": (4, 1)}, gun=gun((-.185, -.182, 1.345), 32 + 4.0 * c(.07), 14 + 3.0 * c(.18, 2), -18, d=(0, 0, .35 * .036 * c(.105, 2))), feet=feet(GR, t), knee={"Left": (.05, -1, .1), "Right": (-.07, -1, .1)}, elbow={"Right": (-1, .2, .28), "Left": EL["Left"]})          # elbow a little out: the stock runs past the forearm
 def cstance(): return {"Left": S.foot("Left", .160, -.30, 0, 8), "Right": S.foot("Right", -.165, .27, -46, -20, pivot="ball")}
 CK = {"Left": (.20, -1, .2), "Right": (-.42, -1, 0)}
 @clip("CrouchIdle", 240)
