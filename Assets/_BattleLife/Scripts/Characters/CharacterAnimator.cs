@@ -682,7 +682,22 @@ namespace BattleLife.Characters
             if (!_aimMuzzle || !spine) return;
             var aim = CharacterRig.AimDirection(transform.forward, transform.right, Mathf.Clamp(Pitch, -70f, 70f));
             spine.rotation = CharacterRig.AimCorrection(_aimMuzzle.forward, aim, weight, FireAimMaxDegrees) * spine.rotation;
+            // Dual pistols: the spine lines up the right gun; the left one still pointed ~4.5 deg sideways and ~9 deg high
+            // walking and running (measured). Its own wrist turns it onto the same line (small: the hand stays on the grip).
+            if (!WeaponL) return;
+            if (_aimMuzzleLOf != WeaponL)
+            {
+                _aimMuzzleLOf = WeaponL; _aimMuzzleL = null;
+                foreach (var t in WeaponL.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("Socket_Muzzle") || t.name == "Muzzle") { _aimMuzzleL = t; break; }
+            }
+            var leftHand = _anim.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (_aimMuzzleL && leftHand && WeaponL.IsChildOf(leftHand))
+                leftHand.rotation = CharacterRig.AimCorrection(_aimMuzzleL.forward, aim, weight, FireAimLeftMaxDegrees) * leftHand.rotation;
         }
+
+        public const float FireAimLeftMaxDegrees = 15f;
+        Transform _aimMuzzleL, _aimMuzzleLOf;
 
         bool Visible()
         {

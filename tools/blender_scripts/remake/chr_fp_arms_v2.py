@@ -10,7 +10,7 @@ _old = open(TD + "chr_player_soldier.py", encoding="utf-8").read(); exec(_old[:_
 for _f in ("_sdf.py", "soldier_parts.py", "_bake.py", "fp_parts.py", "fp_arm_solve.py"): exec(open(RD + _f, encoding="utf-8").read())
 NAME = "SK_FP_Arms"; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); os.makedirs(CACHE, exist_ok=True); log = {}; result = {}
 if STAGE == "anim":                                                                    # clips only: rig, mesh and sockets from the last full build
-    bpy.ops.wm.open_mainfile(filepath=OUTD + "/SK_FP_Arms_v2.blend"); vl = bpy.context.view_layer; sc = bpy.context.scene; rig = bpy.data.objects[NAME + "_Rig"]; body_ = bpy.data.objects[NAME]; socks = [o for o in rig.children if o.type == 'EMPTY']; RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    bpy.ops.wm.open_mainfile(filepath=OUTD + "/SK_FP_Arms_v2_full.blend"); vl = bpy.context.view_layer; sc = bpy.context.scene; rig = bpy.data.objects[NAME + "_Rig"]; body_ = bpy.data.objects[NAME]; socks = [o for o in rig.children if o.type == 'EMPTY']; RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
     for x in list(bpy.data.actions): bpy.data.actions.remove(x)
     exec(open(RD + "fp_clips.py", encoding="utf-8").read()); print("RESULT_JSON " + json.dumps(result, default=str), flush=True); os._exit(0)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -110,5 +110,5 @@ _s = _old.index("SK = {"); _e = _old.index("trim_band ="); exec(_old[_s:_e])
 SK["Recruit"]["col"].update({SUIT: (.030, .036, .043), ARM_A: (.15, .18, .080), ARM_B: (.24, .245, .245), FRAME: (.045, .049, .055), RUBBER: (.013, .013, .014), WEB: (.20, .155, .090), TRIM: (.75, .30, .045), GLOVE: (.062, .055, .046)})
 exec(open(RD + "fp_maps.py", encoding="utf-8").read())
 for o in objs: bpy.data.objects.remove(o, do_unlink=True)
-bpy.ops.wm.save_as_mainfile(filepath=OUTD + "/SK_FP_Arms_v2.blend", compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=OUTD + "/SK_FP_Arms_v2_full.blend", compress=True)
 exec(open(RD + "fp_clips.py", encoding="utf-8").read())

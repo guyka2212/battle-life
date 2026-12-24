@@ -19,6 +19,14 @@ namespace BattleLife.Tests
         }
 
         [Test]
+        public void LeftPistolCap_CoversTheMeasuredError()
+        {
+            var muzzle = Quaternion.Euler(-9.2f, 4.5f, 0f) * Vector3.forward;   // left gun, running: high and to the side
+            var r = CharacterRig.AimCorrection(muzzle, Vector3.forward, 1f, CharacterAnimator.FireAimLeftMaxDegrees);
+            Assert.Less(Angle(r * muzzle, Vector3.forward), 0.05f);
+        }
+
+        [Test]
         public void HalfWeight_TurnsHalfWay()
         {
             var muzzle = Quaternion.Euler(0f, 10f, 0f) * Vector3.forward;
