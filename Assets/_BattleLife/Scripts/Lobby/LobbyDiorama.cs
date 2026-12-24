@@ -61,10 +61,14 @@ namespace BattleLife.Lobby
 
         /// The leader is the player: their rifle wears the weapon skin they equipped for it (QA minor).
         const string LobbyGun = "wpn_ar_vanguard";
-        static void ApplyLeaderGunSkin(Transform rifle)
+        static void ApplyLeaderGunSkin(Transform rifle) => ApplyGunSkin(rifle, Weapons.WeaponSkinLoadout.LocalSkinFor(LobbyGun));
+
+        /// The squad's rifles are instances renamed "&lt;trooper&gt;_Rifle": pass the mesh so md's baked rifle skins are found.
+        static void ApplyGunSkin(Transform rifle, string skin)
         {
             var set = Weapons.WeaponSkinSet.Load();
-            if (set && rifle) set.Apply(rifle.gameObject, Weapons.WeaponSkinLoadout.LocalSkinFor(LobbyGun));
+            var a = LobbyAssets.Load();
+            if (set && rifle) set.Apply(rifle.gameObject, skin, a && a.rifle ? a.rifle.name : null);
         }
 
         void OnLoadoutChanged() { if (_squad.Count > 0) ApplyLeaderGunSkin(_squad[0].rifle); }
@@ -81,7 +85,8 @@ namespace BattleLife.Lobby
         class Trooper
         {
             public Actor actor;
-            public Transform rifle, muzzle, chest;
+            public Transform rifle, muzzle, chest, gripL;
+            public bool gripRot;
             public string skin;
             public Vector3 slot;
             public Zombie target;
@@ -246,10 +251,13 @@ namespace BattleLife.Lobby
                 t.rifle = Instantiate(_a.rifle).transform;
                 t.rifle.name = go.name + "_Rifle";
                 t.muzzle = FindDeep(t.rifle, "Socket_Muzzle") ?? t.rifle;
+                t.gripL = FindDeep(t.rifle, "Socket_Grip_L");
+                t.gripRot = t.gripL && Weapons.WeaponSkinSet.IsRemadeGun(t.rifle.gameObject);
                 var socket = CharacterRig.RifleSocket(go.transform);
                 if (t.actor.clipDriven && socket) t.rifle.SetParent(socket, false);
                 else t.rifle.SetParent(transform);
                 if (index == 0) ApplyLeaderGunSkin(t.rifle);
+                else { var set = Weapons.WeaponSkinSet.Load(); if (set) ApplyGunSkin(t.rifle, set.SkinFor(LobbyGun, null)); }
             }
             t.tracer = new GameObject(go.name + "_Tracer").AddComponent<LineRenderer>();
             t.tracer.transform.SetParent(transform);
@@ -403,6 +411,9 @@ namespace BattleLife.Lobby
             foreach (var t in _squad)
             {
                 t.actor.LatePose();
+                // Left hand on the handguard, as in matches (after the crouch and the upper-body turn moved the arms).
+                if (t.actor.clipDriven && t.gripL)
+                    CharacterRig.GripLeftHand(t.actor.Anim, t.gripL, t.gripRot, CharacterAnimator.GripIKWeight, -t.actor.root.transform.up);
                 if (!t.rifle || t.actor.clipDriven || !t.chest) continue;
                 // Code-driven fallback: rifle held at the shoulder, pointing where the trooper aims.
                 var root = t.actor.root.transform;
@@ -484,6 +495,7 @@ namespace BattleLife.Lobby
             AnimationMixerPlayable _legs;   // soldier: walk / idle blend
             readonly bool _soldier;
             readonly Animator _anim;
+            public Animator Anim => _anim;
             PlayableGraph _graph;
             AnimationLayerMixerPlayable _mixer;
             readonly AnimationClip _death;

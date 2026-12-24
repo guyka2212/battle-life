@@ -149,6 +149,7 @@ namespace BattleLife.Core
             var rig = p.AddComponent<PlayerCameraRig>();
             rig.hideInFirstPerson = hidden;
             if (model) rig.hiddenSource = model.FirstPersonHidden;
+            if (model) rig.bodyHiddenChanged = model.UseShadowBody;
             Characters.TeamColors.LocalTeam = team;
             if (model) model.SetTeam(team);
             if (model) p.AddComponent<LocalPlayerAnimation>();

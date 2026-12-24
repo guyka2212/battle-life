@@ -15,6 +15,8 @@ namespace BattleLife.Player
         public Renderer[] hideInFirstPerson;
         /// When set, asked every frame instead of hideInFirstPerson (the body's gun changes with the weapon).
         public System.Func<Renderer[]> hiddenSource;
+        /// Told when the body switches between drawn and shadow-only (the local soldier casts its shadow from LOD1 then).
+        public System.Action<bool> bodyHiddenChanged;
 
         public Camera Cam { get; private set; }
         public ViewMode Mode { get; private set; } = ViewMode.FirstPerson;
@@ -124,8 +126,10 @@ namespace BattleLife.Player
                 if (r) r.shadowCastingMode = hideBody
                     ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
                     : UnityEngine.Rendering.ShadowCastingMode.On;
+            if (hideBody != BodyHidden || !_hiddenSent) { _hiddenSent = true; bodyHiddenChanged?.Invoke(hideBody); }
             BodyHidden = hideBody;
         }
+        bool _hiddenSent;
 
         /// Current boom length (third / second person), -1 when it should snap to the free length.
         float _boom = -1f;

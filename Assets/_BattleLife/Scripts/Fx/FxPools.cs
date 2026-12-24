@@ -178,13 +178,20 @@ namespace BattleLife.Fx
             _bloodT[i] = Time.time;
         }
 
+        /// How far the projector box reaches out of the surface. A box centred on the hit (the old pivot) reached
+        /// half its depth into the air and painted blood on boots standing in it.
+        public const float Lift = 0.04f;
+
+        /// Box from `Lift` above the surface to depth - Lift into it (the projector looks along -normal).
+        public static Vector3 Pivot(float depth) => new(0f, 0f, depth * 0.5f - Lift);
+
         static void Place(DecalProjector d, string tex, Vector3 point, Vector3 normal, float size, float depth)
         {
             var mat = FxAssets.Decal(FxAssets.DecalVariant(tex));
             if (!mat) return;
             d.material = mat;
             d.size = new Vector3(size, size, depth);
-            d.pivot = Vector3.zero;
+            d.pivot = Pivot(depth);
             d.fadeFactor = 1f;
             var up = Mathf.Abs(Vector3.Dot(normal, Vector3.up)) > 0.9f ? Vector3.forward : Vector3.up;
             d.transform.SetPositionAndRotation(point, Quaternion.LookRotation(-normal, Quaternion.AngleAxis(Random.Range(0f, 360f), normal) * up));

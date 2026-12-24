@@ -52,6 +52,35 @@ namespace BattleLife.Characters
 
         /// Puts a character skin on md's soldier. lodsOnly0: just LOD0 (+ crest) active, as in the lobby
         /// close-up; otherwise every LOD keeps its renderer for a LODGroup to pick from.
+        /// Left hand onto the gun's Socket_Grip_L after everything else posed the arm (in-match bodies and the lobby):
+        /// clavicle reach, two-bone IK, then the socket's rotation on remade guns. Returns the distance left.
+        public static float GripLeftHand(Animator anim, Transform grip, bool rotate, float weight, Vector3 hint)
+        {
+            if (!anim || !grip || weight <= 0f) return -1f;
+            var clav = anim.GetBoneTransform(HumanBodyBones.LeftShoulder);
+            var upper = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            var lower = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            var hand = anim.GetBoneTransform(HumanBodyBones.LeftHand);
+            return GripLeftHand(clav, upper, lower, hand, grip, rotate, weight, hint);
+        }
+
+        public static float GripLeftHand(Transform clav, Transform upper, Transform lower, Transform hand, Transform grip, bool rotate, float weight, Vector3 hint)
+        {
+            if (!upper || !lower || !hand || !grip || weight <= 0f) return -1f;
+            CharacterAnimMath.ReachWithClavicle(clav, upper, lower, hand, grip.position);
+            float left = CharacterAnimMath.SolveTwoBone(upper, lower, hand, grip.position, weight, hint);
+            if (rotate) hand.rotation = CharacterAnimMath.GripHandRotation(hand.rotation, grip.rotation, true, weight);
+            return left;
+        }
+
+        /// LOD0 draws `shadow` while hidden (shadow-only), `full` otherwise. Needs both meshes; same skeleton assumed.
+        public static void SetShadowBody(SkinnedMeshRenderer lod0, Mesh full, Mesh shadow, bool hidden)
+        {
+            if (!lod0 || !full || !shadow) return;
+            var want = hidden ? shadow : full;
+            if (lod0.sharedMesh != want) lod0.sharedMesh = want;
+        }
+
         public static void ApplySoldierSkin(GameObject model, LobbyAssets.Skin skin, bool lod0Only, Material overrideMaterial = null)
         {
             var mat = overrideMaterial ? overrideMaterial : skin?.material;

@@ -496,9 +496,7 @@ namespace BattleLife.Characters
             // Rifle-class holds: left hand onto the handguard grip (after everything else moved the arms and gun).
             if (_gripL && ClipSet == "Rifle" && GripIKWeight > 0f)
             {
-                CharacterAnimMath.ReachWithClavicle(_lClav, _lUpper, _lLower, _lHand, _gripL.position);
-                CharacterAnimMath.SolveTwoBone(_lUpper, _lLower, _lHand, _gripL.position, GripIKWeight, -transform.up);
-                if (_gripRot && _lHand) _lHand.rotation = CharacterAnimMath.GripHandRotation(_lHand.rotation, _gripL.rotation, true, GripIKWeight);
+                CharacterRig.GripLeftHand(_lClav, _lUpper, _lLower, _lHand, _gripL, _gripRot, GripIKWeight, -transform.up);
             }
         }
 
@@ -552,6 +550,26 @@ namespace BattleLife.Characters
             var list = new System.Collections.Generic.List<Renderer>(Renderers);
             if (Weapon) list.AddRange(Weapon.GetComponentsInChildren<Renderer>(true));
             return _fpHidden = list.ToArray();
+        }
+
+        SkinnedMeshRenderer _shadowLod0;
+        Mesh _fullMesh, _shadowMesh;
+
+        /// While your own body only casts a shadow (first person), LOD0 draws LOD1's mesh: same bones and bind poses,
+        /// a third of the triangles in every shadow cascade, and nobody sees the difference in a shadow.
+        public void UseShadowBody(bool hidden)
+        {
+            if (!Model) return;
+            if (!_shadowLod0)
+            {
+                _shadowLod0 = null; _fullMesh = _shadowMesh = null;
+                foreach (var r in Model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (r.name.EndsWith("LOD0")) { _shadowLod0 = r; _fullMesh = r.sharedMesh; }
+                    else if (r.name.EndsWith("LOD1")) _shadowMesh = r.sharedMesh;
+                }
+            }
+            CharacterRig.SetShadowBody(_shadowLod0, _fullMesh, _shadowMesh, hidden);
         }
 
         /// Shadows-only switch for everything this character draws (used for the local body in first person).
