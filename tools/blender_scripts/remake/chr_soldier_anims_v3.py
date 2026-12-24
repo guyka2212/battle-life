@@ -1,7 +1,7 @@
-# md remake: third-person soldier clips v3 (hand-made, 60 fps, in place). Run headless: args <staging folder with SK_Player_Soldier_v2.blend + rifle FBX> <out folder> [sets=Rifle]
+# md remake: third-person soldier clips v3 (hand-made, 60 fps, in place). Run headless: args <staging folder with SK_Player_Soldier_v2.blend + rifle FBX> <out folder> [sets=Rifle,Pistol]
 # Writes SK_Player_Soldier_Anims.fbx (new clips + the shipped Pistol/Smg clips until their sets are remade), SK_Player_Soldier_Anims.json and a review .blend.
 import os, sys, json
-RD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; ST, OUT = SCRIPT_ARGS[:2]; SETS = (SCRIPT_ARGS[2] if len(SCRIPT_ARGS) > 2 else "Rifle").split(",")
+RD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; ST, OUT = SCRIPT_ARGS[:2]; SETS = (SCRIPT_ARGS[2] if len(SCRIPT_ARGS) > 2 else "Rifle,Pistol").split(",")
 exec(open(RD + "anim_core.py", encoding="utf-8").read()); os.makedirs(OUT, exist_ok=True); FPS = 60; result = {}
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene; sc.render.fps = FPS; sc.render.fps_base = 1; vl = bpy.context.view_layer; SN = "SK_Player_Soldier"
@@ -70,6 +70,7 @@ def _(t):
     return dict(hips=hips(-.004 + .022 * c(.28), .02 + .008 * c(.18, 2), z, 8 + 1.0 * c(.07, 2), pr, py), spine=(21 + 1.2 * c(.11, 2), -.75 * pr + .5 * c(.33), cy - py), clavL=(15, 1 - c(.10, 2)), clavR=(-3, 1 - c(.10, 2)),
                 head=(4 + .8 * c(.13, 2), -2 + .8 * c(.33), 1.2 * c(.06)), sw=CLOW, gun=gun((-.120, -.172, 1.405), 3 + 1.4 * c(.09), 1 + 1.0 * c(.13, 2), -20, d=(0, 0, .45 * .013 * c(.07, 2))), feet=feet(GC, t), knee={"Left": (.10, -1, .2), "Right": (-.16, -1, .2)}, elbow=EL)
 exec(open(RD + "anim_roll.py", encoding="utf-8").read())
+if "Pistol" in SETS: exec(open(RD + "anim_dual.py", encoding="utf-8").read())
 exec(open(RD + "anim_out.py", encoding="utf-8").read())
 exec(open(RD + "anim_export.py", encoding="utf-8").read())
 bpy.ops.wm.save_as_mainfile(filepath=OUT + "/anims_review.blend", compress=True)

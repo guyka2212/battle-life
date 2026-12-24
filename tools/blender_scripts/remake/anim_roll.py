@@ -34,10 +34,10 @@ def roll_pose(f, z):
     e = smooth((f - 30) / 15); hw = mat(hw.to_quaternion().slerp(_I["hips"].to_quaternion(), e).to_matrix(), hw.translation.lerp(_I["hips"].translation, e)); sp = [a + (b - a) * e for a, b in zip((R_sp(f), 2.0 * smooth((f - 27) / 18), R_sy(f)), _I["spine"])]
     return dict(hips=hw, spine=sp, headq=QH0.slerp(QT, h), gun=rgun(R_gw(f), f), clavL=(15 + 6 * smooth((f - 24) / 14), 1 + 8 * h), clavR=(-3 + 14 * h, 1 + 8 * h), feet=rfeet(f, hw), knee=k, elbow=EL, sw={"Right": (round(58 - 34 * smooth((f - 24) / 12)), .3 + .2 * smooth((f - 24) / 12))})
 _z = None
-def roll_height():
+def roll_height(pose=None):
     """hips height: keyed on the feet, solved on the floor in between (lowest point of body and gun just touches), an arc for the dive"""
     k = [(f, R_ka(f)) for f in (0, 1, 2, 3)]
-    for f in range(9, 19): M = S.solve(roll_pose(f, 0.)); k.append((f, -min(skin(M)[:, 2].min(), gverts(S.G)[:, 2].min()) - .006))
+    for f in range(9, 19): M = S.solve((pose or roll_pose)(f, 0.)); k.append((f, -min(skin(M)[:, 2].min(), gun_low()) - .006))
     result["roll hips height solved"] = [round(v, 3) for f, v in k[4:]]; return Spline(k + [(f, R_kb(f)) for f in (20, 22, 24, 27, 30, 34, 38, 45)])
 @clip("Roll", RN, loop=False, travel_frames=RM, travel_seconds=.45, distance_world_m=4.95, speed_world_mps=11, contacts=dict(push_off=[0, 3], right_shoulder=9, back=13, hips=17, left=[20, 23], right=[24, 45]))
 def _(t):

@@ -7,7 +7,11 @@ bpy.ops.wm.open_mainfile(filepath=SCRIPT_ARGS[0]); STEP = int(SCRIPT_ARGS[1]) if
 if len(SCRIPT_ARGS) > 3:
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
     bpy.ops.import_scene.fbx(filepath=SCRIPT_ARGS[3])
-g = bpy.data.objects["SM_Wpn_AssaultRifle"]; g.parent = bpy.data.objects["Socket_Weapon_R_Rifle"]; g.matrix_parent_inverse = Matrix.Identity(4); g.matrix_basis = Matrix.Identity(4); GO = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith("SM_Wpn_AssaultRifle")]; me = lod.data; me.calc_loop_triangles(); gn = {v.index: v.name for v in lod.vertex_groups}
+g = bpy.data.objects["SM_Wpn_AssaultRifle"]; g.parent = bpy.data.objects["Socket_Weapon_R_Rifle"]; g.matrix_parent_inverse = Matrix.Identity(4); g.matrix_basis = Matrix.Identity(4); GO = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith("SM_Wpn_AssaultRifle")]
+if "Pistol" in FL_:                                                    # both pistols on their own sockets
+    GO = []
+    for n, k in (("PistolR", "R"), ("PistolL", "L")): q = bpy.data.objects[n]; q.parent = bpy.data.objects["Socket_Weapon_%s_Pistol" % k]; q.matrix_parent_inverse = Matrix.Identity(4); q.matrix_basis = Matrix.Identity(4); GO += [q] + [c for c in q.children if c.type == 'MESH']
+me = lod.data; me.calc_loop_triangles(); gn = {v.index: v.name for v in lod.vertex_groups}
 dom = [gn[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in me.vertices]; T = [tuple(t.vertices) for t in me.loop_triangles]; own = [dom[t[0]] for t in T]; P = [(o, [v.co.copy() for v in list(o.data.vertices)[::4]]) for o in GO]; D = [Vector((.31, .8, .52)).normalized(), Vector((-.62, .2, .76)).normalized(), Vector((.1, -.9, .42)).normalized()]; result = {}
 def inside(B, p):
     n = 0

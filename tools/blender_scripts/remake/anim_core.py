@@ -66,9 +66,9 @@ class Solver:
         nq = C.to_quaternion().slerp(Rh.to_quaternion(), .45).to_matrix(); M["Neck"] = mat(nq @ s.rest["Neck"].to_3x3(), s.carry("Chest", M, "Neck").translation); M["Head"] = mat(Rh @ s.rest["Head"].to_3x3(), s.carry("Neck", M, "Head").translation)
         for sd, sg in s.side.items():
             f, u_ = P.get("clav" + sd[0], (0, 0)); R = Rz(-sg * f) @ Ry(-sg * u_); q = C @ R; M[sd + "Shoulder"] = mat(q @ s.rest[sd + "Shoulder"].to_3x3(), s.carry("Chest", M, sd + "Shoulder").translation); M[sd + "UpperArm"] = s.carry(sd + "Shoulder", M, sd + "UpperArm")
-        G = P["gun"](Cw) if callable(P["gun"]) else P["gun"]; s.G = G
+        G = P["gun"](Cw) if callable(P["gun"]) else P["gun"]; s.G = G; GL = P.get("gunL"); GL = GL(Cw) if callable(GL) else GL; s.GL = GL                          # gunL: a second gun in the left hand (dual pistols)
         for sd, K in (("Right", s.KR), ("Left", s.KL)):
-            T = G @ K; s.arm(M, sd, T.translation.copy(), T.to_3x3().normalized(), C @ Vector(P["elbow"][sd]), "arm" + sd[0])
+            T = (GL if GL is not None and sd == "Left" else G) @ K; s.arm(M, sd, T.translation.copy(), T.to_3x3().normalized(), C @ Vector(P["elbow"][sd]), "arm" + sd[0])
         for sd, sg in s.side.items():
             A, R, toe = P["feet"][sd]; H = (M["Hips"] @ s.ri["Hips"]) @ s.h[sd + "UpperLeg"]; W, g = s.limb(M, sd + "UpperLeg", sd + "LowerLeg", sd + "Foot", H, A, P["knee"][sd], Vector((1, 0, 0)), -1, "leg" + sd[0]); M[sd + "Foot"] = mat(R @ s.rest[sd + "Foot"].to_3x3(), W); c = s.h[sd + "Toes"] - s.h[sd + "Foot"]; M[sd + "Toes"] = mat(R @ Rx(-toe) @ s.rest[sd + "Toes"].to_3x3(), W + R @ c); s.stat.setdefault("knee" + sd[0], []).append(math.degrees((H - M[sd + "LowerLeg"].translation).angle(W - M[sd + "LowerLeg"].translation)))
         return M
