@@ -38,7 +38,7 @@ def kick(f): f = f / 2.; return (f / 1.5) * math.exp(1 - f / 1.5) if f >= 0 else
 @clip("Fire", 36)
 def _(t):
     f = t * 36; k = sum(kick((f - s) % 36) for s in (0, 12, 24)); P = idle_pose(0, True)
-    P.update(sw={}, hips=hips(-.024, .006 + .004 * k, -.052, 5, -2, -12), spine=(10 - 1.6 * k, 1.6, -21 - .8 * k), head=(11 - 1.0 * k, -9, 1), clavL=(17, 3), clavR=(-2 - 3 * k, 6 + 1.0 * k), gun=gun((-.112, -.147, 1.520), 0, 0 - 1.5 * k, 0, d=(0, .020 * k, .002 * k))); return P
+    P.update(sw={"Right": (32, .3)}, hips=hips(-.024, .006 + .004 * k, -.052, 5, -2, -12), spine=(10 - 1.6 * k, 1.6, -21 - .8 * k), head=(11 - 1.0 * k, -9, 1), clavL=(17, 3), clavR=(-2 - 3 * k, 6 + 1.0 * k), gun=gun((-.112, -.158, 1.505), 0, 0 - 1.5 * k, -8, d=(0, .020 * k, .002 * k))); return P
 # ---- gaits: left foot lands at t = 0, right at t = .5 (CharacterAnimMath.FootPlantPhase)
 def gait(T, v, L, R, sw): b = dict(u0=0, u1=L.pop("dur")); q = dict(L, **b); r = dict(R, u0=.5, u1=.5 + b["u1"]); return Walker(S, T, v, {"Left": q, "Right": r}, sw)
 def feet(W, t): return {sd: W(sd, t)[:3] for sd in ("Left", "Right")}
