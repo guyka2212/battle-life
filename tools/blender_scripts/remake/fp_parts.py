@@ -124,7 +124,7 @@ def cuffc_f(P):
     """wrist bellows: three soft rubber rings that taper from the forearm to the glove, plus the soldier's clamp"""
     y = P[:, 1]; b = farmc(P); t = sstep(-.052, -.010, y); w = WR(P); d = b * (1 - t) + w * t; r = .0052 + .0022 * np.cos((y + .0505) * 2 * math.pi / .0135); f = np.maximum(cmax(d - r, np.abs(y + .0320) - .0225, .003), -.0025 - d); u, v = auv(farm, S_F(P), .055)
     return np.minimum(f, plate(b, np.maximum(np.abs(y + .0490) - .0068, -9), -.001, .0100, .0025))
-def cuffc_p(P): s = np.full(len(P), RUBBER); s[(np.abs(P[:, 1] + .0490) < .0072)] = FRAME; return s
+def cuffc_p(P): s = np.full(len(P), RUBBER); s[(np.abs(P[:, 1] + .0490) < .0072)] = FRAME; s[np.abs(P[:, 1] + .0490) < .0019] = TRIM; return s
 _ff = onf(fore_f)
 def forec_f(P):
     """the soldier's forearm guard with first-person extras: thumb-side vents and data port on the lower panel"""
@@ -149,9 +149,9 @@ def inner_p(P):
 def ustrapc_p(P): return bstrap_p(S_U(P))
 B2 = lambda y0, y1, r: ((-r, y0, -r), (r, y1, r))
 FPARTS = {   # name: field, paint, bounds, voxel, LOD0 tris, weight rule
-    "sleeve": (sleeve_f, sleeve_p, B2(-.70, -.040, .11), .0016, 900, "arm"), "bstrap": (lambda P: bstrap_f(S_U(P)), ustrapc_p, B2(-.52, -.38, .11), .0014, 170, "LeftUpperArm"),
+    "sleeve": (sleeve_f, sleeve_p, B2(-.70, -.040, .11), .0016, 1500, "arm"), "bstrap": (lambda P: bstrap_f(S_U(P)), ustrapc_p, B2(-.52, -.38, .11), .0014, 170, "LeftUpperArm"),
     "elbow": (onf(elbow_f), lambda P: elbow_p(S_F(P)), B2(-.38, -.22, .10), .0013, 260, "LeftLowerArm"), "estrap": (lambda P: plate(armc(P), np.abs(P[:, 1] - ELY) - .0125, -.001, .0050, .001), sleeve_p, B2(-.33, -.27, .09), .0014, 170, "arm"),
-    "fore": (forec_f, forec_p, B2(-.30, -.03, .10), .0010, 1700, "LeftLowerArm"), "inner": (inner_f, inner_p, B2(-.245, -.06, .075), .0008, 1000, "LeftLowerArm"), "fstrap": (lambda P: np.maximum(fstrap_f(S_F(P)), .0015 - poly(IPO, ipu(P), P[:, 1])), lambda P: fstrap_p(S_F(P)), B2(-.16, -.07, .09), .0011, 300, "LeftLowerArm"), "cuff": (cuffc_f, cuffc_p, B2(-.065, -.004, .075), .0008, 950, "wrist"),
+    "fore": (forec_f, forec_p, B2(-.30, -.03, .10), .0010, 1700, "LeftLowerArm"), "inner": (inner_f, inner_p, B2(-.245, -.06, .075), .0008, 1000, "LeftLowerArm"), "fstrap": (lambda P: np.maximum(fstrap_f(S_F(P)), .0015 - poly(IPO, ipu(P), P[:, 1])), lambda P: fstrap_p(S_F(P)), B2(-.16, -.07, .09), .0011, 300, "LeftLowerArm"), "cuff": (cuffc_f, cuffc_p, B2(-.065, -.004, .075), .0008, 1150, "wrist"),
     "glove": (glove_f, glove_p, ((-.055, -.062, -.115), (.10, .20, .035)), .00075, 5000, "hand"), "gstrap": (gstrap_f, gstrap_p, B2(-.010, .018, .055), .0007, 430, "wriststrap"), "bplate": (bplate_f, bplate_p, ((-.04, .004, -.005), (.04, .075, .035)), .00055, 1000, "LeftHand"),
     "knuck": (knuck_f, knuck_p, ((-.05, .055, -.02), (.05, .115, .03)), .0005, 820, "LeftHand"), "fplates": (fplates_f, fplates_p, ((-.055, .02, -.115), (.105, .20, .03)), .0005, 1700, "fplates")}
 # ---------------------------------------------------------------- weights (bones without the side prefix)
