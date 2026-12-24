@@ -10,6 +10,7 @@ AU = {"Index": (-7.5, (26, 32, 18)), "Middle": (-1., (28, 34, 18)), "Ring": (5.5
 def rx(d): a = math.radians(d); c, s = math.cos(a), math.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], F)
 def rz(d): a = math.radians(d); c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], F)
 def frm(Y, Zh): Y = nrm(Y); Z = nrm(Zh - Y * float(Zh @ Y)); return np.stack([np.cross(Y, Z), Y, Z], 1).astype(F)
+def smina(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * k * .25      # blend radius per point
 def chain(fn):
     """author pose of a finger's three bones: [(rotation, head, length)], flesh radius"""
     ex, cu = AU[fn]
@@ -36,7 +37,7 @@ def near(P, lo, hi): return ((P > np.asarray(lo, F)) & (P < np.asarray(hi, F))).
 def flesh(P):
     d = palm(P); n = len(P)
     for fn in FN:
-        q, l, r = fbone(P, fn, 0); e = fdist(P, fn); d = smin(d, e, (.012 if fn == "Thumb" else .0065) * sstep(.034, .012, q[:, 1]) + .0004)
+        q, l, r = fbone(P, fn, 0); e = fdist(P, fn); d = smina(d, e, (.012 if fn == "Thumb" else .0065) * sstep(.034, .012, q[:, 1]) + .0004)
     return d
 def seam(P):
     """distance to the glove's sewn lines: finger sides, thumb gusset, palm patch edge, back-of-hand darts"""

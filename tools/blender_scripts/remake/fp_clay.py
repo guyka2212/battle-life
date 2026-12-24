@@ -1,6 +1,6 @@
 # quick look at the canonical left arm: args <out png> [part,part] [h scale]
 import sys; S_=SCRIPT_ARGS; RD=r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; out=S_[0]; only=S_[1].split(",") if len(S_)>1 and S_[1]!="all" else None; hs=float(S_[2]) if len(S_)>2 else 1.6
-SCRIPT_ARGS=[out.rsplit("/",1)[0],RD+"final","none","520","10"]; _s=open(RD+"sheet.py",encoding="utf-8").read(); exec(_s[:_s.index("def sold_mat")]); keep=dict(shot=shot,grid=grid,L_=L,TH_=TH,OUT_=OUT,sc_=sc,cam_=cam,bg_=bg)
+SCRIPT_ARGS=[out.rsplit("/",1)[0],RD+"final","none","520","10"]; _s=open(RD+"sheet.py",encoding="utf-8").read(); exec(_s[:_s.index("def sold_mat")]); sc_,cam_,bg_,L_,TH_,OUT_=sc,cam,bg,L,TH,OUT
 for _f in ("_sdf.py","soldier_parts.py","_bake.py","fp_parts.py"): exec(open(RD+_f,encoding="utf-8").read())
 COL=[(.030,.036,.043),(.15,.18,.080),(.24,.245,.245),(.045,.049,.055),(.013,.013,.014),(.5,.3,.05),(1,.6,.2),(.20,.155,.09),(.75,.30,.045),(.062,.055,.046)]; ms=[]
 for i,c in enumerate(COL): m=bpy.data.materials.new("c%d"%i); m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); b.inputs[0].default_value=(*c,1); b.inputs["Roughness"].default_value=.5; ms.append(m)
