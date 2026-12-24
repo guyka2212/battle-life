@@ -45,6 +45,12 @@ namespace BattleLife.Characters
         public Transform Model { get; private set; }
         /// The gun in the right hand (md's SM_Wpn_* for the equipped weapon).
         public Transform Weapon { get; private set; }
+        /// The left gun of the dual pistols (DualPistol), null otherwise.
+        public Transform WeaponL { get; private set; }
+        /// The gun a shot from this hand leaves from (the right one when there is no left gun).
+        public Transform WeaponFor(GunHand hand) => hand == GunHand.Left && WeaponL ? WeaponL : Weapon;
+        bool _leftOnSocket, _dualMirror;
+        AnimationClip _fireClip, _fireRClip, _fireLClip;
         public Transform Rifle => Weapon;
         public string WeaponId { get; private set; }
         /// Clip set in use: Rifle, Smg or Pistol (soldier).
@@ -236,7 +242,8 @@ namespace BattleLife.Characters
             if (!force && weaponId == WeaponId && Weapon) return;
             WeaponId = weaponId;
             if (Weapon) CharacterRig.SafeDestroy(Weapon.gameObject);
-            Weapon = null; _gripL = null; _gripRot = false;
+            if (WeaponL) CharacterRig.SafeDestroy(WeaponL.gameObject);
+            Weapon = WeaponL = null; _gripL = null; _gripRot = false; _leftOnSocket = _dualMirror = false;
             string set = WeaponViews.BodySetName(weaponId);
             var views = WeaponViews.Load();
             var prefab = views ? views.ModelFor(weaponId) : LobbyAssets.Load()?.rifle;
@@ -250,7 +257,9 @@ namespace BattleLife.Characters
                 // Live ammo counter on your own body only: remote players' ammo is not synced, their display stays dark.
                 if (_lod0Only) AmmoDisplay.Attach(gun, GetComponentInParent<WeaponHolder>(), weaponId);
                 var socket = CharacterRig.WeaponSocket(Model, set);
-                gun.transform.SetParent(socket ? socket : Model, false);
+                // No socket yet: ride the left hand bone (so the gun follows death and culled frames), placed in LateUpdate.
+            var hand = _anim && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
+            gun.transform.SetParent(socket ? socket : hand ? hand : Model, false);
                 gun.transform.localPosition = Vector3.zero;
                 gun.transform.localRotation = Quaternion.identity;
                 if (Model.gameObject.layer == 2) SetLayer(gun.transform, 2);
@@ -259,6 +268,7 @@ namespace BattleLife.Characters
                 Weapon = gun.transform;
                 _gripL = CharacterRig.FindDeep(Weapon, "Socket_Grip_L");
                 _gripRot = _gripL && WeaponSkinSet.IsRemadeGun(gun);
+                if (DualPistol.IsDual(weaponId)) SpawnLeftGun(prefab, weaponSkin);
             }
             _fpHidden = null;
             var a = LobbyAssets.Load();
@@ -267,6 +277,57 @@ namespace BattleLife.Characters
                 var cs = a.SoldierSet(set);
                 if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire, cs.run); UseSetExtras(cs); }
             }
+            // Dual pistols before md's dual clips: the left arm mirrors the right one (stop-gap, behind DualPistol.Switch).
+            _dualMirror = WeaponL && !_fireLClip;
+        }
+
+        /// The dual pistols' left gun: md's left hold socket when the soldier has one, else placed every frame as
+        /// the mirror image of the right gun (the left arm mirrors the right arm then, see LateUpdate).
+        void SpawnLeftGun(GameObject prefab, string weaponSkin)
+        {
+            var gun = Instantiate(prefab);
+            gun.name = "WeaponL_" + WeaponId;
+            foreach (var c in gun.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
+            var skins = WeaponSkinSet.Load();
+            if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(WeaponId, null), prefab.name);   // the skin covers both guns
+            var socket = CharacterRig.FindDeep(Model, DualPistol.HoldSocketL) ?? CharacterRig.FindDeep(Model, DualPistol.HoldSocketLFallback);
+            _leftOnSocket = socket;
+            // No socket yet: ride the left hand bone (so the gun follows death and culled frames), placed in LateUpdate.
+            var hand = _anim && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
+            gun.transform.SetParent(socket ? socket : hand ? hand : Model, false);
+            gun.transform.localPosition = Vector3.zero;
+            gun.transform.localRotation = Quaternion.identity;
+            if (Model.gameObject.layer == 2) SetLayer(gun.transform, 2);
+            foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = Renderers.Length > 0 && Renderers[0] ? Renderers[0].shadowCastingMode : ShadowCastingMode.On;
+            WeaponL = gun.transform;
+            PlaceLeftGun();
+        }
+
+        /// Stop-gap placement: the right gun mirrored across the body's centre plane.
+        void PlaceLeftGun()
+        {
+            if (!WeaponL || _leftOnSocket || !Weapon) return;
+            var lp = transform.InverseTransformPoint(Weapon.position);
+            var lr = Quaternion.Inverse(transform.rotation) * Weapon.rotation;
+            DualPistol.MirrorX(lp, lr, out var mp, out var mr);
+            WeaponL.SetPositionAndRotation(transform.TransformPoint(mp), transform.rotation * mr);
+        }
+
+        /// Dual pistols: the shot's hand picks md's per-hand fire clip (with only one clip, it plays for both).
+        void PlayFireFor(GunHand hand)
+        {
+            if (!_graph.IsValid() || !_fire.IsValid() || !_fireLClip || !WeaponL) return;
+            var want = hand == GunHand.Left ? _fireLClip : _fireRClip;
+            if (want && want != _fireClip)
+            {
+                _graph.Disconnect(_layers, 1);
+                _fire.Destroy();
+                _fire = AnimationClipPlayable.Create(_graph, want);
+                _graph.Connect(_fire, 0, _layers, 1);
+                _fireClip = want;
+            }
+            _fire.SetTime(0);
         }
 
         /// (Re)plugs one locomotion input: the old playable goes, `clip` (if any) comes in. manualTime: time set by hand.
@@ -293,6 +354,9 @@ namespace BattleLife.Characters
             Slot(ref _roll, InRoll, cs.roll, true);
             _crouchWalkClip = crouch ? cs.crouchWalk : null;
             _rollClip = cs.roll;
+            _fireRClip = cs.fire;
+            _fireLClip = cs.fireL;
+            _dualMirror = WeaponL && !_fireLClip;
             _clipSpeed = cs.walkSpeed > 0f ? CharacterAnimMath.ClipSpeedOr(cs.walkSpeed, SoldierClipSpeed) * SoldierScale : _baseClipSpeed;
             _runClipSpeed = cs.runSpeed > 0f ? CharacterAnimMath.ClipSpeedOr(cs.runSpeed, SoldierRunClipSpeed) * SoldierScale : _baseRunClipSpeed;
             _crouchClipSpeed = CharacterAnimMath.ClipSpeedOr(cs.crouchWalkSpeed, CharacterAnimMath.SoldierCrouchWalkSpeed) * SoldierScale;
@@ -334,6 +398,7 @@ namespace BattleLife.Characters
                 _fire.Destroy();
                 _fire = AnimationClipPlayable.Create(_graph, fire);
                 _graph.Connect(_fire, 0, _layers, 1);
+                _fireClip = fire;
             }
         }
 
@@ -421,6 +486,7 @@ namespace BattleLife.Characters
             if (fire)
             {
                 _fire = AnimationClipPlayable.Create(_graph, fire);
+                _fireClip = fire;
                 _graph.Connect(_fire, 0, _layers, 1);
                 _layers.SetLayerMaskFromAvatarMask(1, CharacterRig.UpperBodyMask());
                 _layers.SetInputWeight(1, 0f);
@@ -453,14 +519,20 @@ namespace BattleLife.Characters
         }
 
         /// This character just fired (remote players get this from the network).
-        public void NotifyShot() => _lastShot = Time.time;
+        public void NotifyShot()
+        {
+            _lastShot = Time.time;
+            if (WeaponL) PlayFireFor(DualPistol.Last(gameObject));
+        }
 
         // ------------------------------------------------------------------ run
 
-        void Update()
+        void Update() => Tick(Time.deltaTime);
+
+        /// One frame of the animation logic (Update; EditMode tests step it directly).
+        public void Tick(float dt)
         {
             if (!_graph.IsValid()) return;
-            float dt = Time.deltaTime;
             if (_health && _health.IsDead != _dead)
             {
                 if (_health.IsDead) Die(); else Revive();
@@ -542,11 +614,11 @@ namespace BattleLife.Characters
         {
             if (!_graph.IsValid() || _dead || Kind != CharacterKind.Soldier || !Visible()) return;
             float crouchOff = CharacterAnimMath.CrouchOffsetWeight(_crouchW, HasCrouchClips, RollWeight, _roll.IsValid());
-            if (_poseHandler != null && (crouchOff > 0.01f || _slideW > 0.01f || _lean > 0.005f))
+            if (_poseHandler != null && (crouchOff > 0.01f || _slideW > 0.01f || _lean > 0.005f || _dualMirror))
             {
                 var o = CharacterRig.PoseOffset.Lerp(CrouchPose * crouchOff, SlidePose, _slideW);
                 o.lean += _lean;
-                CharacterRig.ApplyPoseOffset(_poseHandler, ref _hp, _anim.transform, o);
+                CharacterRig.ApplyPoseOffset(_poseHandler, ref _hp, _anim.transform, o, _dualMirror);
             }
             float upper = 1f - RollWeight;   // the roll owns the whole body; aim and grip ease back in after it
             CharacterRig.TurnUpperBody(_anim, transform.right, Mathf.Clamp(Pitch, -70f, 70f) * 0.8f * upper);
@@ -555,6 +627,7 @@ namespace BattleLife.Characters
             {
                 CharacterRig.GripLeftHand(_lClav, _lUpper, _lLower, _lHand, _gripL, _gripRot, GripIKWeight * upper, -transform.up);
             }
+            PlaceLeftGun();   // dual pistols: the left hand holds its own gun, no grip IK
         }
 
         bool Visible()
@@ -606,6 +679,7 @@ namespace BattleLife.Characters
             if (_fpHidden != null) return _fpHidden;
             var list = new System.Collections.Generic.List<Renderer>(Renderers);
             if (Weapon) list.AddRange(Weapon.GetComponentsInChildren<Renderer>(true));
+            if (WeaponL) list.AddRange(WeaponL.GetComponentsInChildren<Renderer>(true));
             return _fpHidden = list.ToArray();
         }
 

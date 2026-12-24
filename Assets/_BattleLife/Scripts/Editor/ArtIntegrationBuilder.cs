@@ -41,7 +41,7 @@ namespace BattleLife.EditorTools
             foreach (var set in ArmsSets)
             {
                 AnimationClip C(string kind) => clips.Find(c => c.name == $"A_FP_{set}_{kind}");
-                var s = new WeaponViews.ArmsSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), reload = C("Reload") };
+                var s = new WeaponViews.ArmsSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") ?? C("Fire_R"), reload = C("Reload"), fireL = C("Fire_L") };
                 if (json["reload"]?[set] is JObject r)
                 {
                     s.detach = (int)r["detach"]; s.attach = (int)r["attach"]; s.frames = (int)r["frames"];
@@ -197,8 +197,8 @@ namespace BattleLife.EditorTools
                 float V(AnimationClip c) => c && clipSpeeds != null && clipSpeeds.TryGetValue(c.name, out var v) ? v : 0f;
                 var s = new LobbyAssets.ClipSet
                 {
-                    set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), run = C("Run"),
-                    crouchIdle = C("CrouchIdle"), crouchWalk = C("CrouchWalk"), roll = C("Roll"),
+                    set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire") ?? C("Fire_R"), run = C("Run"),
+                    crouchIdle = C("CrouchIdle"), crouchWalk = C("CrouchWalk"), roll = C("Roll"), fireL = C("Fire_L"),
                 };
                 s.walkSpeed = V(s.walk); s.runSpeed = V(s.run); s.crouchWalkSpeed = V(s.crouchWalk);
                 if (s.walk) sets.Add(s);

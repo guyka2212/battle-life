@@ -42,6 +42,8 @@ namespace BattleLife.Lobby
             public AnimationClip run;
             /// md's crouch and roll (A_Soldier_<set>CrouchIdle / CrouchWalk / Roll); null = the code fallbacks (CrouchPose offsets).
             public AnimationClip crouchIdle, crouchWalk, roll;
+            /// md's left-hand shot for the dual pistols (A_Soldier_PistolFire_L); `fire` is then the right-hand one.
+            public AnimationClip fireL;
             /// Natural ground speeds (m/s, model scale 1) from md's SK_Player_Soldier_Anims.json; 0 = the measured / default ones.
             public float walkSpeed, runSpeed, crouchWalkSpeed;
             /// Crouch clips only count as a pair: idle and walk blend by speed.

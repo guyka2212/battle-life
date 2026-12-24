@@ -268,7 +268,7 @@ namespace BattleLife.UI
                 UiStyle.HudCard(wr);
                 int tier = wpn.Stats.tier;
                 UiStyle.Fill(new Rect(wr.x + 18, wr.y + 12, 3, 14), UiStyle.TierColor(tier));
-                GUI.Label(new Rect(wr.x + 28, wr.y + 8, 220, 22), _tWpnName.Get(wpn.Stats.name, n => n.ToUpper()), UiStyle.Small);
+                GUI.Label(new Rect(wr.x + 28, wr.y + 8, 220, 22), _tWpnName.Get(Weapons.DualPistol.DisplayName(wpn.Stats.id, wpn.Stats.name), n => n.ToUpper()), UiStyle.Small);
                 GUI.Label(new Rect(wr.x + 28, wr.y + 28, 220, 16), _tTier.Get(tier * 100 + wpn.Level, k => UiStyle.TierName(k / 100) + (k % 100 > 0 ? "   MK" + (k % 100 + 1) : "")), UiStyle.Tiny);
                 if (_weapons.IsReloading)
                 {
@@ -473,7 +473,7 @@ namespace BattleLife.UI
                 {
                     var tc = UiStyle.TierColor(wpn.Stats.tier);
                     UiStyle.Fill(new Rect(s.x + 52, s.y + 12, 3, s.height - 24), tc);
-                    GUI.Label(new Rect(s.x + 66, s.y + 8, 300, 26), wpn.Stats.name.ToUpper() + $"   MK{wpn.Level + 1}", new GUIStyle(UiStyle.Body) { fontStyle = FontStyle.Bold, fontSize = 18 });
+                    GUI.Label(new Rect(s.x + 66, s.y + 8, 300, 26), Weapons.DualPistol.DisplayName(wpn.Stats.id, wpn.Stats.name).ToUpper() + $"   MK{wpn.Level + 1}", new GUIStyle(UiStyle.Body) { fontStyle = FontStyle.Bold, fontSize = 18 });
                     UiStyle.Text(new Rect(s.x + 66, s.y + 36, 200, 18), UiStyle.TierName(wpn.Stats.tier), UiStyle.Tiny, tc);
                     StatBar(new Rect(s.x + 330, s.y + 12, 150, 18), "DMG", wpn.Damage, 120);
                     StatBar(new Rect(s.x + 330, s.y + 36, 150, 18), "MAG", wpn.MagazineSize, 100);
@@ -540,7 +540,7 @@ namespace BattleLife.UI
             var w = _weapons.Active;
             if (w != null)
             {
-                string label = w.Level >= 5 ? $"{w.Stats.name.ToUpper()}  -  MAXED" : $"UPGRADE {w.Stats.name.ToUpper()} TO MK{w.Level + 2}";
+                string label = w.Level >= 5 ? $"{Weapons.DualPistol.DisplayName(w.Stats.id, w.Stats.name).ToUpper()}  -  MAXED" : $"UPGRADE {Weapons.DualPistol.DisplayName(w.Stats.id, w.Stats.name).ToUpper()} TO MK{w.Level + 2}";
                 GUI.enabled = w.Level < 5 && zm.Money >= WeaponCatalog.UpgradeCost(w.Level);
                 if (GUI.Button(new Rect(cz.x, y, cz.width, 54), label, UiStyle.ButtonLeft)) Audio.Sfx.UI(zm.TryUpgrade(w) ? "ui_levelup" : "ui_error");
                 if (w.Level < 5) UiStyle.Text(new Rect(cz.x, y, cz.width - 20, 54), "$" + WeaponCatalog.UpgradeCost(w.Level), new GUIStyle(UiStyle.Big) { alignment = TextAnchor.MiddleRight, fontSize = 22 }, GUI.enabled ? UiStyle.Good : UiStyle.Danger);

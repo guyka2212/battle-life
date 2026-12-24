@@ -51,8 +51,8 @@ namespace BattleLife.Network
         void ShotRpc(Vector3 a, Vector3 b)
         {
             Tracer.Spawn(a, b, WeaponFire.TracerColor);
+            BattleLife.Fx.CombatFx.RemoteShot(gameObject, WeaponId.Value.ToString(), a, b);   // first: dual shot order
             if (TryGetComponent<Characters.CharacterAnimator>(out var ca)) ca.NotifyShot();
-            BattleLife.Fx.CombatFx.RemoteShot(gameObject, WeaponId.Value.ToString(), a, b);
         }
 
         void ShowWeapon(FixedString32Bytes id)

@@ -121,7 +121,7 @@ namespace BattleLife.Characters
         /// Adds `o` to the pose the clips produced this frame. Call from LateUpdate.
         /// Get/SetHumanPose disagree about the animator transform's own rotation (the yaw got applied
         /// twice), so the pose is read and written with that transform briefly unrotated.
-        public static void ApplyPoseOffset(HumanPoseHandler h, ref HumanPose hp, Transform animatorTransform, in PoseOffset o)
+        public static void ApplyPoseOffset(HumanPoseHandler h, ref HumanPose hp, Transform animatorTransform, in PoseOffset o, bool mirrorRightArm = false)
         {
             var keep = animatorTransform.rotation;
             animatorTransform.rotation = Quaternion.identity;
@@ -137,8 +137,36 @@ namespace BattleLife.Characters
             Add("Spine Front-Back", o.lean);
             Add("Head Nod Down-Up", -o.lean * 0.8f);   // eyes stay level
             hp.bodyPosition += Vector3.down * o.drop;
+            if (mirrorRightArm) MirrorRightArm(m);
             h.SetHumanPose(ref hp);
             animatorTransform.rotation = keep;
+        }
+
+        static int[] _armPairs;
+        /// (left, right) muscle index pairs of the arms and hands: shoulder, upper arm, forearm, hand, fingers.
+        public static int[] ArmMirrorPairs()
+        {
+            if (_armPairs != null) return _armPairs;
+            var names = HumanTrait.MuscleName;
+            var list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < names.Length; i++)
+            {
+                string n = names[i], r = null;
+                if (n.StartsWith("Left ") && (n.Contains("Shoulder") || n.Contains("Arm") || n.Contains("Hand"))) r = "Right " + n.Substring(5);
+                else if (n.StartsWith("LeftHand.")) r = "RightHand." + n.Substring(9);
+                int j = r == null ? -1 : System.Array.IndexOf(names, r);
+                if (j >= 0) { list.Add(i); list.Add(j); }
+            }
+            return _armPairs = list.ToArray();
+        }
+
+        /// The left arm takes the right arm's pose, mirrored (humanoid muscles are defined symmetrically): the stop-gap
+        /// two-pistol hold until md's dual clips arrive (DualPistol). Legs, spine and head are left alone.
+        public static void MirrorRightArm(float[] muscles)
+        {
+            var p = ArmMirrorPairs();
+            for (int k = 0; k + 1 < p.Length; k += 2)
+                if (p[k] < muscles.Length && p[k + 1] < muscles.Length) muscles[p[k]] = muscles[p[k + 1]];
         }
 
         /// Turns spine and chest (arms and rifle follow) and a little of the head about `axis`.

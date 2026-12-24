@@ -157,6 +157,11 @@ namespace BattleLife.Characters
             aiming || secondsSinceShot < FireHoldSeconds ? 1f : 0f;
 
         /// Crouch pose for the player's move state: x = crouch (Sneak), y = slide.
+        /// sneakHeld: Ctrl held while standing still (State Idle) crouches like a sneaking player: the capsule is
+        /// already at sneak height, so the body, its hitboxes and the network crouch flag follow it.
+        public static Vector2 PoseTarget(MoveState state, bool sneakHeld) =>
+            state == MoveState.Idle && sneakHeld ? new Vector2(1f, 0f) : PoseTarget(state);
+
         public static Vector2 PoseTarget(MoveState state) => state switch
         {
             MoveState.Sneak => new Vector2(1f, 0f),

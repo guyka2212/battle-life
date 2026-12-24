@@ -5,7 +5,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; ART = ROOT + "Assets/_BattleLife/Art/"; OUT, ST = SCRIPT_ARGS[:2]; JOBS = SCRIPT_ARGS[2].split(","); TH = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 520; SMP = int(SCRIPT_ARGS[4]) if len(SCRIPT_ARGS) > 4 else 24; os.makedirs(OUT, exist_ok=True); result = {}; F = np.float32
 OLD = os.environ.get("BL_OLD_MODELS", ART + "Models") + "/Characters/"; N = "SK_Zombie_Walker"
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.use_persistent_data = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8; sc.view_settings.view_transform = 'AgX'
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.cycles.transparent_max_bounces = 64; sc.render.use_persistent_data = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8; sc.view_settings.view_transform = 'AgX'
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.30, .34, .40, 1); L = []
 for e, r, a, c in ((4.6, (50, 0, -40), 6, (1, .95, .88)), (3.2, (62, 0, 150), 12, (.68, .82, 1)), (.9, (70, 0, 60), 30, (1, 1, 1))): l = bpy.data.lights.new("l", 'SUN'); l.energy = e; l.angle = math.radians(a); l.color = c; o = bpy.data.objects.new("l", l); sc.collection.objects.link(o); L.append((o, r))
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.sensor_fit = 'VERTICAL'; cam.data.clip_start = .01
@@ -31,7 +31,11 @@ def zed(new, vn="", cull=False, lod=0):
         if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(m); o.hide_render = bool(new) and not o.name.split(".")[0].endswith("LOD%d" % lod); r["mesh"] = o if not o.hide_render else r.get("mesh")
     return r
 def kill(r): [bpy.data.objects.remove(o, do_unlink=True) for o in r["all"]]
-def clips(): a = set(bpy.data.actions); ob = imp(ART + "Animations/SK_Zombie_Walker_Anims.fbx", True); [bpy.data.objects.remove(o, do_unlink=True) for o in ob]; return {x.name.split("|")[-1]: x for x in bpy.data.actions if x not in a}
+CLIPS = {}
+def clips():
+    if not CLIPS: a = set(bpy.data.actions); ob = imp(ART + "Animations/SK_Zombie_Walker_Anims.fbx", True); [bpy.data.objects.remove(o, do_unlink=True) for o in ob]; CLIPS.update({re.sub(r"\.\d+$", "", x.name.split("|")[-1]): x for x in bpy.data.actions if x not in a})
+    for x in CLIPS.values(): x.use_fake_user = True
+    return CLIPS
 def play(rig, act, fr):
     rig.animation_data_create(); rig.animation_data.action = act
     try: rig.animation_data.action_slot = act.slots[0]
@@ -71,6 +75,15 @@ if "stress" in JOBS:                                                            
     for c, f in (("Walk", 7), ("Walk", 21), ("Walk", 35), ("Death", 12), ("Death", 37)):
         play(r["rig"], A["A_Zombie_" + c], f); pb = r["rig"].pose.bones; P_ = lambda b: r["rig"].matrix_world @ pb[b].head; up = (P_("Chest") + P_("Neck")) / 2; lo = (P_("LeftLowerLeg") + P_("RightLowerLeg")) / 2; rows.append([shot(-50, 6, up, .95, 1), shot(130, 6, up, .95, 1), shot(-50, 6, lo, 1.0, 1), shot(130, 6, lo, 1.0, 1), shot(-20, 0, P_("LeftHand"), .5, 1), shot(-60, 0, P_("RightHand"), .5, 1)])
     grid(rows, "walker_joints_in_clips_culled.png"); kill(r)
+if "pits" in JOBS:                                                                      # arm holes, collar and shoulder in the poses that open them most
+    A = clips(); rows = []
+    for cu in (False, True):
+        r = zed(1, cull=cu); row = []
+        for c, f in (("Walk", 21), ("Walk", 35), ("Death", 12)):
+            play(r["rig"], A["A_Zombie_" + c], f); pb = r["rig"].pose.bones
+            for b, y in (("RightUpperArm", -70), ("LeftUpperArm", 130)): row.append(shot(y, 0, r["rig"].matrix_world @ pb[b].head + Vector((0, 0, -.10)), .46, 1))
+        rows.append(row); kill(r)
+    grid(rows, "walker_armpits_doublesided_top_culled_bottom.png")
 if "cull" in JOBS:
     r = zed(1); a = [shot(y, 5, FULL, 1.86, .62) for y in (-32, 148)]; kill(r); r = zed(1, cull=True); b = [shot(y, 5, FULL, 1.86, .62) for y in (-32, 148)] + [shot(0, -25, (0, -.1, .55), 1.3, .8), shot(-10, 40, (0, -.2, 1.3), .8, .8)]; grid([a + b], "walker_doublesided_left_culled_right.png"); kill(r)
 if "dusk" in JOBS:
@@ -98,7 +111,7 @@ if "parts" in JOBS:
     flat(); A_ = [shot(*v) for v in VW]; grid([A_], "walker_part_colours.png"); real(); result["pieces"] = len(ob)
     EX = dict(Head=(0, 0, .34), Teeth=(0, -.24, .30), GumsTongue=(0, -.24, .18), Eyes=(0, -.30, .42), JawBone=(.26, -.10, .26), JawMuscle=(.26, 0, .40), Hair=(0, .16, .62), Hand_L=(.12, 0, -.16), Hand_R=(-.12, 0, -.16), Nails_L=(.20, 0, -.28), Nails_R=(-.20, 0, -.28), BareLeg_R=(-.10, 0, -.12), ToeNails_R=(-.10, -.16, -.12), Toes_L=(.10, -.18, -.12), ToeNails_L=(.10, -.30, -.12), Ribs=(.20, -.34, .0), ForearmBones_R=(-.20, 0, .0), BrokenBoot_L=(.12, 0, -.20), BootSole_L=(.12, 0, -.32), Laces_L=(.26, 0, -.08), Sock_L=(.12, 0, -.04), Belt=(0, 0, -.02), Buckle=(0, -.26, -.02), BeltEnd=(.05, -.30, -.10), IDBadge=(0, -.52, .02), Lanyard=(0, -.46, .06), Watch_L=(.22, 0, .02), Bandage_R=(-.22, 0, .02), Rebar=(.22, .16, .32), ShirtCollar=(0, 0, .16), Boils=(-.26, -.10, .18), Moss=(.24, .0, .20), WorkShirt=(0, .62, .06), Trousers=(0, -.52, -.10), Undershirt=(0, -.30, .0))
     for o in ob: o.location = EX.get(o.name[3:].split(".")[0], (0, 0, 0))
-    V2 = [(-52, 8, (0, -.05, .92), 2.45, 1.0), (128, 8, (0, .05, .92), 2.45, 1.0)]; A_ = [shot(*v) for v in V2]; flat(); A_.append(shot(*V2[0])); grid([A_], "walker_exploded.png")
+    V2 = [(-52, 8, (0, -.05, 1.02), 2.75, 1.0), (128, 8, (0, .05, 1.02), 2.75, 1.0)]; A_ = [shot(*v) for v in V2]; flat(); A_.append(shot(*V2[0])); grid([A_], "walker_exploded.png")
 if "video" in JOBS:                                                                     # frames for ffmpeg: turntable, then the walk clip; args: first last
     a, b = int(SCRIPT_ARGS[5]), int(SCRIPT_ARGS[6]); A = clips(); r = zed(1, cull=True); fl = bpy.data.meshes.new("fl"); fl.from_pydata([(-6, -6, 0), (6, -6, 0), (6, 6, 0), (-6, 6, 0)], [], [(0, 1, 2, 3)]); fo = bpy.data.objects.new("fl", fl); sc.collection.objects.link(fo); fm = bpy.data.materials.new("fl"); fm.use_nodes = True; next(n for n in fm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs["Base Color"].default_value = (.12, .13, .14, 1); fl.materials.append(fm); T1, WL = 96, 42; bg.inputs[1].default_value = .55
     sc.render.resolution_x, sc.render.resolution_y = int(TH * .8), TH

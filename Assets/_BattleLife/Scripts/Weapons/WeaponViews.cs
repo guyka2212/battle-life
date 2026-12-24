@@ -22,6 +22,8 @@ namespace BattleLife.Weapons
         {
             public string set;                 // Rifle, SMG, Shotgun, Pistol
             public AnimationClip idle, walk, fire, reload;
+            /// md's left-gun shot for the dual pistols (A_FP_Pistol_Fire_L); `fire` is then the right-gun one.
+            public AnimationClip fireL;
             public int detach = 13, attach = 46, frames = 60;   // reload: mag leaves the gun / goes back in (30 fps)
         }
 

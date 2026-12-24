@@ -32,6 +32,7 @@ namespace BattleLife.Weapons
         public static int Fire(WeaponInstance w, Ray aim, GameObject shooter, float spreadMultiplier, Vector3 tracerStart, float damageScale = 1f)
         {
             int kills = 0;
+            DualPistol.Advance(shooter, w.Stats.id, Time.time);   // dual pistols: which gun this shot leaves from
             Discharged?.Invoke(shooter, w.Stats, tracerStart, aim.direction);
             float spread = w.Stats.spreadDegrees * spreadMultiplier;
 

@@ -107,8 +107,9 @@ namespace BattleLife.Weapons
             if (!_view) _view = GetComponent<ViewModel>();
             bool aiming = _view ? _view.Aiming : GameInput.Aim.IsPressed();
             var cam = _rig.Cam.transform;
-            var tracerStart = _view ? _view.MuzzlePosition : cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
-            if (_view) _view.Kick();
+            var hand = DualPistol.Peek(gameObject, w.Stats.id, Time.time);   // WeaponFire.Fire advances to this hand
+            var tracerStart = _view ? _view.MuzzlePositionFor(hand) : cam.position + cam.forward * 0.4f + Vector3.down * 0.12f;
+            if (_view) _view.Kick(hand);
             Fired?.Invoke();
             int k = WeaponFire.Fire(w, _rig.AimRay, gameObject, aiming ? 0.4f : 1f, tracerStart);
             Kills += k;

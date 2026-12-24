@@ -184,7 +184,10 @@ namespace BattleLife.Fx
             var fx = Instance;
             if (!fx || !shooter) return;
             if (!fx._lastFireSound.TryGetValue(shooter, out var t) || Time.time - t > 0.04f)
+            {
+                DualPistol.Advance(shooter, weaponId, Time.time);   // same shot order as the owner: right, left, ...
                 fx.Gunshot(shooter, weaponId, a, (b - a).normalized, false);
+            }
             fx.ImpactAtEnd(a, b, FxMath.WeaponClass(weaponId));
         }
 
@@ -212,20 +215,24 @@ namespace BattleLife.Fx
             if (local && shooter.TryGetComponent<ViewModel>(out var vm) && shooter.TryGetComponent<PlayerCameraRig>(out var rig)
                 && rig.EffectiveMode == ViewMode.FirstPerson)
             {
-                pos = vm.MuzzlePosition;
+                pos = vm.MuzzlePositionFor(DualPistol.Last(shooter));
                 firstPerson = true;
                 fwd = rig.Cam.transform.forward; right = rig.Cam.transform.right;
             }
             else if (shooter.TryGetComponent<CharacterAnimator>(out var ca) && ca.Weapon)
             {
-                var m = FindMuzzle(ca.Weapon);
-                pos = m ? m.position : ca.Weapon.position + fwd * 0.45f;
+                var gun = ca.WeaponFor(DualPistol.Last(shooter));   // dual pistols: the gun that fired
+                var m = FindMuzzle(gun);
+                pos = m ? m.position : gun.position + fwd * 0.45f;
             }
             MuzzleFlash(pos, fwd, cls, firstPerson);
             if (local && shooter.TryGetComponent<CameraFeedback>(out var cf)) cf.AddShake(FxMath.FireShake(cls));
             string casing = FxMath.CasingKind(cls);
             if (casing != null && (local || DistanceToListener(pos) < 25f))
-                Casings.Eject(pos - fwd * (cls == "pistol" ? 0.12f : 0.28f) + right * 0.03f, fwd, right, casing);
+            {
+                var side = right * DualPistol.EjectSide(DualPistol.Last(shooter));   // the mirrored left gun ejects left
+                Casings.Eject(pos - fwd * (cls == "pistol" ? 0.12f : 0.28f) + side * 0.03f, fwd, side, casing);
+            }
         }
 
         static readonly Dictionary<Transform, Transform> MuzzleCache = new();

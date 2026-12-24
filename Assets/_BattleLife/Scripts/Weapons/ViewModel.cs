@@ -35,6 +35,10 @@ namespace BattleLife.Weapons
         public float Ads { get; private set; }
         public bool Aiming => Ads > 0.5f;
         public Vector3 MuzzlePosition => _muzzle ? _muzzle.position : _rig.Cam.transform.position + _rig.Cam.transform.forward * 0.4f;
+        /// Dual pistols: the left gun's muzzle for left-hand shots (the right one while md's arms have no left socket).
+        public Vector3 MuzzlePositionFor(GunHand hand) => hand == GunHand.Left && _muzzleL ? _muzzleL.position : MuzzlePosition;
+        /// The dual pistols' left gun in first person (needs md's Socket_Weapon_L on the arms).
+        public Transform GunL => _gunL;
         /// For tests and the debug overlay.
         public bool HasArms => _arms;
         public Transform Gun => _gun;
@@ -49,6 +53,10 @@ namespace BattleLife.Weapons
         PlayerMotor _motor;
         Transform _pivot, _arms, _socketCam, _socketWpn, _propMag;
         Transform _gun, _ads, _muzzle, _dot, _sightT, _mag;
+        Transform _socketWpnL, _propMagL, _gunL, _muzzleL, _magL;
+        Vector3 _magLPos; Quaternion _magLRot;
+        bool _magLOnHand;
+        float _kickSide = 1f;
         Vector3 _sight;   // gun space: centre of the sight window, the point that lines up with the eye
         Vector3 _magPos; Quaternion _magRot;
         bool _magOnHand;
@@ -59,7 +67,7 @@ namespace BattleLife.Weapons
         PlayableGraph _graph;
         AnimationLayerMixerPlayable _layers;
         AnimationMixerPlayable _loco;
-        AnimationClipPlayable _idle, _walk, _fire, _reload;
+        AnimationClipPlayable _idle, _walk, _fire, _reload, _fireR, _fireL;
         WeaponViews.ArmsSet _set;
 
         void Awake()
@@ -86,7 +94,24 @@ namespace BattleLife.Weapons
         void OnFired() => _fireT = 0f;
         void OnSkinsChanged() => _shownId = null;   // rebuild with the new look
 
-        public void Kick() => _kick = 1f;
+        public void Kick() => Kick(GunHand.Right);
+
+        /// A shot: recoil (the left gun's kicks the other way) and, with md's per-hand clips, that hand's fire clip.
+        public void Kick(GunHand hand)
+        {
+            _kick = 1f;
+            _kickSide = _gunL ? DualPistol.EjectSide(hand) : 0f;
+            if (_graph.IsValid() && _fireL.IsValid() && _fireR.IsValid())
+            {
+                var want = hand == GunHand.Left ? _fireL : _fireR;
+                if (!_fire.Equals(want))
+                {
+                    _graph.Disconnect(_layers, 1);
+                    _graph.Connect(want, 0, _layers, 1);
+                    _fire = want;
+                }
+            }
+        }
 
         void Update()
         {
@@ -164,7 +189,7 @@ namespace BattleLife.Weapons
                 rot = Quaternion.Slerp(hipRot, adsRot, k);
                 float kickAmt = Mathf.Lerp(0.35f, 1f, k);   // the fire clip already recoils at the hip
                 pos += bob + new Vector3(0, 0, -0.04f * _kick * kickAmt);
-                rot = Quaternion.Euler(-4f * _kick * kickAmt, 0, 0) * rot;
+                rot = Quaternion.Euler(-4f * _kick * kickAmt, 1.5f * _kick * kickAmt * _kickSide, 0) * rot;
             }
             else
             {
@@ -180,6 +205,17 @@ namespace BattleLife.Weapons
         /// Reload: the gun's *_Mag rides md's Prop_Mag bone between the detach and attach frames.
         void UpdateMagazine()
         {
+            // Dual pistols: the left gun's magazine rides md's Prop_Mag_L the same way (both drop on one reload).
+            if (_magL && _propMagL && _set != null)
+            {
+                bool onL = _holder.IsReloading && ViewModelMath.MagOnHand(_holder.ReloadProgress, _set.detach, _set.attach, _set.frames);
+                if (onL != _magLOnHand)
+                {
+                    _magLOnHand = onL;
+                    if (onL) _magL.SetParent(_propMagL, true);
+                    else { _magL.SetParent(_gunL, false); _magL.localPosition = _magLPos; _magL.localRotation = _magLRot; }
+                }
+            }
             if (!_mag || !_propMag || _set == null) return;
             bool onHand = _holder.IsReloading && ViewModelMath.MagOnHand(_holder.ReloadProgress, _set.detach, _set.attach, _set.frames);
             if (onHand == _magOnHand) return;
@@ -199,6 +235,7 @@ namespace BattleLife.Weapons
             DestroyGraph();
             if (_pivot) Destroy(_pivot.gameObject);
             _pivot = _arms = _socketCam = _socketWpn = _propMag = null;
+            _socketWpnL = _propMagL = _gunL = _muzzleL = _magL = null; _magLOnHand = false;
             _gun = _ads = _muzzle = _dot = _sightT = _mag = null;
             _set = null; _magOnHand = false;
             var views = WeaponViews.Load();
@@ -225,6 +262,7 @@ namespace BattleLife.Weapons
                 else if (t.name.EndsWith("_Mag") && t.parent == _gun) _mag = t;
             }
             if (_mag) { _magPos = _mag.localPosition; _magRot = _mag.localRotation; }
+            if (DualPistol.IsDual(id) && _socketWpnL) BuildLeftGun(prefab, id);
 
             float adsZ = _ads ? _ads.localPosition.z : 0.05f;
             // A model with a real open sight (md gives its lens a material named "Glass") is aimed through
@@ -242,6 +280,23 @@ namespace BattleLife.Weapons
             if (_set != null) BuildGraph();
         }
 
+        /// The dual pistols' left gun on md's Socket_Weapon_L, same skin, its magazine on Prop_Mag_L for reloads.
+        void BuildLeftGun(GameObject prefab, string id)
+        {
+            var go = Instantiate(prefab, _socketWpnL, false);
+            go.name = "ViewModelL_" + id;
+            _gunL = go.transform;
+            _gunL.localPosition = Vector3.zero;
+            _gunL.localRotation = Quaternion.identity;
+            WeaponSkinSet.Load()?.Apply(go, WeaponSkinLoadout.LocalSkinFor(id), prefab.name);
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("Socket_Muzzle") || (t.name == "Muzzle" && !_muzzleL)) _muzzleL = t;
+                else if (t.name.EndsWith("_Mag") && t.parent == _gunL) _magL = t;
+            }
+            if (_magL) { _magLPos = _magL.localPosition; _magLRot = _magL.localRotation; }
+        }
+
         void BuildArms(WeaponViews views, string skin, Color? tint)
         {
             var arms = Instantiate(views.arms, _pivot, false);
@@ -252,6 +307,8 @@ namespace BattleLife.Weapons
                 if (t.name == "Socket_Camera") _socketCam = t;
                 else if (t.name == "Socket_Weapon") _socketWpn = t;
                 else if (t.name == "Prop_Mag") _propMag = t;
+                else if (t.name == DualPistol.FpSocketL) _socketWpnL = t;
+                else if (t.name == DualPistol.FpMagL) _propMagL = t;
             }
             if (!_socketCam || !_socketWpn) { Destroy(arms); _arms = null; _set = null; return; }
             var mat = TeamTint.Variant(views.ArmsMaterial(skin), views.armsTeamMask, tint);
@@ -283,8 +340,10 @@ namespace BattleLife.Weapons
             _layers.SetInputWeight(0, 1f);
             if (_set.fire)
             {
-                _fire = Clip(_set.fire, false);
+                _fire = _fireR = Clip(_set.fire, false);
                 _graph.Connect(_fire, 0, _layers, 1);
+                // Dual pistols with md's per-hand clips: the left one waits unconnected until a left shot.
+                if (_set.fireL && _gunL) _fireL = Clip(_set.fireL, false);
             }
             if (_set.reload)
             {

@@ -209,6 +209,13 @@ namespace BattleLife.UI
                     var gun = views ? views.ModelFor(subject.WeaponId) : null;
                     if (!gun) return false;
                     _model = Instantiate(gun, _turn);
+                    if (DualPistol.IsDual(subject.WeaponId))
+                    {
+                        // the pair: the left gun just behind and below the right one, both in the item's skin
+                        var pair = Instantiate(gun, _model.transform);
+                        pair.name = gun.name + "_L";
+                        pair.transform.SetLocalPositionAndRotation(DualPistol.PreviewOffset, Quaternion.identity);
+                    }
                     var set = WeaponSkinSet.Load();
                     if (set) set.Apply(_model, set.SkinFor(subject.WeaponId, subject.SkinItem), gun.name);
                     _table.Reset(-68f, 9f);                // muzzle to the right, like the shop pictures

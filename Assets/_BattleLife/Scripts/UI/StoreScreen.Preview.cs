@@ -51,7 +51,7 @@ namespace BattleLife.UI
             {
                 case Tab.Shop:
                     foreach (var i in _shop.GroupBy(i => i.Kind).OrderBy(g => KindOrder(g.Key)).SelectMany(g => g))
-                        _entries.Add(new Entry { Id = i.Id, Kind = i.Kind, Name = i.Name, Rarity = i.Rarity });
+                        _entries.Add(new Entry { Id = i.Id, Kind = i.Kind, Name = Weapons.DualPistol.DisplayName(i.Id, i.Name), Rarity = i.Rarity });
                     break;
                 case Tab.FightPass:
                     if (_pass != null)

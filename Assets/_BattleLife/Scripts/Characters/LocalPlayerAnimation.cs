@@ -42,7 +42,7 @@ namespace BattleLife.Characters
                 _ca.SetWeapon(id, WeaponSkinLoadout.LocalSkinFor(id), force: true);
                 _skinFor = id;
             }
-            var pose = _motor ? CharacterAnimMath.PoseTarget(_motor.State) : Vector2.zero;
+            var pose = _motor ? CharacterAnimMath.PoseTarget(_motor.State, _motor.SneakHeld) : Vector2.zero;
             _ca.Crouch = pose.x;
             _ca.Slide = pose.y;
             if (_rig) _ca.Pitch = _rig.Pitch;

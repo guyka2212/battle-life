@@ -17,7 +17,7 @@ namespace BattleLife.BattleRoyale
         WeaponStats _contents;
         static readonly Color Closed = new(0.2f, 0.75f, 1f);
 
-        public string Prompt => _opened ? "" : $"[E] Open crate ({_contents.name})";
+        public string Prompt => _opened ? "" : $"[E] Open crate ({Weapons.DualPistol.DisplayName(_contents.id, _contents.name)})";
 
         public static LootCrate Create(Transform parent, Vector3 pos, System.Random rng)
         {

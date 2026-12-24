@@ -112,7 +112,7 @@ def pus_p(P):
     for c, r in PUL: s[(np.linalg.norm(P - c, axis=1) < r * 1.10) & ((P - c)[:, 1] < -r * .15)] = PUS
     return s
 def moss_f(P):
-    q = canon(P); b = jacket_f(P) - .010; n = fbm(P, 60, 3, 3); a = np.minimum(np.linalg.norm((P - V(.150, -.130, 1.425)) * V(1, .8, 1), axis=1) - .066, np.linalg.norm((P - uncanon((.060, .125, 1.400))[0]) * V(1, 1, .9), axis=1) - .058); m = a + .026 * noise(P, 26, 8) + .004 * noise(P, 80, 2); return smax(b - .0015 - .0125 * np.sqrt(np.clip(-m / .035, 0, 1)) - .0045 * n, smax(m, -b - .006, .003), .006)
+    q = canon(P); b = jacket_f(P) - .010; n = fbm(P, 60, 3, 3); a = np.minimum(np.linalg.norm((P - V(.122, -.128, 1.425)) * V(1, .8, 1), axis=1) - .066, np.linalg.norm((P - uncanon((.060, .125, 1.400))[0]) * V(1, 1, .9), axis=1) - .058); m = a + .026 * noise(P, 26, 8) + .004 * noise(P, 80, 2); return smax(b - .0015 - .0125 * np.sqrt(np.clip(-m / .035, 0, 1)) - .0045 * n, smax(m, -b - .006, .003), .006)
 PARTS = {}
 def part(n, f, p, lo, hi, h, bone=None, tris=500, **k): PARTS[n] = dict(f=f, p=p if callable(p) else const(p), lo=lo, hi=hi, h=h, bone=bone, tris=tris, **k)
 part("head", headneck_f, headneck_p, (-.19, -.40, 1.33), (.20, -.02, 1.70), .0014, None, 5200)

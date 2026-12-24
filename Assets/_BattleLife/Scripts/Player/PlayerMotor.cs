@@ -45,6 +45,8 @@ namespace BattleLife.Player
         float _slideEnd, _nextSlide;
 
         public MoveState State { get; private set; }
+        /// Ctrl held (sneak): the capsule is at sneak height even when standing still (State Idle), so the body crouches too.
+        public bool SneakHeld { get; private set; }
         public Vector3 Velocity => _velocity;
         public bool IsGrounded => _cc.isGrounded;
         public bool IsSliding => _sliding;
@@ -65,6 +67,7 @@ namespace BattleLife.Player
             Vector2 input = GameInput.UiOpen ? Vector2.zero : GameInput.Move.ReadValue<Vector2>();
             bool sprintHeld = !GameInput.UiOpen && GameInput.Sprint.IsPressed();
             bool sneakHeld = !GameInput.UiOpen && GameInput.Sneak.IsPressed();
+            SneakHeld = sneakHeld;
 
             var flat = new Vector3(_velocity.x, 0, _velocity.z);
             bool ctrlDown = !GameInput.UiOpen && GameInput.Sneak.WasPressedThisFrame();

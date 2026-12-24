@@ -224,7 +224,7 @@ namespace BattleLife.UI
         void ShopCard(Rect r, ShopItem it)
         {
             bool owned = _profile.OwnedItemIds.Contains(it.Id);
-            if (ItemCard(r, it.Id, it.Kind, it.Name, it.Rarity, it.WeaponId)) Select(it.Id);
+            if (ItemCard(r, it.Id, it.Kind, Weapons.DualPistol.DisplayName(it.Id, it.Name), it.Rarity, it.WeaponId)) Select(it.Id);
             var btn = new Rect(r.x + 10, r.yMax - 46, r.width - 20, 36);
             if (owned) UiStyle.Text(btn, "OWNED", UiStyle.TinyCenter, UiStyle.Good);
             else
@@ -332,7 +332,7 @@ namespace BattleLife.UI
             UiStyle.HudCard(r);
             UiStyle.Fill(new Rect(r.x, r.y, 4, r.height), gun != null ? UiStyle.Good : UiStyle.Muted);
             GUI.Label(new Rect(r.x + 20, r.y + 9, 300, 16), "ZOMBIES STARTING GUN", UiStyle.Tiny);
-            UiStyle.Text(new Rect(r.x + 20, r.y + 26, 300, 30), gun != null ? Weapons.WeaponCatalog.Get(gun).name : "Pistol only", HudStyles.Derive(UiStyle.Body, TextAnchor.MiddleLeft, 20), gun != null ? UiStyle.Good : UiStyle.Ink);
+            UiStyle.Text(new Rect(r.x + 20, r.y + 26, 300, 30), gun != null ? Weapons.DualPistol.DisplayName(gun, Weapons.WeaponCatalog.Get(gun).name) : "Pistol only", HudStyles.Derive(UiStyle.Body, TextAnchor.MiddleLeft, 20), gun != null ? UiStyle.Good : UiStyle.Ink);
             string why = gun == null ? "Buy a gun in the Shop to start Zombies with it."
                 : chosen ? "Your choice, saved on this PC." : "Picked automatically: your most valuable gun.";
             GUI.Label(new Rect(r.x + 330, r.y + 8, r.width - 560, 24), why, UiStyle.Small);
@@ -368,11 +368,11 @@ namespace BattleLife.UI
         (string kind, string name, string rarity) Describe(string id)
         {
             var s = _shop?.FirstOrDefault(i => i.Id == id);
-            if (s != null) return (s.Kind, s.Name, s.Rarity);
+            if (s != null) return (s.Kind, Weapons.DualPistol.DisplayName(s.Id, s.Name), s.Rarity);
             var t = _pass?.Tiers.FirstOrDefault(i => i.ItemId == id);
             if (t != null) return (t.Kind, t.ItemName, t.Rarity);
             var p = PreviewStore.Catalog.FirstOrDefault(i => i.Id == id); // names of free defaults (never in the shop)
-            if (p != null) return (p.Kind, p.Name, p.Rarity);
+            if (p != null) return (p.Kind, Weapons.DualPistol.DisplayName(p.Id, p.Name), p.Rarity);
             return (id.StartsWith("wpn_") ? "weapon" : "other", id, "common");
         }
 

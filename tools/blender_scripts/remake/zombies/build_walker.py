@@ -10,8 +10,8 @@ ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; D = ROOT 
 for f in ("zsdf.py", "walker_skin.py", "walker_head.py", "garments.py", "walker_parts.py", "hair.py", "zbake.py", "zpaint.py"): exec(open(D + f, encoding="utf-8").read())
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Walker_v2"); bpy.context.scene.collection.children.link(scol)
-CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"jacket": (2150, .9), "pants": (1750, .9), "tee": (520, .5)}; CSLOT = {"jacket": JACKET, "pants": PANTS, "tee": TEE}; THICK = {"jacket": .0026, "pants": .0024, "tee": .0016}
-BUD = dict(head=4200, teeth=680, gums=240, eyes=80, jawbone=110, masseter=240, body=1800, handL=1200, handR=1200, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=380, buckle=130, belttail=130, badge=90, cord=180, watch=210, bandage=290, rebar=190, collar=360, pus=400, moss=320)
+CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"jacket": (1950, .9), "pants": (1750, .9), "tee": (520, .5)}; CSLOT = {"jacket": JACKET, "pants": PANTS, "tee": TEE}; THICK = {"jacket": .0026, "pants": .0024, "tee": .0016}
+BUD = dict(head=4050, teeth=680, gums=240, eyes=80, jawbone=110, masseter=240, body=1800, handL=1120, handR=1120, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=380, buckle=130, belttail=130, badge=90, cord=180, watch=210, bandage=290, rebar=190, collar=360, pus=400, moss=320)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -94,6 +94,8 @@ YX, TN, SL, CV, FAO, PP, RR = [np.concatenate([x[i] for x in LST]) for i in rang
 def shell(n):
     o = src[n]; me = o.data; v = arr(me, "vertices", "co", 3); t = arr(me, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2); nl = np.array([c.vector for c in me.corner_normals], F).reshape(-1, 3, 3); vn_ = vnorm(v, t); rv = restv(o); th = THICK[n]; vi_ = v - vn_ * th
     fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM) >= 5 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
+    if n == "jacket":                                                                       # the arm holes fold over when the arms swing: the inside must exist there
+        for sd in "LR": a_, b_, _ = armframe(sd); vis |= np.linalg.norm((v[t].mean(1) - (a_ + V(0, .01, -.16))) * V(1, .8, .75), axis=1) < .165
     e = {}; [e.setdefault((min(a, b), max(a, b)), []).append((i, k)) for i, tr in enumerate(t.tolist()) for k, (a, b) in enumerate(((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])))]; bd = [x[0] for x in e.values() if len(x) == 1]
     if n in ("tee", "pants"):                                                               # an edge that only exists because the hidden part was dropped needs no rim
         g = CL[n]; ee = np.sort(np.concatenate([g["t"][:, [0, 1]], g["t"][:, [1, 2]], g["t"][:, [2, 0]]]), 1); u, c_ = np.unique(ee, axis=0, return_counts=True); bv = np.unique(u[c_ == 1]); kd = KDTree(len(bv)); [kd.insert(g["v"][i].tolist(), 0) for i in bv]; kd.balance(); bd = [(i, k) for i, k in bd if kd.find(((v[t[i, k]] + v[t[i, (k + 1) % 3]]) / 2).tolist())[2] < .008]
@@ -114,7 +116,7 @@ def weights(P):
     n = len(P); w = {b: np.zeros(n, F) for b in BN}; q = canon(P); s = q[:, 2]; x, y, z = P.T; dT = np.minimum(trunk0(q), neck_f(P)); left = sstep(-.022, .022, x); tr = np.ones(n, F); h = hd(P)
     hb = np.full(n, 9., F); k = np.linalg.norm(P - HO, axis=1) < .26; hb[k] = headbase(h[k])[0]; wH = np.where(k, np.maximum(sstep(-.004, .016, neck_f(P) - hb), sstep(1.500, 1.560, s) * (np.abs(q[:, 0]) < .1)), 0) * sstep(-.19, -.15, h[:, 2]); wN = sstep(1.420, 1.500, s) * sstep(.110, .070, np.abs(q[:, 0])) * (1 - wH)
     for sd, nm, sg in (("L", "Left", 1), ("R", "Right", -1)):
-        a, b, c = armframe(sd); m = x * sg > 0; d1, d2 = nrm(b - a), nrm(c - b); t1 = (P - a) @ d1; bis = nrm(d1 + d2); dL = np.minimum(dT, leg_f(P, sd)); wa = sstep(-.026, .030, dL - arm_f(P, sd)) * sstep(-.045, .060, t1) * m; wa = np.where(((P - b) @ d2 > -.03) & m, np.maximum(wa, sstep(.0, .05, dL - .02) * sstep(.08, .03, np.minimum(arm_f(P, sd), np.linalg.norm(P - c - d2 * .09, axis=1) - .11))), wa); wl = sstep(-.038, .038, (P - b) @ bis); hf = HF[sd]; wh = sstep(-.020, .020, (P - c) @ nrm(d2 + hf[1]))
+        a, b, c = armframe(sd); m = x * sg > 0; d1, d2 = nrm(b - a), nrm(c - b); t1 = (P - a) @ d1; bis = nrm(d1 + d2); dL = np.minimum(dT, leg_f(P, sd)); wa = sstep(-.034, .046, dL - arm_f(P, sd)) * sstep(-.045, .060, t1) * m; wa = np.where(((P - b) @ d2 > -.03) & m, np.maximum(wa, sstep(.0, .05, dL - .02) * sstep(.08, .03, np.minimum(arm_f(P, sd), np.linalg.norm(P - c - d2 * .09, axis=1) - .11))), wa); wl = sstep(-.038, .038, (P - b) @ bis); hf = HF[sd]; wh = sstep(-.020, .020, (P - c) @ nrm(d2 + hf[1]))
         wsh = sstep(.035, .130, x * sg) * sstep(1.30, 1.40, s) * .75 * (1 - wa) * m; w[nm + "UpperArm"] = wa * (1 - wl); w[nm + "LowerArm"] = wa * wl * (1 - wh); w[nm + "Hand"] = wa * wl * wh; w[nm + "Shoulder"] = wsh; tr = tr * (1 - wa) * (1 - wsh)
         a, b, c = JNT[sd + "Hip"], JNT[sd + "Kne"], JNT[sd + "Ank"]; ff = sstep(.980, .850, z + .30 * np.maximum(.08 - np.abs(x), 0) + .25 * np.maximum(y, 0)) * (left if sg > 0 else 1 - left) * (tr > .5); k_ = sstep(b[2] + .050, b[2] - .050, z); f_ = sstep(c[2] + .055, c[2] - .012, z - .20 * np.maximum(-(y - c[1]) - .02, 0)); ty = JNT[sd + "Ank"][1] - .120; to = sstep(ty + .022, ty - .018, y) * (z < .10); w["_" + nm] = ff
         w[nm + "UpperLeg"] = ff * (1 - k_); w[nm + "LowerLeg"] = ff * k_ * (1 - f_); w[nm + "Foot"] = ff * k_ * f_ * (1 - to); w[nm + "Toes"] = ff * k_ * f_ * to
@@ -122,23 +124,41 @@ def weights(P):
     for b_ in list(w):
         if "Arm" in b_ or "Shoulder" in b_ or "Hand" in b_: w[b_] = w[b_] * (1 - wH) * (1 - wN)
     w["Hips"] += body_ * (1 - c1); w["Spine"] += body_ * c1 * (1 - c2); w["Chest"] += body_ * c1 * c2; w["Neck"] += tr * wN; w["Head"] += wH; return w
-def skin_(o, bone, posfn=None):
+def flow(o, A, n):
+    """weights spread along the cloth, not through the air: without it the shirt turns inside out under the arms. Outer and inner side share the undraped position, so they stay together"""
+    me = o.data; key = np.unique(np.round(restv(o), 5), axis=0, return_inverse=True)[1].ravel(); m = key.max() + 1; v = arr(me, "vertices", "co", 3); e = key[arr(me, "edges", "vertices", 2, np.int32).reshape(-1, 2)]; e = np.unique(np.sort(e, 1), axis=0); e = e[e[:, 0] != e[:, 1]]; X = np.zeros((m, A.shape[1])); X[key[::-1]] = A[::-1]; q = np.zeros((m, 3)); q[key[::-1]] = v[::-1]; w = 1 / np.maximum(np.linalg.norm(q[e[:, 0]] - q[e[:, 1]], axis=1), .002); dg = np.maximum(np.bincount(e.ravel(), np.repeat(w, 2), m), 1e-9)[:, None]
+    for _ in range(n): Y = np.zeros_like(X); np.add.at(Y, e[:, 0], X[e[:, 1]] * w[:, None]); np.add.at(Y, e[:, 1], X[e[:, 0]] * w[:, None]); X = .5 * X + .5 * Y / dg
+    return X[key].astype(F)
+SHIRT = []
+def follow(co, A):
+    """what lies against the shirt moves with the shirt, or it pokes through when the arms swing"""
+    v, t, W_ = SHIRT; tr = BVHTree.FromPolygons(v.tolist(), t.tolist()); i, bc, L = near_rest(co, v, t, v, tr); B = (W_[t[i]] * bc[:, :, None]).sum(1); k = sstep(.045, .022, np.linalg.norm(co - L, axis=1)) * sstep(1.440, 1.410, canon(co)[:, 2]); return A * (1 - k[:, None]) + B * k[:, None]
+def skin_(o, bone, rigid=False, soft=0, foll=False):
     co = arr(o.data, "vertices", "co", 3); o.vertex_groups.clear(); A = np.zeros((len(co), len(BNS)), F)
     if bone: A[:, BNS.index(bone)] = 1
     else:
-        w = weights(co); A = np.stack([w[b] for b in BNS], 1); kth = np.sort(A, axis=1)[:, -4][:, None]; A = np.where((A >= kth) & (A > .02), A, 0); A /= np.maximum(A.sum(1, keepdims=True), 1e-6)
+        w = weights(co); A = np.stack([w[b] for b in BNS], 1); A = flow(o, A, soft) if soft else follow(co, A) if foll else A
+        if soft: me_ = o.data; me_.calc_loop_triangles(); SHIRT[:] = [co, arr(me_, "loop_triangles", "vertices", 3, np.int32).reshape(-1, 3), A.copy()]
+        kth = np.sort(A, axis=1)[:, -4][:, None]; A = np.where((A >= kth) & (A > .02), A, 0); A /= np.maximum(A.sum(1, keepdims=True), 1e-6)
+    if rigid:                                                                               # each boil or crumb moves as one piece, it must not stretch
+        lab = np.arange(len(co)); ed = arr(o.data, "edges", "vertices", 2, np.int32).reshape(-1, 2)
+        while True:
+            m_ = np.minimum(lab[ed[:, 0]], lab[ed[:, 1]]); l2 = lab.copy(); np.minimum.at(l2, ed[:, 0], m_); np.minimum.at(l2, ed[:, 1], m_)
+            if (l2 == lab).all(): break
+            lab = l2
+        for u in np.unique(lab): k = lab == u; A[k] = A[k].mean(0); x = A[k][0]; x = np.where(x >= np.sort(x)[-4], x, 0); A[k] = x / x.sum()
     gs = [o.vertex_groups.new(name=b) for b in BNS]
     for j in range(len(BNS)):
         for i in np.nonzero(A[:, j] > 0)[0]: gs[j].add([int(i)], float(A[i, j]), 'REPLACE')
     if "rest" in o.data.attributes: o.data.attributes.remove(o.data.attributes["rest"])
 PNAME = dict(head="Head", teeth="Teeth", gums="GumsTongue", eyes="Eyes", jawbone="JawBone", masseter="JawMuscle", hair="Hair", body="Body", handL="Hand_L", handR="Hand_R", lowleg="BareLeg_R", toesL="Toes_L", ribs="Ribs", forebones="ForearmBones_R", nailL="Nails_L", nailR="Nails_R", tnailR="ToeNails_R", tnailL="ToeNails_L", boot="BrokenBoot_L", sole="BootSole_L", laces="Laces_L", sock="Sock_L", belt="Belt", buckle="Buckle", belttail="BeltEnd", badge="IDBadge", cord="Lanyard", watch="Watch_L", bandage="Bandage_R", rebar="Rebar", collar="ShirtCollar", pus="Boils", moss="Moss", jacket="WorkShirt", pants="Trousers", tee="Undershirt")
-for n, o in pc.items(): skin_(o, PARTS[n]["bone"] if n in PARTS else ("Head" if n == "hair" else None)); o.name = o.data.name = "ZP_" + PNAME[n]
+for n, o in sorted(pc.items(), key=lambda x: x[0] != "jacket"): skin_(o, PARTS[n]["bone"] if n in PARTS else ("Head" if n == "hair" else None), n == "pus", 15 if n == "jacket" else 0, n in ("body", "tee", "pus", "moss")); o.name = o.data.name = "ZP_" + PNAME[n]
 tick("weights")
 # ---------------------------------------------------------------- maps
 YX = YX.astype(np.int32); aoL = contact_ao(list(pc.values()), list(pc.values()), min(1024, RES), dist=.12, samples=20); ca = np.clip(aoL[np.minimum(YX[:, 0] * aoL.shape[0] // R, aoL.shape[0] - 1), np.minimum(YX[:, 1] * aoL.shape[0] // R, aoL.shape[0] - 1)], 0, 1); AO = np.clip(FAO.astype(F) * (.25 + .75 * ca), 0, 1); y_, x_ = YX[:, 0].astype(int), YX[:, 1].astype(int); lin = (y_ // SS) * RES + x_ // SS; cnt = np.bincount(lin, minlength=RES * RES).astype(F); mk = (cnt > 0).reshape(RES, RES); tick("ao")
 def tex_of(v): a = np.stack([np.bincount(lin, weights=v[:, i], minlength=RES * RES) for i in range(v.shape[1])], 1).astype(F) / np.maximum(cnt, 1)[:, None]; return dilate(a.reshape(RES, RES, -1), mk, 8)
 nn = tex_of(TN.astype(F)); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6); nn[np.linalg.norm(nn, axis=2) < .5] = (0, 0, 1); I_ = {"n": save_png(TEXD + "/T_Zombie_Walker_Normal.png", nn * .5 + .5)}; del nn, TN
-CH = np.array_split(np.arange(len(SL)), max(1, len(SL) // 1500000 + 1)); out = {vn: (np.zeros((len(SL), 3), F), np.zeros((len(SL), 3), F)) for vn in VAR}; mm = np.zeros((len(SL), 4), F); rg = np.zeros(20, F); [rg.__setitem__(k, v) for k, v in ROUGHV.items()]
+CH = np.array_split(np.arange(len(SL)), max(1, len(SL) // 700000 + 1)); out = {vn: (np.zeros((len(SL), 3), F), np.zeros((len(SL), 3), F)) for vn in VAR}; mm = np.zeros((len(SL), 4), F); rg = np.zeros(20, F); [rg.__setitem__(k, v) for k, v in ROUGHV.items()]
 for I in CH:
     M = prep(SL[I], PP[I], RR[I], CV[I].astype(F), AO[I])
     for vn in VAR: out[vn][0][I], out[vn][1][I] = colour(SL[I], PP[I], RR[I], M, vn)
@@ -149,8 +169,17 @@ for vn in VAR:
 result["cover"] = round(float(mk.mean()), 3); del out, mm, PP, RR; tick("maps")
 for o in pc.values(): o.data.materials.clear(); o.data.materials.append(fm[""])
 # ---------------------------------------------------------------- game meshes and export
-lod0 = join_copy(list(pc.values()), NAME + "_LOD0", scol); KEEP = {"Head": 1.5, "Teeth": .55, "Laces": .3, "ToeNails": .4, "Nails": .7, "Hair": 1.0, "JawMuscle": .6, "Gums": .5, "Belt": .8, "Watch": .6, "Boils": .6, "WorkShirt": 1.3, "Trousers": 1.2, "Hand": .85, "Badge": .9}
-lods = [lod0, lod_parts(list(pc.values()), NAME + "_LOD1", 8000, scol, KEEP), lod_parts([o for n, o in pc.items() if n not in ("laces", "tnailR", "tnailL", "gums", "jawbone", "watch", "sock", "nailL", "nailR")], NAME + "_LOD2", 2500, scol, KEEP)]
+lod0 = join_copy(list(pc.values()), NAME + "_LOD0", scol); KEEP = {"Head": 1.5, "Teeth": .55, "Laces": .3, "ToeNails": .4, "Nails": .7, "Hair": 99, "JawMuscle": .6, "Gums": .5, "Belt": .8, "Watch": 1.0, "Bandage": 1.4, "Boot": 1.6, "Boils": .6, "WorkShirt": 1.3, "Trousers": 1.2, "Hand": .85, "Badge": .9}
+def thin_hair(step, nm):                                                                    # whole locks with fewer rings; decimating them gives spikes
+    o = pc["hair"].copy(); o.data = o.data.copy(); scol.objects.link(o); o.name = nm; bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); tm = {}
+    for i in range(len(bm.verts) // 18):
+        for j in range(3):
+            for a, b in ((1, 0), (3, 2), (4, 5)): tm[bm.verts[i * 18 + a * 3 + j]] = bm.verts[i * 18 + b * 3 + j]
+    dl = [bm.verts[k] for k in range(len(bm.verts)) if (k // 18) % step]; bmesh.ops.weld_verts(bm, targetmap=tm); bmesh.ops.delete(bm, geom=[v for v in dl if v.is_valid], context='VERTS'); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); return o
+h1, h2 = thin_hair(1, "ZH1_Hair"), thin_hair(2, "ZH2_Hair")
+lods = [lod0, lod_parts([h1 if n == "hair" else o for n, o in pc.items()], NAME + "_LOD1", 8000, scol, KEEP), lod_parts([h2 if n == "hair" else o for n, o in pc.items() if n not in ("laces", "tnailR", "tnailL", "gums", "jawbone", "forebones", "buckle", "cord", "belttail", "ribs", "masseter", "sock", "nailL", "nailR")], NAME + "_LOD2", 2500, scol, dict(KEEP, Body=1.8, Boot=2.6, Hand=1.0, Moss=.6, WorkShirt=1.05, Trousers=1.0, Head=1.25, Boils=.4, Rebar=.5))]
+for o in (h1, h2): bpy.data.objects.remove(o, do_unlink=True)
+for o in lods: activate(o); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 for o in lods + list(pc.values()): o.modifiers.clear(); x = o.modifiers.new("Armature", 'ARMATURE'); x.object = rig; o.parent = rig; o.matrix_parent_inverse = Matrix.Identity(4)
 vl = bpy.context.view_layer
 vl.update()

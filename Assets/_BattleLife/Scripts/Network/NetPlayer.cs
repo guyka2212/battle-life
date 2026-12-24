@@ -146,9 +146,10 @@ namespace BattleLife.Network
         void ShotRpc(Vector3 a, Vector3 b)
         {
             Tracer.Spawn(a, b, WeaponFire.TracerColor);
-            if (_avatar) _avatar.NotifyShot();
             // Sound, muzzle flash and impact for the others' copy: weapon from WeaponId, impact from the end point.
+            // First: it advances the dual pistols' shot order, which the body's fire clip then reads.
             BattleLife.Fx.CombatFx.RemoteShot(gameObject, WeaponId.Value.ToString(), a, b);
+            if (_avatar) _avatar.NotifyShot();
         }
 
         void OnLocalTeleport(Vector3 from, Vector3 to) => TeleportRpc(from, to);
