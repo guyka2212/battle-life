@@ -52,13 +52,12 @@ def frame_f(P):
     x, y, z = ax3(P); a = np.abs(x); f = prof(P, FRP, .0134, .0014); f = np.minimum(f, prof(P, [(.0400, .0011), (.0520, -.0010), (.0547, -.0045), (.0530, -.0075), (.0380, -.0135)], .0098, .0016)); f = np.minimum(f, prof(P, CHK, .0152, .0011))
     for k in range(3): f = cut(f, np.maximum(np.abs(y + .0880 + k * .0140) - .0030, z + .0162))                                                                           # accessory rail
     f = cut(f, np.maximum(np.maximum(np.abs(z + .0150) - .0009, .0118 - a), y + .0700))
-    g = np.abs(poly([(.0040, -.0130), (.0005, -.0430), (-.0060, -.0488), (-.0500, -.0488), (-.0610, -.0400), (-.0660, -.0165)], y, z) + .0021) - .0021; f = np.minimum(f, np.maximum(cmax(g, a - .0050, .0012), z + .0135))    # guard
+    g = np.abs(poly([(.0040, -.0050), (.0005, -.0430), (-.0060, -.0488), (-.0500, -.0488), (-.0610, -.0400), (-.0660, -.0165), (-.0660, -.0050)], y, z) + .0021) - .0021; f = np.minimum(f, np.maximum(cmax(g, a - .0050, .0012), z + .0120))    # guard
     f = np.minimum(f, cmax(poly([(-.0270, -.0040), (-.0240, -.0078), (.0020, -.0092), (.0085, -.0060), (.0060, -.0022), (-.0230, -.0022)], y, z), a - .0158, .0008))                 # slide stop
     f = np.minimum(f, rod(P, (0, .0330, -.0062), .0042, .0320, 'X', .0007)); f = np.minimum(f, cmax(box(P, (0, .0245, -.0050), (1, 0, 0), (0, 1, -.12), (0, .12, 1), (.0326, .0170, .0040), .0007), .0125 - a, .0004))   # safety
     if FINE:
         for k in range(4): f = cut(f, np.maximum(np.maximum(np.abs(y + .0215 - k * .0032) - .0006, np.abs(z + .0050) - .0040), .0152 - a))
-        for k in range(3): f = cut(f, np.maximum(np.maximum(np.abs(y + .0330 + k * .0080) - .0030, np.abs(z + .0466) - .0100), .0044 - a) * 1.0 + 9 * (z > -.0445) + 0) if False else f
-    for y0, z0 in CELL: f = cut(f, cmax(np.maximum(np.abs(y - y0 + .25 * (z - z0)) - .0026, np.abs(z - z0) - .0030), .0143 - a, .0002))
+    for y0, z0 in CELL if FINE else (): f = cut(f, cmax(np.maximum(np.abs(y - y0 + .25 * (z - z0)) - .0026, np.abs(z - z0) - .0030), .0143 - a, .0002))
     return pin(f, P, .0134, [(-.0580, -.0070), (.0160, -.0070)], .0023)
 def frame_p(P):
     x, y, z = ax3(P); a = np.abs(x); s = np.full(len(P), METAL)
@@ -76,7 +75,7 @@ def grip_f(P):
         f = cut(f, np.maximum(np.abs(((z + .02) / .0042) % 1 - .5) * .0042 - .0007, np.maximum(a - .0070, np.maximum(.0455 - y - .06 * (z + .05), np.abs(z + .0720) - .0230))) - .0002)
     f = np.minimum(f, prof(P, [(.0088, -.1020), (.0070, -.1140), (.0540, -.1155), (.0552, -.1030)], .0150, .0013))                                        # magazine well collar
     f = np.minimum(f, rod(P, (0, .0030, -.0235), .0040, .0306, 'X', .0007))                                                                                  # magazine button
-    f = cut(f, np.maximum(cmax(poly(MGP, y, z) - .0008, a - .0109, .0008), z + .0880) if True else f); f = cut(f, np.maximum(np.maximum(poly([(.0145, -.08), (.0445, -.08), (.0480, -.13), (.0190, -.13)], y, z), a - .0109), z + .0860))
+    f = cut(f, np.maximum(cmax(poly(MGP, y, z) - .0008, a - .0109, .0008), z + .0880)); f = cut(f, np.maximum(np.maximum(poly([(.0145, -.08), (.0445, -.08), (.0480, -.13), (.0190, -.13)], y, z), a - .0109), z + .0860))
     return pin(f, P, .0142, [(.0300, -.0225)], .0021)
 def grip_p(P):
     x, y, z = ax3(P); a = np.abs(x); s = np.full(len(P), GRIP); s[z < -.1022] = METAL; s[(np.hypot(y - .0030, z + .0235) < .0042) & (a > .0138)] = ACCENT; return s
@@ -97,9 +96,8 @@ BPL = [(.0085, -.1162), (.0540, -.1172), (.0550, -.1210), (.0530, -.1240), (.009
 def mag_f(P):
     x, y, z = ax3(P); a = np.abs(x); f = cmax(poly([(.0140, -.0160), (.0365, -.0160), (.0478, -.1170), (.0197, -.1170)], y, z), a - .0102, .0022); f = cut(f, np.maximum(np.maximum(a - .0066, np.abs(y - .0250) - .0100), -.0200 - z))
     f = np.minimum(f, np.maximum(np.hypot(x, z + .0192) - .0047 + np.maximum(.0190 - y, 0) * .35, np.abs(y - .0250) - .0105)); f = np.minimum(f, prof(P, BPL, .0150, .0014))
-    for k in range(5): f = cut(f, np.maximum(np.hypot(y - .0305 - k * .0016, z + .0400 + k * .0145) - .0026, .0092 - a))
-    f = cut(f, np.maximum(np.maximum(np.abs(z + .0650) - .0350, np.abs(y - .0215 - (-.0650 - z) * -.0 + .11 * (z + .0650)) - .0011), .0096 - a))
-    if FINE: f = cut(f, np.maximum(np.abs(z + .1200) - .0005, .0144 - a)); f = cut(f, np.maximum(np.maximum(np.hypot(x, y - .0310) - .0032, z + .1234), -9))
+    for k in range(5 if FINE else 0): f = cut(f, np.maximum(np.hypot(y - .0305 - k * .0016, z + .0400 + k * .0145) - .0026, .0092 - a))
+    if FINE: f = cut(f, np.maximum(np.maximum(np.abs(z + .0650) - .0350, np.abs(y - .0215 + .11 * (z + .0650)) - .0011), .0096 - a)); f = cut(f, np.maximum(np.abs(z + .1200) - .0005, .0144 - a)); f = cut(f, np.maximum(np.maximum(np.hypot(x, y - .0310) - .0032, z + .1234), -9))
     return f
 def mag_p(P):
     x, y, z = ax3(P); a = np.abs(x); s = np.full(len(P), METAL); s[z < -.1164] = ACCENT
@@ -107,6 +105,6 @@ def mag_p(P):
     s[(z > -.0246) & (np.hypot(x, z + .0192) < .0049)] = ACCENT; return s
 def BB(y0, y1, z0, z1, w): return V(-w - .00013, y0 - .00017, z0 - .00019), V(w, y1, z1)      # odd offsets: a flat face exactly on a voxel plane comes out doubled and cannot be reduced
 PARTS = {  # field, paint, bounds, voxel, object, tris, symmetric half
-    "slide": (slide_f, slide_p, BB(-.168, .050, .000, .047, .018), .0005, 0, 1800, 1), "barrel": (barrel_f, barrel_p, BB(-.176, -.030, .002, .040, .010), .0005, 0, 520, 1), "frame": (frame_f, frame_p, BB(-.160, .056, -.051, .002, .018), .0005, 0, 1500, 1),
+    "slide": (slide_f, slide_p, BB(-.168, .050, .000, .047, .018), .0005, 0, 1800, 1), "barrel": (barrel_f, barrel_p, BB(-.176, -.030, .002, .040, .010), .0005, 0, 520, 1), "frame": (frame_f, frame_p, BB(-.160, .056, -.051, .002, .018), .0005, 0, 1380, 1),
     "grip": (grip_f, grip_p, BB(-.013, .057, -.117, -.008, .017), .0005, 0, 760, 1), "trigger": (trig_f, trig_p, BB(-.030, -.010, -.044, -.010, .005), .0004, 0, 90, 1), "sight": (sight_f, sight_p, BB(-.004, .039, .039, .070, .014), .0004, 0, 720, 1),
-    "mag": (mag_f, mag_p, BB(.006, .057, -.125, -.013, .017), .0005, 1, 640, 1)}
+    "mag": (mag_f, mag_p, BB(.006, .057, -.125, -.013, .017), .0005, 1, 420, 1)}

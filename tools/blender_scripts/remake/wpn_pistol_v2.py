@@ -18,7 +18,7 @@ NM = list(src); objs = [src[n] for n in NM]
 unwrap(objs, {"barrel": .8, "trigger": .7, "sight": 1.1, "frame": .95, "slide": 1.1, "mag": .75}, .0022)
 for n, o in zip(NM, objs): shade(o, bool(PARTS[n][6]))
 def micro(P, s):
-    h = np.zeros(len(P), F); m = (s == BODY) | (s == METAL) | (s == ACCENT); h[m] = .00003 * noise(P[m], 1300) - .00007 * (1 - sstep(0, .06, np.abs(noise(P[m] * V(1, .16, 1), 300, 2)))) * sstep(.25, .55, noise(P[m], 45, 7)); g = s == GRIP; h[g] = .00007 * noise(P[g], 1300); return h
+    h = np.zeros(len(P), F); m = (s == BODY) | (s == METAL) | (s == ACCENT); h[m] = .000006 * noise(P[m], 1300) - .00004 * (1 - sstep(0, .06, np.abs(noise(P[m] * V(1, .16, 1), 300, 2)))) * sstep(.25, .55, noise(P[m], 45, 7)); g = s == GRIP; h[g] = .00007 * noise(P[g], 1300); return h
 fld = bake_fields(objs, [(PARTS[n][0], PARTS[n][1]) for n in NM], micro, RES, SS, .5, log)
 def mirror_in(o):
     me = o.data; n = np.array([c.vector for c in me.corner_normals], F); bm = bmesh.new(); bm.from_mesh(me); idx = bm.loops.layers.int.new("li")
