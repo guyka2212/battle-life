@@ -18,12 +18,19 @@ def key_clip(nm, frames, rep):
             if n.startswith("Prop_Mag") or n.endswith("UpperArm"): p.location = l; p.keyframe_insert("location", frame=f, group=n)
             elif l.length > .0006: info.setdefault("bone offset not kept mm", {})[nm + ":" + n] = round(l.length * 1000, 2)
     ACTS[nm] = act; SECS[nm] = (len(frames) - 1) / FPS; rep[nm] = [len(frames) - 1, "wrist", round(wr["Left"]), round(wr["Right"]), "elbow", round(el["Left"]), round(el["Right"])]
+def natural_grab(P, f):
+    """shipped reloads grab the magazine with the fingers pointing down, which forces the elbow up into the view: turn the hand about its palm so the fingers wrap the front (f in 60ths of the clip)"""
+    w = sm(0, 9, f) * (1 - sm(52, 59, f)); q = Matrix.Rotation(math.radians(-58) * w, 4, 'Z'); H = P["LeftHand"]; D = H @ Matrix.Translation(PALM) @ q @ Matrix.Translation(-PALM) @ H.inverted()
+    for n in P:
+        if n.startswith("Left") and "Arm" not in n: P[n] = D @ P[n]
+    return P
 for nm, ac in sorted(OACT.items()):
     if "_Pistol_" in nm: continue
     r0.animation_data_create(); r0.animation_data.action = ac; r0.animation_data.action_slot = ac.slots[0]; f0, f1 = ac.frame_range; n_ = round(OSEC[nm] * FPS); fr = []
     for i in range(n_ + 1): x = f0 + (f1 - f0) * i / n_; sc.frame_set(int(x), subframe=x - int(x)); fr.append(({b.name: (r0.matrix_world @ b.matrix).normalized() for b in r0.pose.bones}, None))
+    if nm.endswith("Reload"): fr = [(natural_grab(P, 60 * i / n_), C) for i, (P, C) in enumerate(fr)]
     key_clip(nm, fr, info)
-for k, (fn, n) in DUAL.items(): key_clip("A_FP_Pistol_" + k, [dual_pose(fn, n, i / 2, k in ("Idle", "Walk")) for i in range(2 * n + 1)], info)
+for k, (fn, n) in DUAL.items(): key_clip("A_FP_Pistol_" + k, [dual_pose(fn, n, i / 2, k in ("Idle", "Walk", "ADS")) for i in range(2 * n + 1)], info)
 rig.animation_data.action = None
 for o in nob: bpy.data.objects.remove(o, do_unlink=True)
 for x in OACT.values(): bpy.data.actions.remove(x)

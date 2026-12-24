@@ -30,7 +30,7 @@ def dfire(hand):
         k = t / 4.5; env = (k / .22) if k < .22 else max(0., 1 - (k - .22) / .78) ** 2; e2 = env * .14                                   # quiet again before the other gun's shot (380 rpm = 4.74 thirtieths)
         return both(lambda sd: place(Vector((0, .024 * (env if sd == hand else e2 * .5), .005 * (env if sd == hand else 0))), 0, 7.5 * (env if sd == hand else e2 * .3), .8 * (env if sd == hand else 0))), (1. if .2 < t < 3.2 else 0.), hand
     return g
-UPR = place(Vector((-.012, .035, .045)), 4, 26, -16); LOWR = place(Vector((.020, .070, -.250)), 8, 34, -8); SEAT = place(Vector((.012, .060, -.135)), 6, 24, -8); SEAT2 = place(Vector((.012, .060, -.105)), 6, 30, -8)
+UPR = place(Vector((-.012, .035, .045)), 4, 26, -16); LOWR = place(Vector((.020, .040, -.165)), 8, 34, -8); SEAT = place(Vector((.012, .060, -.135)), 6, 24, -8); SEAT2 = place(Vector((.012, .060, -.105)), 6, 30, -8)
 RK = [(0, Matrix.Identity(4)), (8, UPR), (14, UPR), (24, LOWR), (32, LOWR), (39.5, SEAT), (41.5, SEAT2), (44, SEAT2), (54, Matrix.Identity(4))]
 def dreload(t): return both(lambda sd: keyed(RK, max(0, t - (1.2 * sm(0, 6, t) * (1 - sm(34, 39, t)) if sd == "Left" else 0)))), 0., None
 def dmag(sd, t, G, gun_at):
@@ -40,7 +40,12 @@ def dmag(sd, t, G, gun_at):
     return G @ Matrix.Translation((0, .012 * (1 - sm(34, 39, t)), -.16 * (1 - sm(33, 39.5, t))))
 EQ = [(0, place(Vector((.03, .10, -.30)), 14, -38, -18)), (7, place(Vector((0, -.012, .010)), 0, 5, 2)), (12, Matrix.Identity(4))]
 def dequip(t): return both(lambda sd: keyed(EQ, max(0., t - (1.3 * (1 - t / 12) if sd == "Left" else 0)))), 0., None
-DUAL = {"Idle": (didle, 75), "Walk": (dwalk, 30), "Fire": (dfire("Right"), 5), "Fire_R": (dfire("Right"), 5), "Fire_L": (dfire("Left"), 5), "Reload": (dreload, 54), "Equip": (dequip, 12)}
+def aimed(fn):
+    """the same moment with the left pistol lowered to the corner of the aiming view (optional clips: the game may blend them in while aiming)"""
+    LO = SX_ @ place(Vector((-.055, .085, -.105)), 6, 10, 10) @ SX_
+    def g(t): G, trig, hand = fn(t); G = dict(G); G["Left"] = Matrix.Translation(SX_ @ Vector((-.055, .085, -.105))) @ G["Left"] @ LO.to_3x3().to_4x4(); return G, trig, hand
+    return g
+DUAL = {"Idle": (didle, 75), "Walk": (dwalk, 30), "Fire": (dfire("Right"), 5), "Fire_R": (dfire("Right"), 5), "Fire_L": (dfire("Left"), 5), "Reload": (dreload, 54), "Equip": (dequip, 12), "ADS": (aimed(didle), 75), "ADSFire_R": (aimed(dfire("Right")), 5), "ADSFire_L": (aimed(dfire("Left")), 5)}
 def dual_pose(fn, n, t, loop):
     """world matrices of every posed bone and finger curls of one moment"""
     tt = t % n if loop else t; G, trig, hand = fn(tt); P = {"FP_Root": Matrix.Identity(4)}; C = {}

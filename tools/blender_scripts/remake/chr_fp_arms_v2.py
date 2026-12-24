@@ -2,8 +2,7 @@
 #   args: <cache> <out folder> [res=2048] [ss=2]     env BL_FP_STAGE=mesh (stop before the maps, flat colours) | anim (clips only, reuses the .blend)
 # Same bone names and hierarchy, sockets, object and material names, clip names and lengths, texture names and skins as the shipped arms (chr_fp_arms.py).
 # The two arm bones have a new bind pose (elbow open) and are re-solved in every clip (fp_arm_solve.py): mesh and clip FBX belong together.
-import os, json, sys
-if os.environ.get("BL_FP_STAGE") == "anim": bpy.ops.wm.open_mainfile(filepath=SCRIPT_ARGS[1] + "/SK_FP_Arms_v2.blend")
+import bpy, os, json, sys
 assert "Assets" not in os.environ.get("BL_ART_OUT", "Assets"), "set BL_ART_OUT to a staging folder"
 TD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"; RD = TD + "remake/"; AST = TD + "../../Assets/_BattleLife/Art/"
 CACHE, OUTD = SCRIPT_ARGS[:2]; RES = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2048; SS = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 2; STAGE = os.environ.get("BL_FP_STAGE", "all")
@@ -11,7 +10,7 @@ _old = open(TD + "chr_player_soldier.py", encoding="utf-8").read(); exec(_old[:_
 for _f in ("_sdf.py", "soldier_parts.py", "_bake.py", "fp_parts.py", "fp_arm_solve.py"): exec(open(RD + _f, encoding="utf-8").read())
 NAME = "SK_FP_Arms"; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); os.makedirs(CACHE, exist_ok=True); log = {}; result = {}
 if STAGE == "anim":                                                                    # clips only: rig, mesh and sockets from the last full build
-    vl = bpy.context.view_layer; sc = bpy.context.scene; rig = bpy.data.objects[NAME + "_Rig"]; body_ = bpy.data.objects[NAME]; socks = [o for o in rig.children if o.type == 'EMPTY']; RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    bpy.ops.wm.open_mainfile(filepath=OUTD + "/SK_FP_Arms_v2.blend"); vl = bpy.context.view_layer; sc = bpy.context.scene; rig = bpy.data.objects[NAME + "_Rig"]; body_ = bpy.data.objects[NAME]; socks = [o for o in rig.children if o.type == 'EMPTY']; RESTM = {b.name: b.matrix_local.copy() for b in rig.data.bones}
     for x in list(bpy.data.actions): bpy.data.actions.remove(x)
     exec(open(RD + "fp_clips.py", encoding="utf-8").read()); print("RESULT_JSON " + json.dumps(result, default=str), flush=True); os._exit(0)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
