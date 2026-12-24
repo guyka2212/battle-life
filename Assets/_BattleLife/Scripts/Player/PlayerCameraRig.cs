@@ -9,8 +9,8 @@ namespace BattleLife.Player
     public class PlayerCameraRig : MonoBehaviour
     {
         /// Near plane of the player camera. 5 cm cut the rifle and sniper stocks and the forearm in md's reloads at
-        /// wide FOVs (mt, 2026-12-24); the reloads come to within NearClipNeeded of the eye. HDRP's reversed depth
-        /// keeps the far range stable this close.
+        /// wide FOVs (mt, 2026-12-24): measured in play, the nearest in-view point is 2.8 cm (energy rifle reload,
+        /// FOV 100, 21:9) and 3.6 cm (rifle). HDRP's reversed depth keeps distant surfaces, shadows and fog unchanged.
         public const float NearClip = 0.01f;
         public float sensitivity = 0.08f;
         public float eyeHeightRatio = 0.92f;
