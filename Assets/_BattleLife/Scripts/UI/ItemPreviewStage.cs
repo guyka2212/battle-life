@@ -226,6 +226,7 @@ namespace BattleLife.UI
                     if (!a || !a.soldier) return false;
                     _model = Instantiate(a.soldier, _turn);
                     CharacterRig.ApplySoldierSkin(_model, a.SkinFor(subject.ItemId), lod0Only: true);
+                    CharacterRig.SetLeftGlove(_model.transform, false);   // holds the rifle: open glove
                     PlayIdle(a);
                     _table.Reset(-20f, 6f);
                     break;

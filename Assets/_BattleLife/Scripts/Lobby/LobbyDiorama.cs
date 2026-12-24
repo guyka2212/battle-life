@@ -237,6 +237,7 @@ namespace BattleLife.Lobby
         Trooper NewTrooper(Vector3 slot, int index)
         {
             var go = Instantiate(_a.soldier, transform);
+            CharacterRig.SetLeftGlove(go.transform, false);   // the squad carries rifles: open glove
             go.name = index == 0 ? "LobbyLeader" : "LobbyPartyMember" + index;
             go.transform.SetPositionAndRotation(slot, Quaternion.identity);
             var t = new Trooper

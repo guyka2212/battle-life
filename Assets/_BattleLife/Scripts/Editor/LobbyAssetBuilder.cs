@@ -142,8 +142,6 @@ namespace BattleLife.EditorTools
             var animsJson = AnimDir + "/SK_Player_Soldier_Anims.json";
             a.soldierSets = ArtIntegrationBuilder.SoldierSets(soldierClips,
                 File.Exists(animsJson) ? ArtIntegrationBuilder.ClipSpeeds(File.ReadAllText(animsJson)) : null);
-            a.soldierWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
-            a.soldierRunSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.SoldierSet("Rifle").run);
             // Sets md gave no speeds for (the unchanged pistol and SMG clips): measure their own clips, so they don't
             // borrow the remade rifle walk's 1.5 m/s.
             foreach (var cs in a.soldierSets)
@@ -152,6 +150,11 @@ namespace BattleLife.EditorTools
                 if (cs.runSpeed <= 0f && cs.run) cs.runSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, cs.run);
                 if (cs.crouchWalkSpeed <= 0f && cs.crouchWalk) cs.crouchWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, cs.crouchWalk);
             }
+            // The single soldier speeds (lobby squad, base speeds before a weapon picks its set) are the rifle set's:
+            // md's json where he gives it, else the rifle clips' own measured speed.
+            var rifleSet = a.SoldierSet("Rifle");
+            a.soldierWalkSpeed = rifleSet != null && rifleSet.walkSpeed > 0f ? rifleSet.walkSpeed : ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
+            a.soldierRunSpeed = rifleSet != null && rifleSet.runSpeed > 0f ? rifleSet.runSpeed : ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, rifleSet?.run);
             Debug.Log("[Lobby] clip speeds " + string.Join("; ", a.soldierSets.Select(x => $"{x.set} walk {x.walkSpeed:F2} run {x.runSpeed:F2} crouch {x.crouchWalkSpeed:F2}")));
             Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
             a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();

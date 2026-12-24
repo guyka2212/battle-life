@@ -133,6 +133,7 @@ namespace BattleLife.Characters
             var ca = root.GetOrAdd<CharacterAnimator>();
             ca.Kind = CharacterKind.Soldier;
             ca.Spawn(a.soldier, SoldierScale);
+            CharacterRig.SetLeftGlove(ca.Model, false);   // open glove until a weapon says otherwise (no weapon, death)
             ca._clipSpeed = ca._baseClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierWalkSpeed, SoldierClipSpeed) * SoldierScale;
             ca._runClipSpeed = ca._baseRunClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierRunSpeed, SoldierRunClipSpeed) * SoldierScale;
             ca._lod0Only = local;   // no LODGroup on your own body: only LOD0 renders
@@ -271,6 +272,7 @@ namespace BattleLife.Characters
                 _gripRot = _gripL && WeaponSkinSet.IsRemadeGun(gun);
                 if (DualPistol.IsDual(weaponId)) SpawnLeftGun(prefab, weaponSkin);
             }
+            CharacterRig.SetLeftGlove(Model, DualPistol.IsDual(weaponId));   // closed glove only around the second pistol
             _fpHidden = null;
             var a = LobbyAssets.Load();
             if (a != null && _graph.IsValid() && set != ClipSet)

@@ -198,6 +198,40 @@ namespace BattleLife.Characters
         public static Vector3 AimDirection(Vector3 forward, Vector3 right, float pitchDegrees) =>
             Quaternion.AngleAxis(pitchDegrees, right) * forward;
 
+        /// md's left glove variants on the soldier: the open one (rifle handguard, SMG) and the closed one around the
+        /// second pistol (md, d7646d7; each with _LOD0.._LOD2). The body meshes have no left hand, so exactly one set
+        /// is always shown. Models without both sets (the current soldier) are left untouched.
+        public static string[] GloveOpenLNames = { "SK_Player_Soldier_GloveL_Open" }, GloveClosedLNames = { "SK_Player_Soldier_GloveL_Closed" };
+
+        /// Shows the closed left glove (dual pistols) or the open one (everything else). Returns whether the model has
+        /// both variants (false = untouched).
+        public static bool SetLeftGlove(Transform model, bool closed)
+        {
+            if (!model) return false;
+            Transform open = null, shut = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                string n = StripLod(t.name);
+                if (System.Array.IndexOf(GloveOpenLNames, n) >= 0) open ??= t;
+                else if (System.Array.IndexOf(GloveClosedLNames, n) >= 0) shut ??= t;
+            }
+            if (!open || !shut) return false;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                string n = StripLod(t.name);
+                if (System.Array.IndexOf(GloveOpenLNames, n) >= 0) t.gameObject.SetActive(!closed);
+                else if (System.Array.IndexOf(GloveClosedLNames, n) >= 0) t.gameObject.SetActive(closed);
+            }
+            return true;
+        }
+
+        /// "Glove_L_Open_LOD1" -> "Glove_L_Open": every LOD of a variant switches with it.
+        static string StripLod(string n)
+        {
+            int i = n.LastIndexOf("_LOD", System.StringComparison.Ordinal);
+            return i > 0 && i + 4 < n.Length && char.IsDigit(n[i + 4]) ? n.Substring(0, i) : n;
+        }
+
         /// Destroy that also works when called outside Play Mode (EditMode tests, editor tools).
         public static void SafeDestroy(Object o)
         {

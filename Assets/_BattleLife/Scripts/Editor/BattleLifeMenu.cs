@@ -137,7 +137,8 @@ namespace BattleLife.EditorTools
 
         /// Records the Game view with the game's audio (Recorder audio input = the AudioListener mix).
         /// folder: absolute output folder (default: the latest log/&lt;date&gt;/game).
-        public static void RecordClip(float seconds, string folder, string fileName = null, bool highQuality = false)
+        public static void RecordClip(float seconds, string folder, string fileName = null, bool highQuality = false,
+            int width = 1280, int height = 720, float bitrateMbps = 24f)
         {
             if (!EditorApplication.isPlaying) { Debug.LogWarning("[BattleLife] Enter Play Mode first."); return; }
             var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
@@ -149,9 +150,9 @@ namespace BattleLife.EditorTools
                 Codec = CoreEncoderSettings.OutputCodec.MP4,
                 EncodingQuality = highQuality ? CoreEncoderSettings.VideoEncodingQuality.Custom : CoreEncoderSettings.VideoEncodingQuality.Low
             };
-            if (highQuality) { enc.TargetBitRate = 24f; enc.KeyframeDistance = 15; }   // Mbps: particles + flashes need it
+            if (highQuality) { enc.TargetBitRate = bitrateMbps; enc.KeyframeDistance = 15; }   // Mbps: particles + flashes need it
             movie.EncoderSettings = enc;
-            movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1280, OutputHeight = 720 };
+            movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = width, OutputHeight = height };
             movie.CaptureAudio = true;
             if (folder != null) Directory.CreateDirectory(folder);
             movie.OutputFile = Path.Combine(folder ?? Path.Combine(LogFolder(), "game"), fileName ?? $"clip_{DateTime.Now:HHmmss}").Replace('\\', '/');

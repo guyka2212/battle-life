@@ -36,7 +36,10 @@ namespace BattleLife.Tests
                 Assert.IsTrue(cs.idle && cs.walk && cs.fire && cs.run, set);
                 Assert.IsTrue(cs.run.isLooping, set + " run loops");
             }
-            Assert.AreEqual(5f, a.soldierRunSpeed, 0.5f, "measured run speed matches md's 5.0 m/s");
+            // The soldier run speed is the rifle set's: md's json value (5.6 m/s for the 60 fps clips), else measured ~5.0.
+            var rifle = a.soldierSets.First(s => s.set == "Rifle");
+            Assert.AreEqual(rifle.runSpeed, a.soldierRunSpeed, 0.01f, "soldier run speed is the rifle set's");
+            Assert.That(a.soldierRunSpeed, Is.InRange(4.5f, 6.5f), "a sprint, not a walk");
         }
 
         [Test] public void Soldier_HasEveryHoldSocket()

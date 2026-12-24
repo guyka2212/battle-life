@@ -111,8 +111,8 @@ MonoBehaviour:
     walkSpeed: 1.3258588
     runSpeed: 4.920531
     crouchWalkSpeed: 0
-  soldierWalkSpeed: 1.4737612
-  soldierRunSpeed: 5.479507
+  soldierWalkSpeed: 1.5
+  soldierRunSpeed: 5.6
   zombieVariants:
   - type: Walker
     names:
