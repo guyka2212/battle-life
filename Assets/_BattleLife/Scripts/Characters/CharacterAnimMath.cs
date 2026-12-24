@@ -59,6 +59,8 @@ namespace BattleLife.Characters
         /// md's walk v2 natural ground speeds (m/s, model at scale 1): the speed at which the planted foot stays
         /// still at playback rate 1. Used when the builder could not measure the clip.
         public const float SoldierWalkV2Speed = 1.35f;
+        /// md's A_Soldier_RifleCrouchWalk natural speed (m/s, scale 1; SK_Player_Soldier_Anims.json).
+        public const float SoldierCrouchWalkSpeed = 2.0f;
         public static readonly float[] ZombieNaturalSpeeds = { 0.85f, 2.4f, 0.7f };   // Walker, Runner, Tank
 
         public static float ZombieNaturalSpeed(int zombieType) =>
@@ -180,20 +182,93 @@ namespace BattleLife.Characters
         }
 
         // ---- network: owner -> others, one ushort per player ----
-        public const int FlagCrouch = 1, FlagSlide = 2, FlagAim = 4;
+        /// Roll: the others start the roll clip when they see it rise (the owner sets it for the motor's 0.45 s roll).
+        public const int FlagCrouch = 1, FlagSlide = 2, FlagAim = 4, FlagRoll = 8;
+        const int FlagBits = 4, FlagMask = (1 << FlagBits) - 1;
         const float PitchStep = 3f;
 
-        /// Packs the pose flags (3 bits) with the camera pitch (degrees, -90..90, 3 degree steps).
+        /// Packs the pose flags (4 bits) with the camera pitch (degrees, -90..90, 3 degree steps): 10 of the ushort's 16 bits.
         public static ushort PackState(int flags, float pitch)
         {
             int q = Mathf.Clamp(Mathf.RoundToInt((Mathf.Clamp(pitch, -90f, 90f) + 90f) / PitchStep), 0, 60);
-            return (ushort)((flags & 7) | (q << 3));
+            return (ushort)((flags & FlagMask) | (q << FlagBits));
         }
 
         public static void UnpackState(ushort packed, out int flags, out float pitch)
         {
-            flags = packed & 7;
-            pitch = (packed >> 3) * PitchStep - 90f;
+            flags = packed & FlagMask;
+            pitch = (packed >> FlagBits) * PitchStep - 90f;
         }
+
+        // ---- md's crouch and roll clips (A_Soldier_<Set>CrouchIdle / CrouchWalk / Roll), per clip set ----
+
+        /// The travel part of md's roll clip (s): it covers the motor's roll; the rest settles into the idle.
+        public const float RollClipTravel = 0.45f;
+        /// Blend into the roll and back out (s).
+        public const float RollBlendIn = 0.06f, RollBlendOut = 0.15f;
+
+        /// Roll clip time for `since` seconds after the roll started: the travel part is stretched to the motor's roll
+        /// (rollDuration) so the tumble ends where the movement does, then the settle plays at rate 1.
+        public static float RollClipTime(float since, float rollDuration, float clipLength, float travel = RollClipTravel)
+        {
+            if (since <= 0f) return 0f;
+            travel = Mathf.Min(travel, clipLength);
+            float t = since < rollDuration ? since / Mathf.Max(1e-3f, rollDuration) * travel : travel + (since - rollDuration);
+            return Mathf.Min(t, clipLength);
+        }
+
+        /// Roll clip weight: in quickly, full through the travel; still moving afterwards = blend out into the walk right
+        /// away, standing = let the settle play to its end, then blend out into the idle. 0 before / long after a roll.
+        public static float RollWeight(float since, float rollDuration, float clipLength, bool moving, float travel = RollClipTravel)
+        {
+            if (since < 0f || clipLength <= 0f) return 0f;
+            float end = moving ? rollDuration : rollDuration + Mathf.Max(0f, clipLength - Mathf.Min(travel, clipLength));
+            float wIn = Mathf.Clamp01(since / RollBlendIn);
+            float wOut = since <= end ? 1f : 1f - Mathf.Clamp01((since - end) / RollBlendOut);
+            return wIn * wOut;
+        }
+
+        /// A remote roll starts on the rising edge of the roll flag.
+        public static bool RollStarted(bool wasRolling, bool rolling) => rolling && !wasRolling;
+
+        /// Seconds since the roll started (time - start), or -1 when no roll is under way.
+        public static float RollSince(float now, float rollStart, float rollDuration, float clipLength)
+        {
+            float since = now - rollStart;
+            return since >= 0f && since < rollDuration + Mathf.Max(clipLength, RollClipTravel) + RollBlendOut ? since : -1f;
+        }
+
+        /// Locomotion mixer weights: standing walk / idle / run, crouch walk / idle, roll (sum 1).
+        public struct LocoMix { public float walk, idle, run, crouchWalk, crouchIdle, roll; }
+
+        /// walkBlend 0 idle .. 1 walk, runBlend 0 walk .. 1 run, crouch 0..1. Crouch clips (both idle and walk) replace the
+        /// standing ones by the crouch weight; without them the standing mix plays and the CrouchPose offsets bend it
+        /// (<see cref="CrouchOffsetWeight"/>), never both. The roll clip (when there is one) overrides everything.
+        public static LocoMix Mix(float walkBlend, float runBlend, float crouch, float roll, bool hasIdle, bool hasRun, bool crouchClips, bool rollClip)
+        {
+            walkBlend = hasIdle ? Mathf.Clamp01(walkBlend) : 1f;
+            runBlend = hasRun ? Mathf.Clamp01(runBlend) : 0f;
+            float c = crouchClips ? Mathf.Clamp01(crouch) : 0f;
+            float r = rollClip ? Mathf.Clamp01(roll) : 0f;
+            float stand = (1f - c) * (1f - r), low = c * (1f - r);
+            return new LocoMix
+            {
+                walk = stand * walkBlend * (1f - runBlend),
+                run = stand * walkBlend * runBlend,
+                idle = stand * (1f - walkBlend),
+                crouchWalk = low * walkBlend,
+                crouchIdle = low * (1f - walkBlend),
+                roll = r,
+            };
+        }
+
+        /// How much of the CrouchPose muscle offset to apply: none when crouch clips carry the pose, and none under the roll clip.
+        public static float CrouchOffsetWeight(float crouch, bool crouchClips, float roll, bool rollClip) =>
+            (crouchClips ? 0f : crouch) * (rollClip ? 1f - Mathf.Clamp01(roll) : 1f);
+
+        /// Run clip rate with direction: walking backwards faster than the walk clip can follow plays the run in reverse
+        /// (md's walk at 1.35 m/s would need rate ~3.7 for the 5 m/s back-pedal; the run's feet stay planted at ~1).
+        public static float SignedRunRate(float signedSpeed, float clipSpeed) =>
+            signedSpeed < 0f ? -RunRate(-signedSpeed, clipSpeed) : RunRate(signedSpeed, clipSpeed);
     }
 }

@@ -184,18 +184,55 @@ namespace BattleLife.EditorTools
             Debug.Log($"[ShopIcons] {set.icons.Count} icons");
         }
 
-        /// The soldier's clip sets: A_Soldier_&lt;Rifle|Smg|Pistol&gt;&lt;Idle|Walk|Fire&gt; from the soldier anims file.
-        public static LobbyAssets.ClipSet[] SoldierSets(IEnumerable<AnimationClip> clips)
+        /// The soldier's clip sets: A_Soldier_&lt;Rifle|Smg|Pistol&gt;&lt;Idle|Walk|Fire|Run|CrouchIdle|CrouchWalk|Roll&gt; from the
+        /// soldier anims file. Each set takes what it has: a set without crouch or roll clips keeps the code fallbacks.
+        /// clipSpeeds: clip name -> natural speed (m/s, scale 1) from md's SK_Player_Soldier_Anims.json, when there is one.
+        public static LobbyAssets.ClipSet[] SoldierSets(IEnumerable<AnimationClip> clips, IReadOnlyDictionary<string, float> clipSpeeds = null)
         {
             var list = clips.ToList();
             var sets = new List<LobbyAssets.ClipSet>();
             foreach (var set in new[] { "Rifle", "Smg", "Pistol" })
             {
-                AnimationClip C(string k) => list.Find(c => c.name.EndsWith(set + k));
-                var s = new LobbyAssets.ClipSet { set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), run = C("Run") };
+                AnimationClip C(string k) => list.Find(c => c.name.EndsWith("_" + set + k) || c.name == set + k);
+                float V(AnimationClip c) => c && clipSpeeds != null && clipSpeeds.TryGetValue(c.name, out var v) ? v : 0f;
+                var s = new LobbyAssets.ClipSet
+                {
+                    set = set, idle = C("Idle"), walk = C("Walk"), fire = C("Fire"), run = C("Run"),
+                    crouchIdle = C("CrouchIdle"), crouchWalk = C("CrouchWalk"), roll = C("Roll"),
+                };
+                s.walkSpeed = V(s.walk); s.runSpeed = V(s.run); s.crouchWalkSpeed = V(s.crouchWalk);
                 if (s.walk) sets.Add(s);
             }
             return sets.ToArray();
+        }
+
+        /// md's SK_Player_Soldier_Anims.json: {"clips":[{"clip":"A_Soldier_RifleWalk","speed":1.5,...}]} -> clip name -> speed.
+        public static Dictionary<string, float> ClipSpeeds(string json)
+        {
+            var d = new Dictionary<string, float>();
+            if (string.IsNullOrEmpty(json)) return d;
+            foreach (var c in JObject.Parse(json)["clips"] as JArray ?? new JArray())
+                if (c is JObject o && (string)o["clip"] is { } name && o["speed"] is { } v && v.Type is JTokenType.Float or JTokenType.Integer)
+                    d[name] = (float)v;
+            return d;
+        }
+
+        /// Import settings for one of md's humanoid clips. Soldier clips keep md's authored facing and ground position
+        /// (keepOriginal*): his bladed rifle stance would otherwise be turned ~20 degrees off the aim by Unity's body-orientation
+        /// default. The roll plays once and its travel is not baked into the pose: the motor moves the player
+        /// (root motion is off), so the body must not travel a second time inside the clip.
+        public static bool SetClipImport(ModelImporterClipAnimation c, bool soldier)
+        {
+            bool roll = c.name.EndsWith("Roll"), death = c.name.Contains("Death");
+            bool loop = !death && !roll, lockXZ = !roll;
+            bool changed = c.loopTime != loop || !c.lockRootRotation || !c.lockRootHeightY || c.lockRootPositionXZ != lockXZ
+                           || (soldier && (!c.keepOriginalOrientation || !c.keepOriginalPositionXZ));
+            c.loopTime = loop;
+            c.lockRootRotation = c.lockRootHeightY = true;
+            c.lockRootPositionXZ = lockXZ;
+            // Everything else (height base, zombies) stays at the file's defaults.
+            if (soldier) c.keepOriginalOrientation = c.keepOriginalPositionXZ = true;
+            return changed;
         }
 
         /// md's zombie looks from ZombieVariants.json: one shared material per variant (BaseColor + Emission swapped,

@@ -67,7 +67,7 @@ namespace BattleLife.Characters
         public static float GripLeftHand(Transform clav, Transform upper, Transform lower, Transform hand, Transform grip, bool rotate, float weight, Vector3 hint)
         {
             if (!upper || !lower || !hand || !grip || weight <= 0f) return -1f;
-            CharacterAnimMath.ReachWithClavicle(clav, upper, lower, hand, grip.position);
+            CharacterAnimMath.ReachWithClavicle(clav, upper, lower, hand, grip.position, 30f * Mathf.Clamp01(weight));   // eases in and out with the IK (roll)
             float left = CharacterAnimMath.SolveTwoBone(upper, lower, hand, grip.position, weight, hint);
             if (rotate) hand.rotation = CharacterAnimMath.GripHandRotation(hand.rotation, grip.rotation, true, weight);
             return left;

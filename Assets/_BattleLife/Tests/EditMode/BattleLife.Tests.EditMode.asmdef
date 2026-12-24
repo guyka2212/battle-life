@@ -3,6 +3,7 @@
     "rootNamespace": "BattleLife.Tests",
     "references": [
         "BattleLife.Runtime",
+        "BattleLife.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

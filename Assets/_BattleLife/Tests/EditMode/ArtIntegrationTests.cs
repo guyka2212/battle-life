@@ -254,10 +254,13 @@ namespace BattleLife.Tests
         {
             var set = WeaponSkinSet.Load();
             Assume.That(set != null, "Build Lobby Assets not run");
-            Assert.AreEqual(9, set.skins.Count);
+            // 9 shared looks for every gun, plus md's baked sets for the remade rifle (one per look, that mesh only)
+            Assert.AreEqual(9, set.skins.Count(x => string.IsNullOrEmpty(x.mesh)));
+            Assert.IsTrue(set.skins.All(x => string.IsNullOrEmpty(x.mesh) || x.mesh.StartsWith("SM_Wpn_")));
+            WeaponSkinSet.Skin Shared(string n) => set.skins.Find(x => x.name == n && string.IsNullOrEmpty(x.mesh));
             foreach (var s in new[] { "CarbonWeave", "TigerStripe", "ArcticCamo", "Riftline", "EmberWasp" })
-                Assert.IsNotNull(set.skins.Find(x => x.name == s).slots.Find(x => x.slot == "M_Wpn_Body").baseMap, s + " pattern");
-            Assert.IsNotNull(set.skins.Find(x => x.name == "Riftline").slots.Find(x => x.slot == "M_Wpn_Body").emissionMap);
+                Assert.IsNotNull(Shared(s).slots.Find(x => x.slot == "M_Wpn_Body").baseMap, s + " pattern");
+            Assert.IsNotNull(Shared("Riftline").slots.Find(x => x.slot == "M_Wpn_Body").emissionMap);
             Assert.AreEqual("TigerStripe", set.SkinFor("wpn_ar_vanguard", "wskin_ar_tiger"));
             Assert.AreEqual("Gunmetal", set.SkinFor("wpn_ar_vanguard", "wskin_smg_neon"), "a skin for another gun does not apply");
             Assert.AreEqual("NeonCyan", set.SkinFor("wpn_energy_arc", null), "base look");
@@ -275,7 +278,9 @@ namespace BattleLife.Tests
                 var body = gun.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).First(m => m.name.StartsWith("M_Wpn_Body"));
                 Assert.AreEqual("TigerStripe", body.name.Split('_').Last());
                 Assert.IsNotNull(body.GetTexture("_BaseColorMap"));
-                Assert.AreEqual(0.45f, body.GetTextureScale("_BaseColorMap").x, 1e-4f);
+                // the remade rifle wears md's baked set for its own UVs (tiling 1); shared skins tile their pattern (0.45)
+                float tiling = WeaponSkinSet.IsRemadeGun(v.rifle) && set.FindSkin("TigerStripe", v.rifle.name)?.mesh == v.rifle.name ? 1f : 0.45f;
+                Assert.AreEqual(tiling, body.GetTextureScale("_BaseColorMap").x, 1e-4f);
             }
             finally { Object.DestroyImmediate(gun); }
             Assert.AreEqual("M_Wpn_Body", WeaponSkinSet.SlotName("M_Wpn_Body (Instance)"));

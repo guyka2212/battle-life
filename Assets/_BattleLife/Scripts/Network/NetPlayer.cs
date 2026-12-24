@@ -29,6 +29,7 @@ namespace BattleLife.Network
         public readonly NetworkVariable<FixedString32Bytes> WeaponId = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         CharacterAnimator _avatar;
+        bool _wasRolling;
         WeaponHolder _holder;
         LocalPlayerAnimation _localAnim;
 
@@ -117,6 +118,10 @@ namespace BattleLife.Network
                 _avatar.Crouch = (flags & CharacterAnimMath.FlagCrouch) != 0 ? 1f : 0f;
                 _avatar.Slide = (flags & CharacterAnimMath.FlagSlide) != 0 ? 1f : 0f;
                 _avatar.Aiming = (flags & CharacterAnimMath.FlagAim) != 0;
+                // The roll clip starts when the owner's roll flag rises (it stays up for the motor's 0.45 s roll).
+                bool roll = (flags & CharacterAnimMath.FlagRoll) != 0;
+                if (CharacterAnimMath.RollStarted(_wasRolling, roll)) _avatar.RollStart = Time.time;
+                _wasRolling = roll;
                 _avatar.Pitch = pitch;
             }
         }

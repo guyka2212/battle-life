@@ -113,7 +113,7 @@ namespace BattleLife.EditorTools
                     bool soldier = p.Contains("Soldier");
                     // SK_Zombie_<Type>_Anims.fbx belongs to the zombie whose model is SK_Zombie_<Type>
                     int zi = System.Array.FindIndex(a.zombies, z => z && Path.GetFileName(p).StartsWith(z.name + "_"));
-                    MakeHumanoid(p, soldier ? soldierAvatar : null, loop: n => !n.Contains("Death"));
+                    MakeHumanoid(p, soldier ? soldierAvatar : null, clips: true, soldier: soldier);
                     foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
                     {
                         var n = clip.name;
@@ -137,7 +137,10 @@ namespace BattleLife.EditorTools
                 ? Directory.GetFiles(AnimDir, "*Soldier*.fbx").SelectMany(f => AssetDatabase.LoadAllAssetsAtPath(f.Replace('\\', '/')).OfType<AnimationClip>())
                     .Where(c => !c.name.StartsWith("__preview"))
                 : Enumerable.Empty<AnimationClip>();
-            a.soldierSets = ArtIntegrationBuilder.SoldierSets(soldierClips);
+            // md's clip speeds (SK_Player_Soldier_Anims.json next to the anims FBX), where he gives them.
+            var animsJson = AnimDir + "/SK_Player_Soldier_Anims.json";
+            a.soldierSets = ArtIntegrationBuilder.SoldierSets(soldierClips,
+                File.Exists(animsJson) ? ArtIntegrationBuilder.ClipSpeeds(File.ReadAllText(animsJson)) : null);
             a.soldierWalkSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.soldierWalk);
             a.soldierRunSpeed = ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, a.SoldierSet("Rifle").run);
             Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
@@ -165,29 +168,28 @@ namespace BattleLife.EditorTools
         }
 
         /// Imports the model as Humanoid. Falls back to Generic when Unity can't map the bones.
-        static Avatar MakeHumanoid(string path, Avatar source, Func<string, bool> loop = null)
+        static Avatar MakeHumanoid(string path, Avatar source, bool clips = false, bool soldier = false)
         {
             if (AssetImporter.GetAtPath(path) is not ModelImporter mi) return null;
             bool dirty = false;
             if (mi.animationType != ModelImporterAnimationType.Human) { mi.animationType = ModelImporterAnimationType.Human; dirty = true; }
             var setup = source ? ModelImporterAvatarSetup.CopyFromOther : ModelImporterAvatarSetup.CreateFromThisModel;
             if (mi.avatarSetup != setup || mi.sourceAvatar != source) { mi.avatarSetup = setup; mi.sourceAvatar = source; dirty = true; }
-            if (loop != null)
+            if (clips)
             {
                 // Always start from the takes in the file: saved clip settings keep the old frame ranges,
                 // so a re-exported clip with a new length would otherwise stay trimmed to the old one.
                 var old = mi.clipAnimations;
-                var clips = mi.defaultClipAnimations;
-                foreach (var c in clips)
+                var takes = mi.defaultClipAnimations;
+                foreach (var c in takes)
                 {
-                    c.loopTime = loop(c.name);
-                    c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
+                    ArtIntegrationBuilder.SetClipImport(c, soldier);
                     var prev = System.Array.Find(old, o => o.name == c.name);
-                    if (prev == null || prev.firstFrame != c.firstFrame || prev.lastFrame != c.lastFrame || prev.loopTime != c.loopTime || !prev.lockRootRotation)
+                    if (prev == null || prev.firstFrame != c.firstFrame || prev.lastFrame != c.lastFrame || ArtIntegrationBuilder.SetClipImport(prev, soldier))
                         dirty = true;
                 }
-                if (old.Length != clips.Length) dirty = true;
-                mi.clipAnimations = clips;
+                if (old.Length != takes.Length) dirty = true;
+                mi.clipAnimations = takes;
             }
             if (dirty) mi.SaveAndReimport();
             var avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();

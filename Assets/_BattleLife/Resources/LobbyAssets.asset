@@ -80,18 +80,36 @@ MonoBehaviour:
     walk: {fileID: 9181424389512401907, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     fire: {fileID: 4655243411919257395, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     run: {fileID: 7445715468180307262, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    crouchIdle: {fileID: 0}
+    crouchWalk: {fileID: 0}
+    roll: {fileID: 0}
+    walkSpeed: 0
+    runSpeed: 0
+    crouchWalkSpeed: 0
   - set: Smg
     idle: {fileID: 1853758920865321575, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     walk: {fileID: 776823831054551662, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     fire: {fileID: -1037526373948752190, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     run: {fileID: -3010992222057833360, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
+    crouchIdle: {fileID: 0}
+    crouchWalk: {fileID: 0}
+    roll: {fileID: 0}
+    walkSpeed: 0
+    runSpeed: 0
+    crouchWalkSpeed: 0
   - set: Pistol
     idle: {fileID: 4556416995848908574, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     walk: {fileID: 3098942488851536950, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     fire: {fileID: 5161709922985586447, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
     run: {fileID: -1601485782132601754, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
-  soldierWalkSpeed: 1.3006214
-  soldierRunSpeed: 4.766564
+    crouchIdle: {fileID: 0}
+    crouchWalk: {fileID: 0}
+    roll: {fileID: 0}
+    walkSpeed: 0
+    runSpeed: 0
+    crouchWalkSpeed: 0
+  soldierWalkSpeed: 1.329756
+  soldierRunSpeed: 4.918124
   zombieVariants:
   - type: Walker
     names:

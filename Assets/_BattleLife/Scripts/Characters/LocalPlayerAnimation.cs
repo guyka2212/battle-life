@@ -46,8 +46,10 @@ namespace BattleLife.Characters
             _ca.Crouch = pose.x;
             _ca.Slide = pose.y;
             if (_rig) _ca.Pitch = _rig.Pitch;
+            bool rolling = _motor && _motor.State == MoveState.Roll;
+            if (_motor) { _ca.RollStart = _motor.RollStartedAt; _ca.RollDuration = _motor.RollDuration; }
             int flags = (pose.x > 0.5f ? CharacterAnimMath.FlagCrouch : 0) | (pose.y > 0.5f ? CharacterAnimMath.FlagSlide : 0)
-                        | (_view && _view.Aiming ? CharacterAnimMath.FlagAim : 0);
+                        | (_view && _view.Aiming ? CharacterAnimMath.FlagAim : 0) | (rolling ? CharacterAnimMath.FlagRoll : 0);
             PackedState = CharacterAnimMath.PackState(flags, _ca.Pitch);
         }
     }

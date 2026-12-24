@@ -36,6 +36,9 @@ namespace BattleLife.Player
         DoubleTapDetector _ctrlTap = new(0.25f);
         Cooldown _rollCd;
         float _rollEnd;
+        /// Time.time when the last roll started (-99 = none yet): the body's roll clip is timed from it.
+        public float RollStartedAt { get; private set; } = -99f;
+        public float RollDuration => rollDuration;
         Vector3 _rollDir;
         bool _sliding;
         Vector3 _slideVel;
@@ -93,6 +96,7 @@ namespace BattleLife.Player
                 var wish = transform.TransformDirection(new Vector3(input.x, 0, input.y));
                 _rollDir = wish.sqrMagnitude > 0.01f ? wish.normalized : transform.forward;
                 _rollEnd = Time.time + rollDuration;
+                RollStartedAt = Time.time;
                 _rollCd.Trigger(Time.time + rollDuration);
             }
 

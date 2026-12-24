@@ -83,6 +83,13 @@ namespace BattleLife.Characters
         public bool Aiming;
         /// 0..1 targets for the crouch (Sneak) and slide poses.
         public float Crouch, Slide;
+        /// When the current roll started (Time.time; the local motor / the network roll flag) and how long the motor's roll
+        /// lasts. Only md's roll clip uses it; without one the roll keeps showing the crouch pose (Crouch = 1).
+        public float RollStart = -99f, RollDuration = 0.45f;
+        /// Weight of the roll clip right now (0 = none): the aim layer, the look pitch and the left-hand IK step aside for it.
+        public float RollWeight { get; private set; }
+        public bool HasCrouchClips => _crouchWalk.IsValid() && _crouchIdle.IsValid();
+        public bool HasRollClip => _roll.IsValid();
         /// Look pitch in degrees (+ = down, camera convention): the upper body follows a part of it.
         public float Pitch;
 
@@ -96,8 +103,11 @@ namespace BattleLife.Characters
         PlayableGraph _graph;
         AnimationLayerMixerPlayable _layers;
         AnimationMixerPlayable _loco;
-        AnimationClipPlayable _walk, _idle, _fire, _death, _run;
-        AnimationClip _walkClip, _deathClip, _runClip;
+        AnimationClipPlayable _walk, _idle, _fire, _death, _run, _crouchWalk, _crouchIdle, _roll;
+        AnimationClip _walkClip, _deathClip, _runClip, _crouchWalkClip, _rollClip;
+        float _baseClipSpeed = 1f, _baseRunClipSpeed = 4.5f, _crouchClipSpeed = CharacterAnimMath.SoldierCrouchWalkSpeed * SoldierScale;
+        /// Locomotion mixer inputs.
+        const int InWalk = 0, InIdle = 1, InRun = 2, InCrouchWalk = 3, InCrouchIdle = 4, InRoll = 5, InCount = 6;
         HumanPoseHandler _poseHandler;
         HumanPose _hp;
         Health _health;
@@ -117,8 +127,8 @@ namespace BattleLife.Characters
             var ca = root.GetOrAdd<CharacterAnimator>();
             ca.Kind = CharacterKind.Soldier;
             ca.Spawn(a.soldier, SoldierScale);
-            ca._clipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierWalkSpeed, SoldierClipSpeed) * SoldierScale;
-            ca._runClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierRunSpeed, SoldierRunClipSpeed) * SoldierScale;
+            ca._clipSpeed = ca._baseClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierWalkSpeed, SoldierClipSpeed) * SoldierScale;
+            ca._runClipSpeed = ca._baseRunClipSpeed = CharacterAnimMath.ClipSpeedOr(a.soldierRunSpeed, SoldierRunClipSpeed) * SoldierScale;
             ca._lod0Only = local;   // no LODGroup on your own body: only LOD0 renders
             ca.SetSkin(skinId);
             if (local) SetLayer(ca.Model, 2);
@@ -131,6 +141,7 @@ namespace BattleLife.Characters
             var rifleSet = a.SoldierSet("Rifle");
             ca.ClipSet = rifleSet.set;
             ca.BuildGraph(rifleSet.walk, rifleSet.idle, rifleSet.fire, a.zombieDeath, rifleSet.run);   // humanoid: the zombie fall retargets
+            ca.UseSetExtras(rifleSet);
             if (a.soldier.GetComponentInChildren<Animator>().avatar is { isHuman: true } av)
                 ca._poseHandler = new HumanPoseHandler(av, ca._anim.transform);
             ca._lClav = ca._anim.GetBoneTransform(HumanBodyBones.LeftShoulder);
@@ -254,8 +265,37 @@ namespace BattleLife.Characters
             if (a != null && _graph.IsValid() && set != ClipSet)
             {
                 var cs = a.SoldierSet(set);
-                if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire, cs.run); }
+                if (cs.set != ClipSet) { ClipSet = cs.set; SwapClips(cs.walk, cs.idle, cs.fire, cs.run); UseSetExtras(cs); }
             }
+        }
+
+        /// (Re)plugs one locomotion input: the old playable goes, `clip` (if any) comes in. manualTime: time set by hand.
+        void Slot(ref AnimationClipPlayable p, int input, AnimationClip clip, bool manualTime)
+        {
+            if (p.IsValid()) { _graph.Disconnect(_loco, input); p.Destroy(); }
+            p = default;
+            _loco.SetInputWeight(input, 0f);
+            if (!clip) return;
+            p = AnimationClipPlayable.Create(_graph, clip);
+            if (manualTime) p.SetSpeed(0);
+            p.SetApplyFootIK(true);
+            _graph.Connect(p, 0, _loco, input);
+        }
+
+        /// md's crouch idle / walk and roll for this clip set (null clips = the code fallbacks), and its clip speeds.
+        /// Per set: the rifle can have the new clips while the pistol and SMG still use the CrouchPose offsets.
+        public void UseSetExtras(LobbyAssets.ClipSet cs)
+        {
+            if (!_graph.IsValid() || cs == null) return;
+            bool crouch = cs.HasCrouch;
+            Slot(ref _crouchWalk, InCrouchWalk, crouch ? cs.crouchWalk : null, true);
+            Slot(ref _crouchIdle, InCrouchIdle, crouch ? cs.crouchIdle : null, false);
+            Slot(ref _roll, InRoll, cs.roll, true);
+            _crouchWalkClip = crouch ? cs.crouchWalk : null;
+            _rollClip = cs.roll;
+            _clipSpeed = cs.walkSpeed > 0f ? CharacterAnimMath.ClipSpeedOr(cs.walkSpeed, SoldierClipSpeed) * SoldierScale : _baseClipSpeed;
+            _runClipSpeed = cs.runSpeed > 0f ? CharacterAnimMath.ClipSpeedOr(cs.runSpeed, SoldierRunClipSpeed) * SoldierScale : _baseRunClipSpeed;
+            _crouchClipSpeed = CharacterAnimMath.ClipSpeedOr(cs.crouchWalkSpeed, CharacterAnimMath.SoldierCrouchWalkSpeed) * SoldierScale;
         }
 
         /// Replaces the locomotion / fire clips in the running graph (weapon hold change).
@@ -357,7 +397,7 @@ namespace BattleLife.Characters
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             var output = AnimationPlayableOutput.Create(_graph, "anim", _anim);
             _layers = AnimationLayerMixerPlayable.Create(_graph, 3);   // 0 locomotion, 1 fire (upper body), 2 death
-            _loco = AnimationMixerPlayable.Create(_graph, 3);   // 0 walk, 1 idle, 2 run
+            _loco = AnimationMixerPlayable.Create(_graph, InCount);   // walk, idle, run, crouch walk, crouch idle, roll
             _walk = AnimationClipPlayable.Create(_graph, walk);
             _walk.SetSpeed(0);   // time driven by hand so it can run backwards
             _walk.SetApplyFootIK(true);
@@ -450,53 +490,70 @@ namespace BattleLife.Characters
             WalkRate = soldier
                 ? CharacterAnimMath.WalkRate(signed, _clipSpeed, SoldierMinRate, SoldierMaxRate)
                 : CharacterAnimMath.WalkRate(signed, _clipSpeed, ZombieMinRate, ZombieMaxRate);
-            // Sprint: crossfade walk -> run around 2.5 m/s (forward only), the run at speed / its natural speed.
-            RunWeight = _run.IsValid() && signed > 0f ? CharacterAnimMath.RunBlend(signed) : 0f;
-            RunRate = _run.IsValid() ? CharacterAnimMath.RunRate(speed, _runClipSpeed) : 0f;
+            // Sprint: crossfade walk -> run around 2.5 m/s, the run at speed / its natural speed. Backwards too, played in
+            // reverse: the 5 m/s back-pedal is far past what the walk clip can follow (feet would slide at the rate cap).
+            RunWeight = _run.IsValid() ? CharacterAnimMath.RunBlend(speed) : 0f;
+            RunRate = _run.IsValid() ? CharacterAnimMath.SignedRunRate(signed, _runClipSpeed) : 0f;
+            _crouchW = CharacterAnimMath.Approach(_crouchW, Mathf.Clamp01(Crouch), 5f, dt);
+            _slideW = CharacterAnimMath.Approach(_slideW, Mathf.Clamp01(Slide), 6f, dt);
+            bool crouchClips = HasCrouchClips;
+            float lowW = crouchClips ? _crouchW : 0f;
+            float crouchRate = CharacterAnimMath.WalkRate(signed, _crouchClipSpeed, SoldierMinRate, SoldierMaxRate);
+            // Roll: md's clip once, its travel stretched over the motor's roll, then the settle (or straight back to the walk).
+            float rollLen = _rollClip ? _rollClip.length : 0f;
+            float rollSince = _roll.IsValid() ? CharacterAnimMath.RollSince(Time.time, RollStart, RollDuration, rollLen) : -1f;
+            RollWeight = rollSince >= 0f ? CharacterAnimMath.RollWeight(rollSince, RollDuration, rollLen, speed > 0.5f) : 0f;
+            if (rollSince >= 0f) _roll.SetTime(CharacterAnimMath.RollClipTime(rollSince, RollDuration, rollLen));
             // No run clip: lean into the over-speed walk instead.
             _lean = soldier && !_run.IsValid() ? CharacterAnimMath.OverspeedLean(speed, _clipSpeed, SoldierMaxRate) * WalkWeight : 0f;
             if (soldier && Time.frameCount % 30 == 0) RefreshTeamTint();
             if (!soldier && speed < CharacterAnimMath.IdleSpeed) WalkRate = 0.35f;   // no zombie idle: a slow sway
             // One shared normalized phase: walk and run stay on the same foot through the crossfade.
             float runLen = _runClip ? _runClip.length : 1f;
+            float crouchLen = _crouchWalkClip ? _crouchWalkClip.length : 1f;
             float before = _phase;
-            _phase += dt * ((1f - RunWeight) * WalkRate / _walkClip.length + RunWeight * RunRate / runLen);
+            _phase += dt * ((1f - lowW) * ((1f - RunWeight) * WalkRate / _walkClip.length + RunWeight * RunRate / runLen) + lowW * crouchRate / crouchLen);
             _phase = Mathf.Repeat(_phase, 1f);
             int foot = CharacterAnimMath.FootPlantCrossed(before, _phase, CharacterAnimMath.FootPlantPhase);
-            if (foot >= 0 && WalkWeight > 0.35f && speed > CharacterAnimMath.IdleSpeed) FootPlant?.Invoke(this, foot);
+            if (foot >= 0 && WalkWeight > 0.35f && speed > CharacterAnimMath.IdleSpeed && RollWeight < 0.5f) FootPlant?.Invoke(this, foot);
             _walk.SetTime(_phase * _walkClip.length);
             if (_run.IsValid()) _run.SetTime(_phase * runLen);
-            _loco.SetInputWeight(0, WalkWeight * (1f - RunWeight));
-            _loco.SetInputWeight(2, _run.IsValid() ? WalkWeight * RunWeight : 0f);
-            _loco.SetInputWeight(1, _idle.IsValid() ? 1f - WalkWeight : 0f);
+            if (_crouchWalk.IsValid()) _crouchWalk.SetTime(_phase * crouchLen);
+            var mix = CharacterAnimMath.Mix(WalkWeight, RunWeight, _crouchW, RollWeight, _idle.IsValid(), _run.IsValid(), crouchClips, _roll.IsValid());
+            _loco.SetInputWeight(InWalk, mix.walk);
+            _loco.SetInputWeight(InRun, _run.IsValid() ? mix.run : 0f);
+            _loco.SetInputWeight(InIdle, _idle.IsValid() ? mix.idle : 0f);
+            _loco.SetInputWeight(InCrouchWalk, crouchClips ? mix.crouchWalk : 0f);
+            _loco.SetInputWeight(InCrouchIdle, crouchClips ? mix.crouchIdle : 0f);
+            _loco.SetInputWeight(InRoll, _roll.IsValid() ? mix.roll : 0f);
 
             if (_fire.IsValid())
             {
                 float since = Time.time - _lastShot;
                 bool aim = Aiming || (AimingSource != null && AimingSource());
                 FireWeight = CharacterAnimMath.Approach(FireWeight, CharacterAnimMath.FireTarget(aim, since), 8f, dt);
-                _layers.SetInputWeight(1, FireWeight);
+                _layers.SetInputWeight(1, FireWeight * (1f - RollWeight));
                 _fire.SetSpeed(since < CharacterAnimMath.FireHoldSeconds ? 1f : 0f);   // aiming alone holds the pose still
             }
-            _crouchW = CharacterAnimMath.Approach(_crouchW, Mathf.Clamp01(Crouch), 5f, dt);
-            _slideW = CharacterAnimMath.Approach(_slideW, Mathf.Clamp01(Slide), 6f, dt);
             if (BodyHitbox) SetBodyHeight(_bodyHeight * (1f - 0.35f * _crouchW - 0.45f * _slideW));
         }
 
         void LateUpdate()
         {
             if (!_graph.IsValid() || _dead || Kind != CharacterKind.Soldier || !Visible()) return;
-            if (_poseHandler != null && (_crouchW > 0.01f || _slideW > 0.01f || _lean > 0.005f))
+            float crouchOff = CharacterAnimMath.CrouchOffsetWeight(_crouchW, HasCrouchClips, RollWeight, _roll.IsValid());
+            if (_poseHandler != null && (crouchOff > 0.01f || _slideW > 0.01f || _lean > 0.005f))
             {
-                var o = CharacterRig.PoseOffset.Lerp(CrouchPose * _crouchW, SlidePose, _slideW);
+                var o = CharacterRig.PoseOffset.Lerp(CrouchPose * crouchOff, SlidePose, _slideW);
                 o.lean += _lean;
                 CharacterRig.ApplyPoseOffset(_poseHandler, ref _hp, _anim.transform, o);
             }
-            CharacterRig.TurnUpperBody(_anim, transform.right, Mathf.Clamp(Pitch, -70f, 70f) * 0.8f);
+            float upper = 1f - RollWeight;   // the roll owns the whole body; aim and grip ease back in after it
+            CharacterRig.TurnUpperBody(_anim, transform.right, Mathf.Clamp(Pitch, -70f, 70f) * 0.8f * upper);
             // Rifle-class holds: left hand onto the handguard grip (after everything else moved the arms and gun).
-            if (_gripL && ClipSet == "Rifle" && GripIKWeight > 0f)
+            if (_gripL && ClipSet == "Rifle" && GripIKWeight * upper > 0f)
             {
-                CharacterRig.GripLeftHand(_lClav, _lUpper, _lLower, _lHand, _gripL, _gripRot, GripIKWeight, -transform.up);
+                CharacterRig.GripLeftHand(_lClav, _lUpper, _lLower, _lHand, _gripL, _gripRot, GripIKWeight * upper, -transform.up);
             }
         }
 
