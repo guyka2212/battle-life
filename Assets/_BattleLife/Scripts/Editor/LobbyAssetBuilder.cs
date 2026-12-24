@@ -74,6 +74,7 @@ namespace BattleLife.EditorTools
             BuildWeaponViews();
             FixTextures(Chars + "/Textures");
             FixTextures(Root + "/Textures");
+            FixTextures(Root + "/Models/Weapons/Textures");
             var soldierPath = Chars + "/SK_Player_Soldier.fbx";
             var soldierAvatar = MakeHumanoid(soldierPath, null);
             var zombiePaths = new[] { "Walker", "Runner", "Tank" }.Select(t => $"{Chars}/SK_Zombie_{t}.fbx").Where(File.Exists).ToArray();

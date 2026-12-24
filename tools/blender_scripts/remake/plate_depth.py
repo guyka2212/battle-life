@@ -8,7 +8,7 @@ for _f in ("_sdf.py", "soldier_parts.py", "glove_grip.py"): exec(open(RD + _f, e
 FINE = False; CA, BL = SCRIPT_ARGS[:2]; STEP = int(SCRIPT_ARGS[2]) if len(SCRIPT_ARGS) > 2 else 2; LIM = float(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 1.5
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 with bpy.data.libraries.load(BL + "/SK_Player_Soldier_v2.blend") as (s, d): d.objects = [n for n in s.objects if n == "SK_Player_Soldier_Rig"]
-rig = d.objects[0]; bpy.context.scene.collection.objects.link(rig); a0 = set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=P0 + "Assets/_BattleLife/Art/Animations/SK_Player_Soldier_Anims.fbx"); ACT = {x.name.split("|")[1] if "|" in x.name else x.name: x for x in bpy.data.actions if x not in a0}
+rig = d.objects[0]; bpy.context.scene.collection.objects.link(rig); a0 = set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=os.environ.get("BL_ANIMS", P0 + "Assets/_BattleLife/Art/Animations/SK_Player_Soldier_Anims.fbx")); ACT = {x.name.split("|")[1] if "|" in x.name else x.name: x for x in bpy.data.actions if x not in a0}
 ROF = {"Pauldron": "LeftUpperArm", "HipSide": "LeftUpperLeg", "HipGuard": "LeftUpperLeg", "Toe": "LeftFoot"}; _t = open(RD + "chr_player_soldier_v2.py", encoding="utf-8").read(); _m = re.search(r"^RIG_OF = (\{.*\})", _t, re.M); ROF.update(eval(_m.group(1)) if _m else {})
 rng = np.random.default_rng(1); IT = {}
 for n, (f, p, b, h, bone, tris, mirr, flip) in PARTS.items():

@@ -22,7 +22,7 @@ MonoBehaviour:
   pistolClear: 0.07000023
   smgClear: 0.13250017
   shotgunClear: 0.12250018
-  rifleClear: 0.14750016
+  rifleClear: 0.15000015
   arms: {fileID: 919132149155446097, guid: 5b2c192e39cf34f49a69b98f5f09ae1e, type: 3}
   armsSets:
   - set: Rifle

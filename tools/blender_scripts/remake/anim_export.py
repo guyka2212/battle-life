@@ -1,0 +1,20 @@
+# md remake: carry the shipped clips of the sets not remade yet, export FBX + JSON (exec'd by chr_soldier_anims_v3.py)
+OLDF = os.environ.get("BL_OLD_ANIMS", r"C:/Users/User/Documents/battle life/battle lifebattle life/Assets/_BattleLife/Art/Animations/SK_Player_Soldier_Anims.fbx")
+if not ONLY:
+    a0 = set(bpy.data.actions); ob = imp(OLDF, True); ro = next(o for o in ob if o.type == 'ARMATURE')
+    for a in sorted((a for a in bpy.data.actions if a not in a0), key=lambda a: a.name):
+        nm = a.name.split("|")[-1]; fps0 = 30 if OLDF.find("final") < 0 else 60
+        if nm in ACTS or not nm.startswith("A_Soldier_") or any(nm[10:].startswith(w) for w in SETS): continue
+        ro.animation_data_create(); ro.animation_data.action = a; ro.animation_data.action_slot = a.slots[0]; r0, r1 = a.frame_range; sec = (r1 - r0) / (30 if (r1 - r0) in (60, 30, 18, 21, 15, 16) else 60); n = round(sec * FPS); fr = []
+        for i in range(n + 1):
+            x = r0 + (r1 - r0) * i / n; sc.frame_set(int(x), subframe=x - int(x)); fr.append(S.basis({b.name: ro.pose.bones[b.name].matrix @ ro.data.bones[b.name].matrix_local.inverted() @ S.rest[b.name] for b in S.B}))
+        ACTS[nm] = key(nm, fr); META.append(dict(clip=nm, frames=n, fps=FPS, seconds=round(n / FPS, 4), loop=True, remade=False))
+    rig.animation_data.action = None
+    for o in ob: bpy.data.objects.remove(o, do_unlink=True)
+    for a in [a for a in bpy.data.actions if a not in a0 and a not in ACTS.values()]: bpy.data.actions.remove(a)
+    ad = rig.animation_data
+    for nm, a in sorted(ACTS.items()): t = ad.nla_tracks.new(); t.name = nm; q = t.strips.new(nm, 0, a); q.name = nm; q.action_slot = a.slots[0]
+    sc.frame_set(0); bpy.ops.object.select_all(action='DESELECT'); L2 = bpy.data.objects[SN + "_LOD2"]; rig.select_set(True); L2.select_set(True); vl.objects.active = rig
+    bpy.ops.export_scene.fbx(filepath=OUT + "/SK_Player_Soldier_Anims.fbx", use_selection=True, object_types={'ARMATURE', 'MESH'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=False, mesh_smooth_type='OFF', use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', armature_nodetype='NULL', use_armature_deform_only=True, path_mode='RELATIVE', bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=True, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1., bake_anim_simplify_factor=0.)
+    for t in list(ad.nla_tracks): ad.nla_tracks.remove(t)
+    json.dump(dict(fps=FPS, note="speeds are m/s at model scale 1 (the game shows the soldier at 0.9); contacts are clip phases 0..1 [down, up], except in Roll where they are frames", clips=[dict(dict(remade=True), **m) for m in META]), open(OUT + "/SK_Player_Soldier_Anims.json", "w"), indent=1); result["fbx MB"] = round(os.path.getsize(OUT + "/SK_Player_Soldier_Anims.fbx") / 1e6, 2); result["clips"] = sorted(ACTS)
