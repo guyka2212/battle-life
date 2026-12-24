@@ -10,7 +10,8 @@ for n, k in (("PistolR", "R"), ("PistolL", "L")):                        # dual 
     if n in bpy.data.objects: q = bpy.data.objects[n]; q.parent = bpy.data.objects["Socket_Weapon_%s_Pistol" % k]; q.matrix_parent_inverse = Matrix.Identity(4); q.matrix_basis = Matrix.Identity(4)
 def show(c):
     for o in bpy.data.objects:
-        if o.type == 'MESH' and "SM_Wpn" in o.name: o.hide_render = "Pistol" in c
+        if o.type == 'MESH' and "GloveL_" in o.name: o.hide_render = "LOD0" not in o.name or ("Closed" in o.name) != ("Pistol" in c)
+        elif o.type == 'MESH' and "SM_Wpn" in o.name: o.hide_render = "Pistol" in c
         elif o.type == 'MESH' and o.name.startswith("Pistol"): o.hide_render = "Pistol" not in c
 for z, c in ((0, (.32, .33, .35, 1)),): bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, -.001)); bpy.context.object.color = c
 cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; V = dict(front=(0, 4), side=(-90, 2), left=(90, 2), back=(180, 6), top=(0, 80)); V["34"] = (-38, 10); V["43"] = (40, 10); V["b34"] = (145, 12); rows = []; SEP = len(SCRIPT_ARGS) > 5

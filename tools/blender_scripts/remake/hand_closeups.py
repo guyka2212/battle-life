@@ -16,7 +16,7 @@ def look(M, t, d, up, dist, o): d = (M @ Vector(d)).normalized(); u = M @ Vector
 def shoot(row, clip, g, grip, side, scale):
     a = bpy.data.actions["A_Soldier_" + clip]; rig.animation_data_create(); rig.animation_data.action = a; rig.animation_data.action_slot = a.slots[0]; sc.frame_set(0)
     for o in bpy.data.objects:
-        if o.type == 'MESH': o.hide_render = not (o is LOD or any(o in G[k] for k in g))
+        if o.type == 'MESH': o.hide_render = not (o is LOD or any(o in G[k] for k in g) or o.name.startswith("SK_Player_Soldier_GloveL_%s_LOD0" % ("Closed" if "Pistol" in clip else "Open")))
     vl.update(); T = G[g[-1]][0].matrix_world @ RXI; R = T.to_3x3().normalized(); t = T @ Vector(grip); cam.data.ortho_scale = scale; cam.data.clip_end = .85
     for i, (d, up) in enumerate((((.25 * side, -1, .15), (0, 0, 1)), ((.15 * side, -.25, -1), (0, -1, 0)), ((side, 0, .05), (0, 0, 1)), ((-side, -.1, .05), (0, 0, 1)))):
         look(R, t, d, up, .42, cam); V = cam.matrix_world.to_3x3()

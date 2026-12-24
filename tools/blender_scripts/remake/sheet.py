@@ -39,13 +39,13 @@ def soldier(new, sid="Recruit"):
     for o in ob:
         if o.type == 'ARMATURE': r["rig"] = o
         if o.type == 'MESH':
-            o.data.materials.clear(); o.data.materials.append(m); keep = "LOD0" in o.name or ("Crest" in o.name and sid == "ApexWarden"); o.hide_render = not keep
-            if "LOD0" in o.name: r["lod0"] = o
+            o.data.materials.clear(); o.data.materials.append(m); keep = "LOD0" in o.name or ("Crest" in o.name and sid == "ApexWarden"); keep = keep and "Closed" not in o.name; o.hide_render = not keep
+            if "LOD0" in o.name and "Glove" not in o.name: r["lod0"] = o
         if o.name.startswith("Socket_Weapon_R_Rifle"): r["mount"] = o
     return r
 def vis(r, on):
     for o in r["all"]:
-        if o.type == 'MESH': o.hide_render = not (on and ("LOD0" in o.name or "SM_Wpn" in o.name))
+        if o.type == 'MESH': o.hide_render = "Closed" in o.name or not (on and ("LOD0" in o.name or "SM_Wpn" in o.name))
 WC = {"M_Wpn_Body": ((.17, .18, .2), .7, .36, 0), "M_Wpn_Metal": ((.06, .062, .068), .9, .3, 0), "M_Wpn_Grip": ((.025, .025, .027), 0, .75, 0), "M_Wpn_Accent": ((.75, .28, .03), .3, .4, 0), "M_Wpn_Glow": ((.1, .8, 1), 0, .5, 3), "Glass": ((.55, .8, .85), 0, .04, 0)}
 WS = json.load(open(ART + 'Models/Weapons/WeaponSkins.json'))['skins']; GM = WS['Gunmetal']
 for k_ in list(WC):

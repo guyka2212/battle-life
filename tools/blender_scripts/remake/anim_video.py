@@ -20,6 +20,7 @@ bg.inputs[0].default_value = (.055, .065, .08, 1); bg.inputs[1].default_value = 
 for new in (0, 1):                                                # each soldier (its own rig) lives in a hidden collection that is shown three times
     r = soldier(1); hold(r, 1) if SET != "Pistol" else dual(r, new); bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=.84, depth=.04, location=(0, 0, -.02)); d = bpy.context.object; d.data.materials.append(fm); r["all"].append(d); c = bpy.data.collections.new("S%d" % new); r["col"] = c; RIG.append(r)
     for o in r["all"]:
+        if "GloveL_" in o.name: o.hide_render = "LOD0" not in o.name or ("Closed" in o.name) != (SET == "Pistol" and new == 1)        # the closed left glove goes with the pistols
         if o.type == 'MESH' and o.hide_render: bpy.data.objects.remove(o, do_unlink=True); continue
         for q in list(o.users_collection): q.objects.unlink(o)
         c.objects.link(o)
