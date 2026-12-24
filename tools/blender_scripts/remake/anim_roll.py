@@ -9,7 +9,7 @@ R_sp = Mono([(0, 16), (5, 30), (9, 42), (14, 38), (18, 26), (22, 22), (27, 18), 
 R_gw = Mono([(0, .35), (5, 1), (23, 1), (29, .3), (36, 0), (45, 0)]); R_y = Spline([(0, -.02), (5, -.14), (9, -.20), (14, -.02), (19, .14), (24, .02), (30, .0), (45, .020)]); R_x = Mono([(0, 0), (9, .03), (19, .0), (45, -.024)])
 R_ka = Mono([(0, -.17), (2, -.24), (4, -.25)]); R_kb = Mono([(20, -.66), (22, -.55), (24, -.43), (27, -.28), (34, -.10), (45, -.043)]); QT = (Rx(44) @ Ry(26)).to_quaternion()
 def rgun(w, f_):
-    L = Matrix(); R = Rz(70) @ Rx(4) @ Ry(0); L = mat(R, Vector((-.225, -.200, 1.42)) - R @ Vector((0, .345, 0)))
+    L = Matrix(); R = Rz(70) @ Rx(4) @ Ry(0); L = mat(R, Vector((-.210, -.220, 1.45)) - R @ Vector((0, .345, 0)))
     def f(Cw): a, b = GI(Cw), Cw @ L; return mat(a.to_quaternion().slerp(b.to_quaternion(), w).to_matrix(), a.translation.lerp(b.translation, w) + Cw.to_3x3() @ (Vector((.05, -.09, 0)) * math.exp(-((f_ - 3.8) / 1.8) ** 2)))
     return f
 # feet: on the floor (world, sliding back at RV while the player travels) or tucked (body frame), blended
@@ -32,7 +32,7 @@ def roll_pose(f, z):
     hw = Matrix.Translation(hipc + Vector((R_x(f), R_y(f), z))) @ (Rx(R_phi(f)) @ Rz(R_psi(f)) @ Ry(R_rho(f))).to_4x4() @ Matrix.Translation(-hipc); kb = smooth((f - 1) / 4) * (1 - smooth((f - 19) / 4)); BR = hw.to_3x3()
     k = {"Left": Vector((.10, -1, 0)).lerp(BR @ Vector((.25, -1, .25)), kb), "Right": Vector((-.10 - .32 * smooth((f - 24) / 12), -1, 0)).lerp(BR @ Vector((-.25, -1, .25)), kb)}; h = R_hd(f)
     e = smooth((f - 30) / 15); hw = mat(hw.to_quaternion().slerp(_I["hips"].to_quaternion(), e).to_matrix(), hw.translation.lerp(_I["hips"].translation, e)); sp = [a + (b - a) * e for a, b in zip((R_sp(f), 2.0 * smooth((f - 27) / 18), R_sy(f)), _I["spine"])]
-    return dict(hips=hw, spine=sp, headq=QH0.slerp(QT, h), gun=rgun(R_gw(f), f), clavL=(15, 1 + 8 * h), clavR=(-3 + 14 * h, 1 + 8 * h), feet=rfeet(f, hw), knee=k, elbow=EL)
+    return dict(hips=hw, spine=sp, headq=QH0.slerp(QT, h), gun=rgun(R_gw(f), f), clavL=(15 + 6 * smooth((f - 24) / 14), 1 + 8 * h), clavR=(-3 + 14 * h, 1 + 8 * h), feet=rfeet(f, hw), knee=k, elbow=EL, sw={"Right": (round(58 - 34 * smooth((f - 24) / 12)), .3 + .2 * smooth((f - 24) / 12))})
 _z = None
 def roll_height():
     """hips height: keyed on the feet, solved on the floor in between (lowest point of body and gun just touches), an arc for the dive"""

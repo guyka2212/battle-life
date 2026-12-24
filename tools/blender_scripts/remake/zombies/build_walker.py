@@ -10,8 +10,8 @@ ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; D = ROOT 
 for f in ("zsdf.py", "walker_skin.py", "walker_head.py", "garments.py", "walker_parts.py", "hair.py", "zbake.py", "zpaint.py"): exec(open(D + f, encoding="utf-8").read())
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Walker_v2"); bpy.context.scene.collection.children.link(scol)
-CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"jacket": (2700, .9), "pants": (2100, .9), "tee": (760, .5)}; CSLOT = {"jacket": JACKET, "pants": PANTS, "tee": TEE}; THICK = {"jacket": .0026, "pants": .0024, "tee": .0016}
-BUD = dict(head=4300, teeth=760, gums=240, eyes=80, jawbone=110, masseter=240, body=2000, handL=1200, handR=1200, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=430, buckle=130, belttail=110, badge=90, cord=180, watch=210, bandage=290, rebar=150, collar=400, pus=440, moss=320)
+CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"jacket": (2150, .9), "pants": (1750, .9), "tee": (520, .5)}; CSLOT = {"jacket": JACKET, "pants": PANTS, "tee": TEE}; THICK = {"jacket": .0026, "pants": .0024, "tee": .0016}
+BUD = dict(head=4200, teeth=680, gums=240, eyes=80, jawbone=110, masseter=240, body=1800, handL=1200, handR=1200, lowleg=900, toesL=260, ribs=300, forebones=110, nailL=110, nailR=110, tnailR=60, tnailL=60, boot=820, sole=220, laces=240, sock=150, belt=380, buckle=130, belttail=130, badge=90, cord=180, watch=210, bandage=290, rebar=190, collar=360, pus=400, moss=320)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -25,12 +25,11 @@ def bvh(vs):
     for v, t in vs: V_.append(v); T_ += (t + k).tolist(); k += len(v)
     return BVHTree.FromPolygons(np.concatenate(V_).tolist(), T_)
 _g = (np.arange(40) + .5) / 40; _ph = np.pi * (1 + 5 ** .5) * np.arange(40); HEM = np.stack([np.sqrt(1 - _g ** 2) * np.cos(_ph), np.sqrt(1 - _g ** 2) * np.sin(_ph), _g], 1)
-def visible(c, n, tree, margin, cell=.012, eps=.0022):
+def visible(c, n, tree, margin, cell=.012, eps=.0022, need=4):
     key = np.concatenate([np.floor(c / cell).astype(int), (n > 0).astype(int)], 1); u, ix = np.unique(key, axis=0, return_index=True); kd = KDTree(len(u)); m = 0
     for i in ix:
         nn = n[i]; s = np.cross(nn, (0, 0, 1) if abs(nn[2]) < .9 else (1, 0, 0)); s /= np.linalg.norm(s); t = np.cross(nn, s); o = Vector((c[i] + nn * eps).tolist())
-        for h in HEM:
-            if tree.ray_cast(o, Vector((s * h[0] + t * h[1] + nn * h[2]).tolist()), .9)[0] is None: kd.insert(c[i].tolist(), 0); m += 1; break
+        if sum(tree.ray_cast(o, Vector((s * h[0] + t * h[1] + nn * h[2]).tolist()), .9)[0] is None for h in HEM) >= need: kd.insert(c[i].tolist(), 0); m += 1
     kd.balance(); out = np.zeros(len(c), bool)
     if not m: return out
     k2, ix2, inv = np.unique(np.floor(c / (cell * .5)).astype(int), axis=0, return_index=True, return_inverse=True); ok = np.array([kd.find(c[i].tolist())[2] < margin for i in ix2]); return ok[inv.ravel()]
@@ -94,7 +93,7 @@ YX, TN, SL, CV, FAO, PP, RR = [np.concatenate([x[i] for x in LST]) for i in rang
 # ---------------------------------------------------------------- finish the cloth: inner side where it can be seen, and a rim that gives the edge its thickness
 def shell(n):
     o = src[n]; me = o.data; v = arr(me, "vertices", "co", 3); t = arr(me, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2); nl = np.array([c.vector for c in me.corner_normals], F).reshape(-1, 3, 3); vn_ = vnorm(v, t); rv = restv(o); th = THICK[n]; vi_ = v - vn_ * th
-    fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM[::2]) >= 1 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
+    fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM) >= 5 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
     e = {}; [e.setdefault((min(a, b), max(a, b)), []).append((i, k)) for i, tr in enumerate(t.tolist()) for k, (a, b) in enumerate(((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])))]; bd = [x[0] for x in e.values() if len(x) == 1]
     if n in ("tee", "pants"):                                                               # an edge that only exists because the hidden part was dropped needs no rim
         g = CL[n]; ee = np.sort(np.concatenate([g["t"][:, [0, 1]], g["t"][:, [1, 2]], g["t"][:, [2, 0]]]), 1); u, c_ = np.unique(ee, axis=0, return_counts=True); bv = np.unique(u[c_ == 1]); kd = KDTree(len(bv)); [kd.insert(g["v"][i].tolist(), 0) for i in bv]; kd.balance(); bd = [(i, k) for i, k in bd if kd.find(((v[t[i, k]] + v[t[i, (k + 1) % 3]]) / 2).tolist())[2] < .008]
@@ -136,7 +135,7 @@ PNAME = dict(head="Head", teeth="Teeth", gums="GumsTongue", eyes="Eyes", jawbone
 for n, o in pc.items(): skin_(o, PARTS[n]["bone"] if n in PARTS else ("Head" if n == "hair" else None)); o.name = o.data.name = "ZP_" + PNAME[n]
 tick("weights")
 # ---------------------------------------------------------------- maps
-aoL = contact_ao(list(pc.values()), list(pc.values()), min(1024, RES), dist=.12, samples=20); ca = np.clip(aoL[np.minimum(YX[:, 0] * aoL.shape[0] // R, aoL.shape[0] - 1), np.minimum(YX[:, 1] * aoL.shape[0] // R, aoL.shape[0] - 1)], 0, 1); AO = np.clip(FAO.astype(F) * (.25 + .75 * ca), 0, 1); y_, x_ = YX[:, 0].astype(int), YX[:, 1].astype(int); lin = (y_ // SS) * RES + x_ // SS; cnt = np.bincount(lin, minlength=RES * RES).astype(F); mk = (cnt > 0).reshape(RES, RES); tick("ao")
+YX = YX.astype(np.int32); aoL = contact_ao(list(pc.values()), list(pc.values()), min(1024, RES), dist=.12, samples=20); ca = np.clip(aoL[np.minimum(YX[:, 0] * aoL.shape[0] // R, aoL.shape[0] - 1), np.minimum(YX[:, 1] * aoL.shape[0] // R, aoL.shape[0] - 1)], 0, 1); AO = np.clip(FAO.astype(F) * (.25 + .75 * ca), 0, 1); y_, x_ = YX[:, 0].astype(int), YX[:, 1].astype(int); lin = (y_ // SS) * RES + x_ // SS; cnt = np.bincount(lin, minlength=RES * RES).astype(F); mk = (cnt > 0).reshape(RES, RES); tick("ao")
 def tex_of(v): a = np.stack([np.bincount(lin, weights=v[:, i], minlength=RES * RES) for i in range(v.shape[1])], 1).astype(F) / np.maximum(cnt, 1)[:, None]; return dilate(a.reshape(RES, RES, -1), mk, 8)
 nn = tex_of(TN.astype(F)); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6); nn[np.linalg.norm(nn, axis=2) < .5] = (0, 0, 1); I_ = {"n": save_png(TEXD + "/T_Zombie_Walker_Normal.png", nn * .5 + .5)}; del nn, TN
 CH = np.array_split(np.arange(len(SL)), max(1, len(SL) // 1500000 + 1)); out = {vn: (np.zeros((len(SL), 3), F), np.zeros((len(SL), 3), F)) for vn in VAR}; mm = np.zeros((len(SL), 4), F); rg = np.zeros(20, F); [rg.__setitem__(k, v) for k, v in ROUGHV.items()]
@@ -154,7 +153,9 @@ lod0 = join_copy(list(pc.values()), NAME + "_LOD0", scol); KEEP = {"Head": 1.5, 
 lods = [lod0, lod_parts(list(pc.values()), NAME + "_LOD1", 8000, scol, KEEP), lod_parts([o for n, o in pc.items() if n not in ("laces", "tnailR", "tnailL", "gums", "jawbone", "watch", "sock", "nailL", "nailR")], NAME + "_LOD2", 2500, scol, KEEP)]
 for o in lods + list(pc.values()): o.modifiers.clear(); x = o.modifiers.new("Armature", 'ARMATURE'); x.object = rig; o.parent = rig; o.matrix_parent_inverse = Matrix.Identity(4)
 vl = bpy.context.view_layer
-for o in vl.objects: o.select_set(False)
+vl.update()
+for o in list(vl.objects):
+    if o: o.select_set(False)
 for o in [rig] + lods: o.hide_render = False; o.select_set(True)
 vl.objects.active = rig
 bpy.ops.export_scene.fbx(filepath=OUTD + "/" + NAME + ".fbx", use_selection=True, object_types={'ARMATURE', 'MESH'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=False, mesh_smooth_type='OFF', use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', armature_nodetype='NULL', use_armature_deform_only=True, bake_anim=False, use_tspace=True, path_mode='RELATIVE')

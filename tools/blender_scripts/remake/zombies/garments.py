@@ -5,10 +5,11 @@ def collider_f(P):
 def body_push(v, gap):
     """move points that ended up inside the body (or closer than gap) back out along the field"""
     out = np.zeros_like(v)
-    for _ in range(3):
+    gap = gap(v) if callable(gap) else np.full(len(v), gap)
+    for _ in range(4):
         p = v + out; d = collider_f(p); k = d < gap
         if not k.any(): break
-        pk = p[k]; g = np.stack([collider_f(pk + V(*e) * .001) - collider_f(pk - V(*e) * .001) for e in np.eye(3)], 1); g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6); out[k] += g * (gap - d[k])[:, None]
+        pk = p[k]; g = np.stack([collider_f(pk + V(*e) * .001) - collider_f(pk - V(*e) * .001) for e in np.eye(3)], 1); g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6); out[k] += g * (gap[k] - d[k])[:, None]
     return out
 def rag(P, amp, seed=0, f=1.0):
     """ragged edge: long tongues, small bites and fray"""
@@ -54,5 +55,5 @@ def tee_c(P):
     c = np.maximum(c, -slit(a * .115, s, .115, .99, 1.150, .020) - .004 * noise(P, 90, 8)); c = np.maximum(c, -(np.sqrt(((a + .55) * .115 / .016) ** 2 + ((s - 1.300 + .4 * (a + .55) * .115) / .036) ** 2) - 1) * .016 - .005 * noise(P, 80, 19)); return c
 GARMENTS = {
     "pants": dict(f=pants_f, clip=pants_c, lo=(-.26, -.24, .05), hi=(.26, .16, 1.10), h=.0065, frames=45, pin=lambda P: sstep(.985, 1.015, canon(P)[:, 2]), shrink=-.060, bend=.4, stiff=30, gap=.0045),
-    "jacket": dict(f=jacket_f, clip=jacket_c, lo=(-.40, -.36, .82), hi=(.47, .16, 1.58), h=.0068, frames=50, pin=jacket_pin, shrink=-.085, bend=.25, stiff=20, gap=.0095),
+    "jacket": dict(f=jacket_f, clip=jacket_c, lo=(-.40, -.36, .82), hi=(.47, .16, 1.58), h=.0068, frames=50, pin=jacket_pin, shrink=-.085, bend=.25, stiff=20, gap=lambda v: .0095 + .0115 * sstep(1.085, 1.045, canon(v)[:, 2])),
     "tee": dict(f=tee_f, clip=tee_c, lo=(-.20, -.32, .95), hi=(.20, .14, 1.52), h=.0050, smooth=1, gap=.0035)}

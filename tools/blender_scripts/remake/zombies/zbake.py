@@ -9,7 +9,9 @@ def mesh_obj(name, v, q, coll):
     o = bpy.data.objects.new(name, me); coll.objects.link(o); return o
 def arr(me, what, attr, k, dt=F): a = np.empty(len(getattr(me, what)) * k, dt); getattr(me, what).foreach_get(attr, a); return a.reshape(-1, k) if k > 1 else a
 def activate(o):
-    for x in bpy.context.view_layer.objects: x.select_set(False)
+    bpy.context.view_layer.update()
+    for x in list(bpy.context.view_layer.objects):
+        if x: x.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o
 def low_part(name, v, q, target, half, coll, cull=None, snap=None):
     """dense quads -> decimated triangles; symmetric parts keep only the +X half; faces nobody can see are dropped"""

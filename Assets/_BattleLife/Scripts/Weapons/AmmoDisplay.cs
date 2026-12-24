@@ -11,10 +11,13 @@ namespace BattleLife.Weapons
         public const string SlotName = "M_Wpn_Display";
         /// Portrait buffer matching md's quad (about 30 x 37 mm on the rifle).
         public const int Width = 64, Height = 80, MaxShown = 999, Blank = -1, Pips = 8;
-        /// Readout colour and brightness (HDRP emissive, same scale as the weapon skins' glow): the orange of
-        /// md's log/blender/remake/final/rifle_display.png.
+        /// Readout colour and on-screen brightness: the orange of md's log/blender/remake/final/rifle_display.png.
+        /// A screen lights itself, so the glow ignores the camera's exposure (<see cref="ExposureWeight"/> 0, like the
+        /// muzzle flashes): the same brightness in a dark room and in noon sun. At exposure weight 1 a value of 6 was
+        /// black in daylight.
         public static Color Glow = new(1f, 0.42f, 0.2f);
-        public static float GlowIntensity = 6f;
+        public static float GlowIntensity = 1.2f;
+        public const float ExposureWeight = 0f;
 
         WeaponHolder _holder;
         string _weaponId;
@@ -59,17 +62,24 @@ namespace BattleLife.Weapons
             if (!_mat)
             {
                 _mat = new Material(mats[slot]) { name = SlotName + "_Live" };
-                _mat.SetTexture("_EmissiveColorMap", _tex);
-                _mat.EnableKeyword("_EMISSIVE_COLOR_MAP");
-                _mat.SetColor("_EmissiveColor", Glow * GlowIntensity);
-                _mat.SetColor("_EmissiveColorLDR", Glow);
-                _mat.SetFloat("_EmissiveIntensity", GlowIntensity);
-                UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(_mat);
+                SetupMaterial(_mat, _tex);
             }
             mats[slot] = _mat;
             r.sharedMaterials = mats;
             _readout.Reset();
             Refresh();
+        }
+
+        /// The live readout material: our texture as the emissive map, in <see cref="Glow"/>, exposure independent.
+        public static void SetupMaterial(Material m, Texture tex)
+        {
+            m.SetTexture("_EmissiveColorMap", tex);
+            m.EnableKeyword("_EMISSIVE_COLOR_MAP");
+            m.SetColor("_EmissiveColor", Glow * GlowIntensity);
+            m.SetColor("_EmissiveColorLDR", Glow);
+            m.SetFloat("_EmissiveIntensity", GlowIntensity);
+            m.SetFloat("_EmissiveExposureWeight", ExposureWeight);
+            UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m);
         }
 
         /// What the counter should show: rounds in the active weapon when it is this gun, otherwise blank.

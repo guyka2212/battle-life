@@ -117,7 +117,7 @@ def foot_f(P, s):
 def toenail_f(P, s):
     q = ft(P, s); d = np.full(len(P), 9., F)
     for i in range(5):
-        p, r = toe_pts(i); ax = nrm(p[3] - p[2]); up = nrm(np.cross(V(1, 0, 0), ax)); up = up if up[2] > 0 else -up; c = p[3] - ax * r * .12 + up * r * .52; w = q - c; b = np.abs(w @ V(1, 0, 0)); d = np.minimum(d, smax(smax(b - r * .66, np.abs(w @ ax) - r * .74, .003), np.abs(w @ up + b * b / r * .55) - r * .20, .0015))
+        p, r = toe_pts(i); ax = nrm(p[3] - p[2]); up = nrm(np.cross(V(1, 0, 0), ax)); up = up if up[2] > 0 else -up; c = p[3] - ax * r * .12 + up * r * .64; w = q - c; b = np.abs(w @ V(1, 0, 0)); d = np.minimum(d, smax(smax(b - r * .66, np.abs(w @ ax) - r * .74, .003), np.abs(w @ up + b * b / r * .55) - r * .20, .0015))
     return d
 # ---------------------------------------------------------------- hands: a = toward the fingertips, s = toward the little finger, i = palm side
 def hand_frame(s):
@@ -138,10 +138,14 @@ def hand_f(P, s):
     d = smin(d, ellipsoid((.040, -.020, .012), (.032, .017, .013))(q), .014); d = smin(d, ellipsoid((.042, .023, .009), (.036, .013, .012))(q), .012); d = smin(d, capsule(q, V(-.040, 0, 0), V(.010, 0, 0), .0205, .0235), .022)
     for k in range(4):
         p, r = fpts(k, s); e = np.full(len(P), 9., F)
-        for j in range(3): e = smin(e, capsule(q, p[j], p[j + 1], r * (1 - .10 * j), r * (.86 - .10 * j)), .0025)
-        for j in (0, 1, 2): e = smin(e, ellipsoid(p[j] + V(0, 0, -r * .12), np.array((.0098, .0102, .0100)) * (r / .0094) * (1.12 - .09 * j))(q), .005)               # knuckles
+        for j in range(3): e = smin(e, capsule(q, p[j], p[j + 1], r * (1 - .09 * j), r * (.90 - .09 * j)), .0025)
+        for j in (0, 1, 2): e = smin(e, ellipsoid(p[j] + V(0, 0, -r * .12), np.array((.0098, .0096, .0094)) * (r / .0094) * (1.04 - .09 * j))(q), .005)               # knuckles
         d = smin(d, e, .0050); d = smin(d, capsule(q, V(.012, w0(k), -.0125), p[0] + V(-.004, 0, -r * .72), .0028, .0032), .0065)
-    t = [V(*x) for x in THB]; e = chain(q, t, [.0150, .0122, .0100, .0078], .005); e = smin(e, ellipsoid(t[2], (.0108, .0108, .0108))(q), .005); return smin(d, e, .009)
+    t = [V(*x) for x in THB]; e = chain(q, t, [.0150, .0122, .0100, .0078], .005); e = smin(e, ellipsoid(t[2], (.0104, .0104, .0104))(q), .005); d = smin(d, e, .009)
+    for k in range(4):                                                                       # creases over the joints, veins on the back of the hand
+        p, r = fpts(k, s)
+        for j in (1, 2): t_ = (q - p[j]) @ nrm(p[j + 1] - p[j - 1]); near = np.linalg.norm(q - p[j], axis=1) < r * 1.7; d = d + np.where(near & (np.abs(w - p[j][1]) < r), .0008 * np.exp(-((np.abs(t_) - .0022) / .0009) ** 2), 0)
+    ve = np.minimum(line([(.0, .010), (.030, .016), (.055, .008), (.085, .014)], a, w), line([(.010, -.012), (.035, -.004), (.060, -.012), (.082, -.020)], a, w)); return d - .0013 * np.exp(-(ve / .0018) ** 2) * (i < -.004) * sstep(-.01, .01, a) * sstep(.09, .075, a)
 def w0(k): return (-.012, -.004, .004, .011)[k]
 def nail_f(P, s):
     q = hq(P, s); d = np.full(len(P), 9., F)

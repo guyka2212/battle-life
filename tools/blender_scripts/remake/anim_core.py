@@ -49,7 +49,7 @@ class Solver:
     def arm(s, M, sd, W, Rh, pref, key):
         """hand at W with rotation Rh; elbow swivel picked for a straight wrist near the preferred side"""
         up, lo, ha = sd + "UpperArm", sd + "LowerArm", sd + "Hand"; H = M[up].translation.copy(); d = (W - H); u = d.normalized(); p0 = Vector(pref); p0 = (p0 - u * p0.dot(u)).normalized(); q = u.cross(p0); hy = (Rh @ Vector((0, 1, 0))); l1, l2 = (s.h[lo] - s.h[up]).length, (s.h[ha] - s.h[lo]).length; L = min(max(d.length, 1e-3), (l1 + l2) * .9985); a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); hh = math.sqrt(max(0, l1 * l1 - a * a)); best = None
-        lim, wt = s.sw.get(sd, (50, .35))
+        lim, wt = s.swp.get(sd) or s.sw.get(sd, (50, .35))
         for k in range(-lim, lim + 1, 2):
             w = p0 * math.cos(rad(k)) + q * math.sin(rad(k)); E = H + u * a + w * hh; be = math.degrees((H + u * L - E).angle(hy)); c = max(0, be - 8) ** 2 + (wt * k) ** 2
             if best is None or c < best[0]: best = (c, k, be)
@@ -58,8 +58,8 @@ class Solver:
         f = rel @ g; sw_ = g.rotation_difference(f).to_matrix(); tw = sw_.transposed() @ rel; qx = tw.to_quaternion(); ang = 2 * math.atan2(Vector(qx[1:]).dot(g), qx.w); ang = (ang + math.pi) % TAU - math.pi
         M[lo] = mat(Matrix.Rotation(ang * .5, 3, g) @ Ml, M[lo].translation); M[ha] = Mh; s.stat.setdefault(sd, []).append((math.degrees(g.angle(Rh @ Vector((0, 1, 0)))), math.degrees(ang), math.degrees((H - M[lo].translation).angle(W2 - M[lo].translation))))
     def solve(s, P, force=None):
-        """P: hips (4x4 body transform), spine (pitch, roll, yaw), head (world pitch, roll, yaw) or None, gun (4x4 world or fn(chest frame)), clavL/R (forward, up), feet {side: (ankle, R, toe)}, knee {side: hint}, elbow {side: hint in the chest frame}"""
-        s.err = {}; s.force = force or {}; s.swv = {}; M = {}; M["Hips"] = P["hips"] @ s.rest["Hips"]; X = lambda nm: M[nm].to_3x3() @ s.rest[nm].to_3x3().transposed()
+        """P: hips (4x4 body transform), spine (pitch, roll, yaw), head (world pitch, roll, yaw) or None, gun (4x4 world or fn(chest frame)), clavL/R (forward, up), feet {side: (ankle, R, toe)}, knee {side: hint}, elbow {side: hint in the chest frame}, sw {side: (swivel limit, weight)}"""
+        s.err = {}; s.swp = P.get("sw", {}); s.force = force or {}; s.swv = {}; M = {}; M["Hips"] = P["hips"] @ s.rest["Hips"]; X = lambda nm: M[nm].to_3x3() @ s.rest[nm].to_3x3().transposed()
         p, r, y = P["spine"]; sp = s.carry("Hips", M, "Spine"); M["Spine"] = mat(X("Hips") @ Rz(y) @ Rx(p) @ Ry(r) @ s.rest["Spine"].to_3x3(), sp.translation); M["Chest"] = s.carry("Spine", M, "Chest"); C = X("Chest"); Cw = M["Chest"] @ s.ri["Chest"]; s.Cw = Cw
         if P.get("head") is not None: p, r, y = P["head"]; Rh = Rz(y) @ Rx(p) @ Ry(r)
         else: Rh = C @ P["headq"].to_matrix()

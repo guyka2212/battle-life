@@ -27,21 +27,21 @@ def handp_f(s):
     def f(P): d = smin(arm_f(P, s), hand_f(P, s), .012); return np.maximum(d, -.034 - hq(P, s)[:, 0])
     return f
 def lowleg_f(P): d = smin(leg_f(P, "R"), foot_f(P, "R"), .014); return np.maximum(d, P[:, 2] - .478)
-def toesL_f(P): return np.maximum(foot_f(P, "L"), ft(P, "L")[:, 1] + .080)
+def toesL_f(P): return np.maximum(foot_f(P - V(0, 0, .0125), "L"), ft(P, "L")[:, 1] + .080)
 def forebones_f(P):
     a, b, c = armframe("R"); aw, t, s, h = awound(P); ax = nrm(c - b); o = nrm(V(-1, -.75, 0) - ax * ax.dot(V(-1, -.75, 0))); sd = np.cross(ax, o); d = np.full(len(P), 9., F)
     for w_, r in ((-.0085, .0052), (.0085, .0060)): d = np.minimum(d, capsule(P, b + ax * .06 + o * .012 + sd * w_, c - ax * .03 + o * .007 + sd * w_ * .9, r, r * .9))
     return np.maximum(d, aw - .010)
 # ---------------------------------------------------------------- left boot: worn through, the toe has opened
 def boot_last(q):
-    d = smin(capsule(q, V(0, .034, .034), V(.002, .004, .075), .035, .036), capsule(q, V(-.004, -.008, .058), V(-.004, -.108, .030), .036, .029), .035); d = smin(d, capsule(q, V(.010, .010, .030), V(.012, -.104, .026), .034, .031), .03); d = smin(d, ellipsoid((-.002, -.135, .026), (.043, .043, .024))(q), .02); return smin(d, capsule(q, V(.002, .004, .075), V(.004, .008, .130), .036, .041), .03)
+    d = smin(capsule(q, V(0, .034, .034), V(.002, .004, .075), .035, .036), capsule(q, V(-.004, -.008, .058), V(-.004, -.108, .030), .036, .029), .035); d = smin(d, capsule(q, V(.010, .010, .030), V(.013, -.104, .029), .034, .037), .03); d = smin(d, ellipsoid((-.002, -.135, .026), (.043, .043, .024))(q), .02); return smin(d, capsule(q, V(.002, .004, .075), V(.004, .008, .130), .036, .041), .03)
 def boot_mouth(P, q): return poly([(-.052, -.21), (.050, -.21), (.044, -.146), (.022, -.126), (-.006, -.121), (-.030, -.130), (-.050, -.142)], q[:, 0], q[:, 1]) + .005 * noise(P, 70, 3) + .003 * noise(P, 190, 6)
 def boot_f(P):
     q = ft(P, "L"); d0 = boot_last(q); x, y, z = q.T; cr = .0030 * np.exp(-((y + .095 + .10 * np.abs(x)) / .0035) ** 2) + .0026 * np.exp(-((y + .080 + .06 * np.abs(x)) / .0035) ** 2) + .0022 * np.sin(z * 190 + 3 * noise(P, 30)) * sstep(.075, .10, z); d = d0 + cr
     d = plate(d, np.maximum(np.maximum(-boot_mouth(P, q), .010 - z), z - .128 - .012 * noise(P, 40, 2)), -.0045, 0, .001); up = np.abs(x) - .0125 - .0 * z; ln = np.maximum(np.abs(x) - .0135, np.maximum(.060 - z - .0, y + .0)); d = np.where(np.abs(np.abs(x) - .0145) < .0012, np.maximum(d, np.where((y < .0) & (z > .048) & (y > -.082), -(d0 + .0025) * -1 + .0 - .0, -9)), d)
     d = np.minimum(d, plate(d0, np.maximum(np.abs(z - .116) - .006, y * 0 - 1), -.002, .0032, .0015)); hc = plate(d0, np.maximum(np.maximum(np.abs(x) - .024, .012 - z), np.maximum(z - .078, -y)), -.001, .0022, .001); return np.minimum(d, hc)
 def sole_f(P):
-    q = ft(P, "L"); x, y, z = q.T; o = poly([(-.036, .058), (-.022, .074), (.022, .074), (.036, .058), (.038, 0), (.042, -.060), (.048, -.110), (.042, -.155), (.018, -.180), (-.018, -.182), (-.042, -.160), (-.048, -.110), (-.036, -.050), (-.034, 0)], x, y); top = .0145 + .010 * sstep(.005, .02, y)*0; d = cmax(o, np.maximum(z - .0145, .0008 - z), .002); d = np.maximum(d, -np.maximum(np.maximum(z - .0065, y + .016), -y - .044)); tr = np.maximum(np.abs(y * 90 % 1 - .5) / 90 - .0022, z - .0040); return np.maximum(d, -np.maximum(tr, np.abs(x) - .036))
+    q = ft(P, "L"); x, y, z = q.T; o = poly([(-.036, .058), (-.022, .074), (.022, .074), (.036, .058), (.040, 0), (.048, -.060), (.055, -.110), (.050, -.152), (.022, -.182), (-.022, -.190), (-.048, -.176), (-.054, -.120), (-.036, -.050), (-.034, 0)], x, y); top = .0145 + .010 * sstep(.005, .02, y)*0; d = cmax(o, np.maximum(z - .0145, .0008 - z), .002); d = np.maximum(d, -np.maximum(np.maximum(z - .0065, y + .016), -y - .044)); tr = np.maximum(np.abs(y * 90 % 1 - .5) / 90 - .0022, z - .0040); return np.maximum(d, -np.maximum(tr, np.abs(x) - .036))
 def laces_f(P):
     q = ft(P, "L"); d0 = boot_last(q); d = np.full(len(P), 9., F)
     for k in range(5):
@@ -63,8 +63,8 @@ def belt_p(P):
     return s
 def tail_f(P):
     """loose end of the belt, hanging past the buckle"""
-    q = canon(P); b0, z0 = trunk0(V(.050, -.09, .985)[None])[0], 0; p = [uncanon((.030, -.112, 1.004))[0], uncanon((.058, -.114, .985))[0], uncanon((.074, -.112, .945))[0], uncanon((.079, -.110, .890))[0], uncanon((.076, -.112, .840))[0]]; d = np.full(len(P), 9., F)
-    for a, b in zip(p[:-1], p[1:]): ax = nrm(b - a); n = nrm(V(.55, -.83, 0)); s = np.cross(ax, n); m = (a + b) / 2; w = P - m; t = w @ ax; L = np.linalg.norm(b - a) / 2; d = smin(d, np.maximum(np.maximum(np.abs(t) - L - .001, np.abs(w @ s) - .0160), np.abs(w @ n - .004 * np.sin((t / L) * 1.5)) - .0026), .003)
+    q = canon(P); b0, z0 = trunk0(V(.050, -.09, .985)[None])[0], 0; p = [uncanon((.030, -.112, 1.004))[0], uncanon((.058, -.114, .985))[0], uncanon((.074, -.112, .945))[0], uncanon((.079, -.110, .890))[0], uncanon((.076, -.112, .840))[0]]; kk = np.linspace(0, 4, 10); p = list(np.stack([curve([0, 1, 2, 3, 4], [float(x[i]) for x in p], kk) for i in range(3)], 1)); d = np.full(len(P), 9., F)
+    for a, b in zip(p[:-1], p[1:]): ax = nrm(b - a); n = nrm(V(.55, -.83, 0)); s = np.cross(ax, n); m = (a + b) / 2; w = P - m; t = w @ ax; L = np.linalg.norm(b - a) / 2; d = smin(d, np.maximum(np.maximum(np.abs(t) - L - .001, np.abs(w @ s) - .0160), np.abs(w @ n) - .0024), .0025)
     return d
 def buckle_f(P):
     q = canon(P); a = sang(q); u = (a + .02) * .110; z = beltz(q); b = trunk0(q); fr = np.maximum(np.abs(u) - .0245, np.abs(z) - .0245); d = plate(b, np.maximum(fr, -(np.maximum(np.abs(u) - .0170, np.abs(z) - .0172))), .0135, .0205, .0016); return np.minimum(d, plate(b, np.maximum(np.abs(z) - .0021, np.abs(u - .005) - .0190), .0165, .0222, .001))
@@ -84,9 +84,9 @@ def bandage_f(P):
     fl = np.maximum(e, np.abs(h @ nrm(V(.2, .5, -.85)) - (V(-.012, .040, .016) @ nrm(V(.2, .5, -.85))) - .003 * np.sin(h[:, 0] * 90)) - .0016); return np.minimum(f, fl)
 RB0, RB1 = uncanon((.082, .165, 1.440))[0] + V(.03, .035, .05), uncanon((.052, -.010, 1.335))[0]
 def rebar_f(P):
-    ax = nrm(RB1 - RB0); q = P - RB0; t = q @ ax; w = q - t[:, None] * ax; r = np.linalg.norm(w, axis=1); s1 = nrm(np.cross(ax, UP)); an = np.arctan2(w @ np.cross(ax, s1), w @ s1); rib = .0014 * (np.abs(((t + .004 * np.sin(an)) / .0115) % 1 - .5) < .16) * (np.abs(np.sin(an)) > .22) + .0010 * (np.abs(np.sin(an)) < .16); d = np.maximum(r - .0072 - rib, np.maximum(-t - .003 * noise(P, 160), t - np.linalg.norm(RB1 - RB0))); B2 = RB0 - ax * 0; bend = capsule(P, RB0 + ax * .004, RB0 + ax * -.030 + V(.026, 0, .010), .0074, .0070); return smin(d, bend, .004)
+    ax = nrm(RB1 - RB0); q = P - RB0; t = q @ ax; w = q - t[:, None] * ax; r = np.linalg.norm(w, axis=1); s1 = nrm(np.cross(ax, UP)); an = np.arctan2(w @ np.cross(ax, s1), w @ s1); rib = .0014 * (np.abs(((t + .004 * np.sin(an)) / .0115) % 1 - .5) < .16) * (np.abs(np.sin(an)) > .22) + .0010 * (np.abs(np.sin(an)) < .16); d = np.maximum(r - .0072 - rib, np.maximum(-t - .003 * noise(P, 160), t - np.linalg.norm(RB1 - RB0))); B2 = RB0 - ax * 0; return d
 def collar_f(P):
-    q = canon(P); a, s = sang(q), q[:, 2]; b = neckzone(P, q); aa = np.abs(a); top = 1.492 - .020 * sstep(1.2, .3, aa); low = 1.452 - .034 * np.exp(-((aa - .62) / .30) ** 2) + .003 * noise(P, 70); o = .0190 + .42 * np.maximum(top - s, 0) + .004 * noise(P, 18, 6); f = np.maximum(np.abs(b - o) - .0017, np.maximum(np.maximum(s - top, low - s), (.40 - aa) * .08)); st = np.maximum(np.abs(b - .0175) - .0017, np.maximum(np.maximum(s - top, 1.440 - s), (.46 - aa) * .08)); f = smin(f, st, .003)
+    q = canon(P); a, s = sang(q), q[:, 2]; b = neckzone(P, q); aa = np.abs(a); top = 1.492 - .020 * sstep(1.2, .3, aa); low = 1.458 - .016 * np.exp(-((aa - .75) / .25) ** 2) + .003 * noise(P, 70) + 1.2 * np.maximum(np.abs(q[:, 0]) - .088, 0); o = .0200 + .30 * np.maximum(top - s, 0) + .004 * noise(P, 18, 6); f = np.maximum(np.abs(b - o) - .0017, np.maximum(np.maximum(s - top, low - s), (.56 - aa) * .08)); st = np.maximum(np.abs(b - .0175) - .0017, np.maximum(np.maximum(s - top, 1.440 - s), (.46 - aa) * .08)); f = smin(f, st, .003)
     return np.maximum(f, -np.maximum(np.sqrt(((a + 1.2) * .08 / .012) ** 2 + ((s - 1.448) / .026) ** 2) * .012 - .012 + .005 * noise(P, 90, 3), -9))
 rng_ = np.random.default_rng(21)
 def _onfield(f, p, n, lift=0):
@@ -112,7 +112,7 @@ def pus_p(P):
     for c, r in PUL: s[(np.linalg.norm(P - c, axis=1) < r * 1.10) & ((P - c)[:, 1] < -r * .15)] = PUS
     return s
 def moss_f(P):
-    q = canon(P); b = jacket_f(P) - .010; n = fbm(P, 60, 3, 3); a = np.minimum(np.linalg.norm((P - V(.150, -.130, 1.425)) * V(1, .8, 1), axis=1) - .062, np.linalg.norm((P - uncanon((.060, .125, 1.400))[0]) * V(1, 1, .9), axis=1) - .058); m = a + .020 * noise(P, 35, 8) + .010 * noise(P, 90, 2); return np.maximum(b - .0010 - .0085 * np.clip(-m / .02, 0, 1) - .0055 * n, np.maximum(m, -b - .006))
+    q = canon(P); b = jacket_f(P) - .010; n = fbm(P, 60, 3, 3); a = np.minimum(np.linalg.norm((P - V(.150, -.130, 1.425)) * V(1, .8, 1), axis=1) - .066, np.linalg.norm((P - uncanon((.060, .125, 1.400))[0]) * V(1, 1, .9), axis=1) - .058); m = a + .034 * noise(P, 26, 8) + .014 * noise(P, 80, 2); return np.maximum(b - .0010 - .0065 * np.clip(-m / .03, 0, 1) - .0050 * n, np.maximum(m, -b - .006))
 PARTS = {}
 def part(n, f, p, lo, hi, h, bone=None, tris=500, **k): PARTS[n] = dict(f=f, p=p if callable(p) else const(p), lo=lo, hi=hi, h=h, bone=bone, tris=tris, **k)
 part("head", headneck_f, headneck_p, (-.19, -.40, 1.33), (.20, -.02, 1.70), .0014, None, 5200)
@@ -131,7 +131,7 @@ part("forebones", forebones_f, BONE, (-.50, -.16, .72), (-.28, .0, 1.08), .0013,
 part("nailL", lambda P: nail_f(P, "L"), NAIL, (.34, -.14, .53), (.52, .12, .72), .0007, "LeftHand", 160)
 part("nailR", lambda P: nail_f(P, "R"), NAIL, (-.58, -.20, .52), (-.38, .07, .72), .0007, "RightHand", 160)
 part("tnailR", lambda P: toenail_f(P, "R"), NAIL, (-.19, -.21, 0), (-.05, -.10, .05), .0008, "RightToes", 90)
-part("tnailL", lambda P: toenail_f(P, "L"), NAIL, (.05, -.20, 0), (.19, -.09, .05), .0008, "LeftToes", 90)
+part("tnailL", lambda P: toenail_f(P - V(0, 0, .0125), "L"), NAIL, (.05, -.20, 0), (.19, -.09, .05), .0008, "LeftToes", 90)
 part("boot", boot_f, LEATHER, (.05, -.20, 0), (.19, .09, .16), .0014, None, 1000)
 part("sole", sole_f, SOLE, (.05, -.20, 0), (.19, .10, .04), .0014, None, 260)
 part("laces", laces_f, CORD, (.07, -.13, 0), (.20, .04, .12), .0008, None, 420)
