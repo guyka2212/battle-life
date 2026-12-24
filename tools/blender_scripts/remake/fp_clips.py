@@ -38,6 +38,9 @@ for nm, x in ACTS.items(): x.name = nm
 for p in rig.pose.bones: p.matrix_basis = Matrix.Identity(4)
 vl.update()
 if os.environ.get("BL_FP_NOTRIM") != "1": exec(open(RD + "fp_trim.py", encoding="utf-8").read()); result["trim"] = trim_unseen(body_)
+rig.animation_data.action = None
+for p in rig.pose.bones: p.matrix_basis = Matrix.Identity(4)                 # the model file is saved at rest
+vl.update()
 def fbx(path, anim):
     for o in vl.objects: o.select_set(False)
     for o in [rig, body_] + ([] if anim else socks): o.select_set(True)
