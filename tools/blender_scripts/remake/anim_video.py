@@ -6,10 +6,11 @@ _A = list(SCRIPT_ARGS); SCRIPT_ARGS = [_A[3], _A[0], "none", "480", "8"]; RD = r
 SET = _A[4] if len(_A) > 4 else "Rifle"; ONLY = _A[5].split(",") if len(_A) > 5 and _A[5] != "all" else None; VF = 30; FS = int(_A[7]) if len(_A) > 7 else 1; sc.render.fps = 60; up = lambda: bpy.context.view_layer.update()
 def acts(p):
     a = set(bpy.data.actions); ob = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects) if o not in ob]; return {x.name.split("|")[-1].split(".")[0]: x for x in bpy.data.actions if x not in a}
+exec(open(RD + "pistol_hold.py", encoding="utf-8").read()); OLDFIX = RX90.inverted() @ KRG @ KRO.inverted() @ RX90       # old side: the gun where the old rifle socket held it
 def dual(r, new):
     """new: a pistol on each hold socket; old: one pistol where the game had it (the old pistol mount = the rifle mount)"""
     for k in ("R", "L") if new else ("R",):
-        ob = imp(ST + "/SM_Wpn_Pistol.fbx"); b = root(ob, 0); b.parent = next(o for o in r["all"] if o.name.startswith("Socket_Weapon_%s_Pistol" % k)) if new else r["mount"]; b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = Matrix.Diagonal((*b.scale, 1)); r["all"] += ob
+        ob = imp(ST + "/SM_Wpn_Pistol.fbx"); b = root(ob, 0); b.parent = next(o for o in r["all"] if o.name.startswith("Socket_Weapon_%s_Pistol" % k)) if new else r["mount"]; b.matrix_parent_inverse = Matrix.Identity(4); b.matrix_basis = (Matrix.Identity(4) if new else OLDFIX) @ Matrix.Diagonal((*b.scale, 1)); r["all"] += ob
         for o in ob:
             if o.type == 'MESH':
                 for s in o.material_slots: n = s.material.name.split(".")[0]; m = bpy.data.materials.get("PV_" + n) or bpy.data.materials.new("PV_" + n); m.diffuse_color = (*[min(1, v * 1.6 + .02) for v in WC.get(n, ((.3, .3, .3),))[0]], 1); s.material = m
