@@ -13,7 +13,7 @@ def zmicro(P, s, R):
     def on(k, fn):
         m = s == k
         if m.any(): h[m] = fn(P[m], R[m])
-    on(SKIN, lambda p, r: .00012 * noise(p, 900) + .00016 * noise(p, 330, 3) + .00030 * noise(p, 110, 6) - .00045 * (1 - sstep(0, .10, np.abs(noise(p, 75, 11)))) - .00045 * sstep(.62, .85, noise(p, 95, 13)))
+    on(SKIN, lambda p, r: .00012 * noise(p, 900) + .00016 * noise(p, 330, 3) + .00030 * noise(p, 110, 6) - .00022 * (1 - sstep(0, .30, np.abs(noise(p, 150, 11)))) * sstep(-.35, .45, noise(p, 24, 19)) - .00045 * sstep(.62, .85, noise(p, 95, 13)))
     on(FLESH, lambda p, r: .0008 * noise(p * V(1, 1, .3), 260) + .0007 * noise(p, 420, 2)); on(GUM, lambda p, r: .0004 * noise(p, 300)); on(BONE, lambda p, r: .00025 * noise(p, 500) - .0006 * (1 - sstep(0, .05, np.abs(noise(p, 90, 4))))); on(TOOTH, lambda p, r: .00012 * noise(p * V(1, 1, .3), 700)); on(NAIL, lambda p, r: .0002 * noise(p, 500))
     on(HAIR, lambda p, r: .00055 * np.sin(r[:, 0] * 5200 + 3 * noise(np.stack([r[:, 0] * 0, r[:, 1], r[:, 2]], 1), 30)) + .00035 * np.sin(r[:, 0] * 11800 + r[:, 2]))
     def shirt(p, r):

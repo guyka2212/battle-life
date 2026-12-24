@@ -181,6 +181,23 @@ namespace BattleLife.Characters
             if (head) head.rotation = Quaternion.AngleAxis(degrees * 0.15f, axis) * head.rotation;
         }
 
+        /// The world rotation that turns the gun's barrel (muzzle forward) toward the aim direction, by `weight`
+        /// and at most `maxDegrees`. Applied to a bone above the gun hand it turns the barrel by exactly that much:
+        /// the walk and run sway the hips and spine, so a moving shooter's rifle otherwise points off the shot line.
+        public static Quaternion AimCorrection(Vector3 muzzleForward, Vector3 aim, float weight, float maxDegrees)
+        {
+            if (weight <= 0f || muzzleForward.sqrMagnitude < 1e-6f || aim.sqrMagnitude < 1e-6f) return Quaternion.identity;
+            var full = Quaternion.FromToRotation(muzzleForward, aim);
+            full.ToAngleAxis(out float angle, out var axis);
+            if (angle > 180f) angle -= 360f;
+            angle = Mathf.Clamp(angle, -maxDegrees, maxDegrees) * Mathf.Clamp01(weight);
+            return Mathf.Abs(angle) < 0.01f ? Quaternion.identity : Quaternion.AngleAxis(angle, axis);
+        }
+
+        /// The aim direction a character's Pitch describes (positive pitch looks down, like <see cref="TurnUpperBody"/>).
+        public static Vector3 AimDirection(Vector3 forward, Vector3 right, float pitchDegrees) =>
+            Quaternion.AngleAxis(pitchDegrees, right) * forward;
+
         /// Destroy that also works when called outside Play Mode (EditMode tests, editor tools).
         public static void SafeDestroy(Object o)
         {

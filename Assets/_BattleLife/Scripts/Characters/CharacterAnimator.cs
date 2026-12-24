@@ -652,12 +652,34 @@ namespace BattleLife.Characters
             }
             float upper = 1f - RollWeight;   // the roll owns the whole body; aim and grip ease back in after it
             CharacterRig.TurnUpperBody(_anim, transform.right, Mathf.Clamp(Pitch, -70f, 70f) * 0.8f * upper);
+            AimWhileFiring(FireWeight * upper);
             // Rifle-class holds: left hand onto the handguard grip (after everything else moved the arms and gun).
             if (_gripL && ClipSet == "Rifle" && GripIKWeight * upper > 0f)
             {
                 CharacterRig.GripLeftHand(_lClav, _lUpper, _lLower, _lHand, _gripL, _gripRot, GripIKWeight * upper, -transform.up);
             }
             PlaceLeftGun();   // dual pistols: the left hand holds its own gun, no grip IK
+        }
+
+        /// Firing on the move: md's walk and run sway the spine, so the rifle pointed up to ~12 deg sideways and ~15 deg low
+        /// at the walk / run peaks (measured in Play Mode). While the fire layer is up the spine turns the barrel back onto the
+        /// aim line (Pitch). Visual only: shots come from the camera ray (local) and the server (remote).
+        public const float FireAimMaxDegrees = 25f;
+        Transform _aimMuzzle, _aimMuzzleOf;
+
+        void AimWhileFiring(float weight)
+        {
+            if (weight <= 0.01f || !Weapon) return;
+            if (_aimMuzzleOf != Weapon)
+            {
+                _aimMuzzleOf = Weapon; _aimMuzzle = null;
+                foreach (var t in Weapon.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("Socket_Muzzle") || t.name == "Muzzle") { _aimMuzzle = t; break; }
+            }
+            var spine = _anim.GetBoneTransform(HumanBodyBones.Spine);
+            if (!_aimMuzzle || !spine) return;
+            var aim = CharacterRig.AimDirection(transform.forward, transform.right, Mathf.Clamp(Pitch, -70f, 70f));
+            spine.rotation = CharacterRig.AimCorrection(_aimMuzzle.forward, aim, weight, FireAimMaxDegrees) * spine.rotation;
         }
 
         bool Visible()

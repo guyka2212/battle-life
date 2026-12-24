@@ -32,7 +32,7 @@ def roll_pose(f, z):
     hw = Matrix.Translation(hipc + Vector((R_x(f), R_y(f), z))) @ (Rx(R_phi(f)) @ Rz(R_psi(f)) @ Ry(R_rho(f))).to_4x4() @ Matrix.Translation(-hipc); kb = smooth((f - 1) / 4) * (1 - smooth((f - 19) / 4)); BR = hw.to_3x3()
     k = {"Left": Vector((.10, -1, 0)).lerp(BR @ Vector((.25, -1, .25)), kb), "Right": Vector((-.10 - .32 * smooth((f - 24) / 12), -1, 0)).lerp(BR @ Vector((-.25, -1, .25)), kb)}; h = R_hd(f)
     e = smooth((f - 30) / 15); hw = mat(hw.to_quaternion().slerp(_I["hips"].to_quaternion(), e).to_matrix(), hw.translation.lerp(_I["hips"].translation, e)); sp = [a + (b - a) * e for a, b in zip((R_sp(f), 2.0 * smooth((f - 27) / 18), R_sy(f)), _I["spine"])]
-    return dict(hips=hw, spine=sp, headq=QH0.slerp(QT, h), gun=rgun(R_gw(f), f), clavL=(15 + 6 * smooth((f - 24) / 14), 1 + 8 * h), clavR=(-3 + 14 * h, 1 + 8 * h), feet=rfeet(f, hw), knee=k, elbow=EL, sw={"Right": (round(58 - 34 * smooth((f - 24) / 12)), .3 + .2 * smooth((f - 24) / 12))})
+    return dict(hips=hw, spine=sp, headq=QH0.slerp(QT, h), gun=rgun(R_gw(f), f), clavL=(15 + 6 * smooth((f - 24) / 14), 1 + 8 * h), clavR=(-3 + 14 * h, 1 + 8 * h), feet=rfeet(f, hw), knee=k, elbow={"Right": Vector(EL["Right"]).lerp(Vector((-1, .1, .1)), smooth(f / 2) * (1 - .35 * smooth((f - 5) / 2.5)) * (1 - smooth((f - 22) / 8))), "Left": EL["Left"]}, sw={"Right": (round(10 + 14 * smooth((f - 24) / 12)), 1 - .5 * smooth((f - 24) / 12))})
 _z = None
 def roll_height(pose=None):
     """hips height: keyed on the feet, solved on the floor in between (lowest point of body and gun just touches), an arc for the dive"""
