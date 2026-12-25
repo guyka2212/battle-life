@@ -22,10 +22,10 @@ if "skins" in JOB_:
             if o.type == 'MESH':
                 for s in o.material_slots:
                     if not s.material.name.startswith("fpw_"): s.material = m
-        t.append(shot(56, 14, C, .82, 2.2))
+        t.append(shot(56, 14, C, .52, 2.2))
     grid([t[0:3], t[3:6], t[6:9]], "sniper_skins.png")
 if "parts" in JOB_:
     on(); OF = {"Receiver": (0, 0, .10), "Bolt": (.10, .06, .12), "LowerReceiver": (0, 0, 0), "Grip": (0, .05, -.06), "Trigger": (0, -.005, -.075), "Barrel": (0, -.16, .14), "Forend": (0, -.10, .02), "Bipod": (0, -.10, -.07), "Stock": (0, .10, .07), "CheekPad": (0, .10, .11), "ButtPad": (0, .16, .07), "Rail": (0, 0, .14), "ScopeMount": (0, 0, .17), "Scope": (0, 0, .23), "ScopeTurrets": (0, 0, .30), "Magazine": (0, 0, -.07), "FrontLens": (0, -.06, .23), "Reticle": (0, .13, .23)}
     with bpy.data.libraries.load(os.environ["BL_GUN_DIR"] + "/SM_Wpn_Sniper_v2.blend") as (s_, t_): t_.objects = [n for n in s_.objects if n.startswith("SN_")]
     for o in t_.objects: sc.collection.objects.link(o); o.hide_render = False; o.location = Vector(o.location) + Vector(OF[o.name[3:].split(".")[0]])
-    bpy.context.view_layer.update(); grid([[shot(66, 8, (0, -.30, .10), 1.0, 2.2)]], "sniper_parts.png")
+    bpy.context.view_layer.update(); grid([[shot(66, 8, (0, -.36, .12), .84, 2.2)]], "sniper_parts.png")
