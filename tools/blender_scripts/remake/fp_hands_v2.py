@@ -1,5 +1,5 @@
 # md remake: first-person left-hand pass on the long guns. Staging only (final/next_fp_hands; since the slower pump: final/next_fp_pump), nothing is written to Assets.
-#   args: <SK_FP_Arms_v2.blend> <SK_FP_Arms_v2_full.blend> <out folder> [reloads]      reloads = also make A_FP_LMG_Reload and A_FP_EnergyRifle_Reload (fp_reloads.py; final/next_fp_reloads)      (both blends come from chr_fp_arms_v2.py; the full one holds the arms before the unseen faces were dropped)
+#   args: <SK_FP_Arms_v2.blend> <SK_FP_Arms_v2_full.blend> <out folder> [reloads] [smg]      smg = also the SMG's own clips: left hand on the remade front grip, A_FP_SMG_Reload rebuilt for its 1.8 s (final/next_fp_smg)      reloads = also make A_FP_LMG_Reload and A_FP_EnergyRifle_Reload (fp_reloads.py; final/next_fp_reloads)      (both blends come from chr_fp_arms_v2.py; the full one holds the arms before the unseen faces were dropped)
 # A_FP_Shotgun_* and A_FP_Rifle_* (rifle, sniper, LMG, energy rifle): the wrist sits on the remade gun's Socket_Grip_L, fingers and thumb close onto the pump / handguard. A_FP_Shotgun_Fire works the pump and the
 # hand rides on it. Right hand, gun, camera, magazine, clip lengths and every other clip stay as they are. Pump travel per frame goes to SK_FP_Arms_Anims.json.
 import bpy, math, os, json, numpy as np
@@ -17,6 +17,9 @@ def sock(w): g["GRIP_WRIST"] = w; return np.array(g["grip_socket"]())
 SETS = {"Shotgun": (F_SG, sock(F_SG.ns["PUMP_WRIST"]), "SM_Wpn_Shotgun"), "Rifle": (F_RS, sock((.052, -.277, -.0515)), "SM_Wpn_AssaultRifle")}; HOLD = {}
 for k, (f, H, lib) in SETS.items():
     C = thumb(f, H, close(f, H, OLDC), DIRS); HOLD[k] = C; result[k] = {"before": gaps(f, np.array(GRIP_L[lib]), OLDC), "after": gaps(f, H, C), "curls": [round(C[n]) for n in SEGS[:12]], "thumb": C["_thumb"]}
+SMG_ON = "smg" in SCRIPT_ARGS[3:]
+if SMG_ON:
+    exec(open(RD + "fp_reload_holds.py", encoding="utf-8").read()); H, C, f, _ = smg_fore(); SETS["SMG"] = (f, H, "SM_Wpn_SMG"); HOLD["SMG"] = C; result["SMG"] = {"before": gaps(f, np.array(GRIP_L["SM_Wpn_SMG"]), OLDC), "after": gaps(f, H, C), "curls": [round(C[n]) for n in SEGS[:12]], "thumb": C["_thumb"], "wrist": H[:3, 3].round(4).tolist()}
 result["Rifle"]["after on the rifle"] = gaps(F_AR, SETS["Rifle"][1], HOLD["Rifle"]); result["Rifle"]["after on the sniper"] = gaps(F_SN, SETS["Rifle"][1], HOLD["Rifle"])
 FULL = {"Shotgun": field("shotgun_parts.py", ["pump", "barrel", "receiver", "lower"]) if {"receiver", "lower", "barrel"} <= set(F_SG.ns["PARTS"]) else F_SG, "Rifle": F_AR}
 FIRE_N = 30      # A_FP_Shotgun_Fire is 0.5 s: the gun's kick keeps its 12 frames, then the gun rests while the pump finishes
@@ -39,7 +42,7 @@ def arch(d):
     o = d.copy(); o[a:b + 1] = np.interp(np.arange(a, b + 1), H, d[H]); return o
 for nm, act in sorted((a.name, a) for a in bpy.data.actions):
     k = nm.split("_")[2]
-    if k not in SETS or not nm.startswith("A_FP_"): continue
+    if k not in SETS or not nm.startswith("A_FP_") or nm == "A_FP_SMG_Reload": continue
     if nm == "A_FP_Shotgun_Fire": extend(act, FIRE_N)
     f_, H1, lib = SETS[k]; C1 = HOLD[k]; rig.animation_data_create(); rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; n = int(round(act.frame_range[1])); FR = []
     for f in range(n + 1): sc.frame_set(f); FR.append({b.name: (rig.matrix_world @ b.matrix).normalized() for b in rig.pose.bones})
@@ -77,7 +80,7 @@ for nm, act in sorted((a.name, a) for a in bpy.data.actions):
             if b in pv and q.dot(pv[b]) < 0: q.negate()
             pv[b] = q; p.rotation_quaternion = q; p.keyframe_insert("rotation_quaternion", frame=f, group=b)
             if b == "LeftUpperArm": p.location = l; p.keyframe_insert("location", frame=f, group=b)
-        CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(Hh, CC); V_[:, 1] -= tr; d = F_AR(V_) if k == "Rifle" else F_SG(V_); pen.append(round(float(d.min()) * 1000, 1)); whl.append(round(float(WHOLE[k](V_).min()) * 1000, 1) if rl else 0)
+        CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(Hh, CC); V_[:, 1] -= tr; d = F_AR(V_) if k == "Rifle" else F_SG(V_) if k == "Shotgun" else f_(V_); pen.append(round(float(d.min()) * 1000, 1)); whl.append(round(float(WHOLE[k](V_).min()) * 1000, 1) if rl else 0)
     result[nm] = {"frames": n, "old wrist off the old hold mm": [round(min(off), 1), round(max(off), 1)], "deepest in the pump/handguard mm": min(pen)}
     if rl: result[nm]["per frame"] = pen[:26] + ["..."] + pen[-26:]; result[nm]["into the whole gun, before mm"] = [q for q in far if q[2] < -1.5]; result[nm]["after, first 32"] = whl[:32]; result[nm]["after, last 34"] = whl[-34:]; result[nm]["dip per frame"] = [round(float(q) * 1000) for q in dp]; result[nm]["largest dip mm"] = round(float(dp.max()) * 1000)
 RELOADS = {}

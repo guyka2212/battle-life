@@ -38,3 +38,12 @@ def swing(f, H, C):
                 w = min(w, .014) - .0015 * abs(ay) - .001 * (abs(ax) + abs(az))
                 if best is None or w > best[0]: best = (w, np.array(q1.to_matrix()), d, (ax, ay, az))
     return best
+
+# ---------------------------------------------------------------- SMG: front grip (all its clips) and the boot of the magazine under the pistol grip
+SMG_ALL = ["receiver", "bolt", "tabs", "lower", "grip", "trigger", "fore", "jacket", "barrel", "wings", "sight"]
+def around(deg, tilt=-.10): a = math.radians(deg); return (-math.sin(a), -math.cos(a), tilt), (math.cos(a), -math.sin(a), 0)
+def smg_fore():
+    """palm on the front grip's left side, fingers round its front, thumb behind it"""
+    f = field("smg_parts.py", ["receiver", "lower", "fore", "trigger", "tabs", "grip"]); c, H, r, p = lay(f, frame(*around(20), (.05, -.090, -.0790)), rolls=range(-12, 13, 6)); return H, thumb(f, H, close(f, H, FLAT)), f, (r, p)
+def smg_mag():
+    M_ = field("smg_parts.py", ["mag"]); u = both(M_, field("smg_parts.py", SMG_ALL)); c, H, r, p = lay(u, frame(*around(34, .10), (.05, .080, -.1800)), rolls=range(-12, 13, 6), pits=range(-8, 13, 4), gap=.0004); return H, thumb(u, H, close(u, H, FLAT)), M_, (r, p)

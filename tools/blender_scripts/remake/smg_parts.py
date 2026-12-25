@@ -22,6 +22,7 @@ def rubber_p(P): return full(P, GRIP)
 # ------------------------------------------------ receiver: three plates, each flaring over the front of the next one behind it
 RCV = [(.1000, .0010), (.1000, .0500), (.0850, .0670), (-.1500, .0670), (-.1780, .0600), (-.1960, .0470), (-.1960, .0010)]
 EDGE = [.1400, .0330, -.0960, -.2300]; WIN = [(-.0240, .0460), (-.0290, .0240), (-.0820, .0240), (-.0770, .0460)]
+THR = [(-.1400, .0070), (-.1500, .0440), (-.1580, .0600), (-.2100, .0600), (-.2100, .0070)]      # thumb rest on both sides, where the soldier's thumb lies
 def plate(y, z):
     """slanted plate coordinate, 0 at the front edge of a plate and 1 at its rear edge, and the distance to the nearest gap"""
     u = y + .45 * (z - .035); t = np.zeros_like(y); g = np.full_like(y, 9)
@@ -33,11 +34,12 @@ def rcv_f(P):
     f = cut(f, np.maximum(g - .0011, np.minimum(.0212 - a, .0500 - a * .72 - z * .69)))
     f = cut(f, cmax(poly(WIN, y, z), .0060 - a, .0004)); f = cut(f, cmax(poly(WIN, y, z) - .0030, .0236 - a, .0014))                                                     # ejection windows, both sides
     for k in range(4): f = cut(f, cmax(np.maximum(np.abs(y - .0520 - k * .0105 + .45 * (z - .0260)) - .0024, np.abs(z - .0260) - .0100), .0222 - a, .0008))
-    f = cut(f, cmax(np.maximum(np.abs(z - .0520) - .0024, np.abs(y + .1390) - .0230), .0170 - a, .0004)); f = cut(f, cmax(poly([(-.1200, .0100), (-.1270, .0320), (-.1700, .0320), (-.1780, .0220), (-.1740, .0100)], y, z), .0222 - a, .0010))
-    f = cut(f, bx(P, (0, .0, -.004), (.0230, .0700, .0180), .0005)); f = cut(f, np.maximum(np.hypot(x, z - BZ) - .0150, y + .1720)); return pin(f, P, .0245, [(.0880, .0100), (-.1060, .0080)], .0030)
+    f = cut(f, cmax(np.maximum(np.abs(z - .0520) - .0024, np.abs(y + .1270) - .0150), .0170 - a, .0004)); sc_ = poly(THR, y, z); f = cut(f, smax(sc_, .0172 + .30 * np.clip(.0040 + sc_, 0, .004) - a, .0020))
+    for k in range(6): f = cut(f, np.maximum(np.maximum(np.abs(y + .1540 + k * .0062 + .20 * (z - .03)) - .0011, sc_ + .0040), .0162 - a)) if FINE else f
+    f = cut(f, bx(P, (0, .0, -.004), (.0230, .0700, .0180), .0005)); f = cut(f, np.maximum(np.hypot(x, z - BZ) - .0150, y + .1720)); f = cut(f, np.maximum(np.maximum(np.abs(np.maximum(np.abs(y - .0540) - .0230, a - .0090)) - .0006, .0658 - z), 0 * x - 1)) if FINE else f; f = cut(f, cmax(np.maximum(a - .0065, np.abs(((y - .0540) / .0110 + .5) % 1 - .5) * .0110 - .0018), np.maximum(.0655 - z, np.abs(y - .0540) - .0190), .0004)); return pin(f, P, .0245, [(.0880, .0100), (-.1060, .0080)], .0030)
 def rcv_p(P):
     x, y, z = ax3(P); a = np.abs(x); t, g = plate(y, z); s = full(P, BODY); s[(g < .0013) & (np.minimum(.0212 - a, .0500 - a * .72 - z * .69) > -.0009)] = ACCENT; s[(poly(WIN, y, z) < .0033) & (a < .0244) & (a > .0225)] = ACCENT; s[(poly(WIN, y, z) < .0004) & (a < .0234)] = METAL
-    s[(np.abs(z - .0520) < .0026) & (np.abs(y + .1390) < .0232) & (a < .0205)] = METAL; s[(poly([(-.1200, .0100), (-.1270, .0320), (-.1700, .0320), (-.1780, .0220), (-.1740, .0100)], y, z) < .0004) & (a < .0226)] = METAL; return s
+    s[(np.abs(z - .0520) < .0026) & (np.abs(y + .1270) < .0152) & (a < .0205)] = METAL; s[(poly(THR, y, z) < -.0012) & (a > .0150) & (a < .0192)] = GRIP; return s
 def bolt_f(P):      # bolt behind the windows, charging tabs in the front slots
     x, y, z = ax3(P); a = np.abs(x); f = cmax(cmax(a - .0165, np.abs(z - .0350) - .0125, .0040), np.abs(y + .0530) - .0330, .0010); f = cut(f, np.maximum(np.maximum(np.abs(y + .0640) - .0110, np.abs(z - .0370) - .0060), .0130 - a))
     for k in range(3): f = cut(f, np.maximum(np.abs(y + .0330 + k * .0050) - .0009, .0154 - a))
@@ -47,13 +49,13 @@ def tab_f(P):
     for k in range(3): f = cut(f, np.maximum(np.abs(y + .1225 + k * .0038) - .0007, .0305 - a))
     return f
 # ------------------------------------------------ lower frame and guard
-LOW = [(.0920, .0060), (.0920, -.0060), (.0800, -.0160), (.0400, -.0200), (-.0480, -.0200), (-.0640, -.0250), (-.1180, -.0330), (-.1800, -.0330), (-.1920, -.0230), (-.1920, .0060)]
+LOW = [(.0920, .0060), (.0920, -.0060), (.0800, -.0160), (.0400, -.0200), (-.0480, -.0200), (-.0640, -.0250), (-.1180, -.0330), (-.1680, -.0330), (-.1745, -.0165), (-.1920, -.0125), (-.1920, .0060)]
 def yc(z): return .0115 - .15 * z      # middle of the magazine
 def lower_f(P):
     x, y, z = ax3(P); a = np.abs(x); f = prof(P, LOW, .0188, .0030); g = np.abs(poly([(.0033, -.0160), (-.0115, -.0545), (-.0180, -.0580), (-.0470, -.0580), (-.0580, -.0500), (-.0660, -.0230)], y, z) + .0028) - .0028; f = np.minimum(f, np.maximum(cmax(g, a - .0060, .0016), z + .0180))
     f = cut(f, cmax(poly([(-.0760, -.0060), (-.0840, -.0190), (-.1240, -.0245), (-.1160, -.0060)], y, z), .0170 - a, .0008)); f = cut(f, np.maximum(np.maximum(a - .0112, np.abs(y - yc(z)) - .0146), z - .0050))
     f = np.minimum(f, rod(P, (0, .0400, -.0060), .0066, .0412, 'X', .0012)); f = np.minimum(f, cmax(box(P, (0, .0290, -.0040), (1, 0, 0), (0, 1, -.18), (0, .18, 1), (.0446, .0240, .0052), .0012), .0178 - a, .0008)); f = np.minimum(f, rod(P, (0, -.0040, -.0110), .0042, .0402, 'X', .0010))
-    return pin(f, P, .0188, [(.0760, -.0060), (-.0560, -.0130), (-.1820, -.0120)], .0032)
+    return pin(f, P, .0188, [(.0760, -.0060), (-.0560, -.0130), (-.1820, -.0060)], .0032)
 def lower_p(P): x, y, z = ax3(P); a = np.abs(x); s = full(P, METAL); s[(a > .0189) & (np.hypot(y + .0040, z + .0110) < .0044)] = ACCENT; return s
 def trig_f(P):
     q = P / .82; x, y, z = ax3(q); tr = np.maximum(np.abs(np.hypot(y + .016, z + .046) - .0300) - .0034, np.maximum(-.060 - z, np.maximum(z + .022, y + .030))); return .82 * cmax(tr, np.abs(x) - .0042, .0015)
@@ -109,7 +111,7 @@ def wing_f(P):
     b = prof(P, [(.0080, .0640), (.0000, .0705), (-.1000, .0705), (-.1160, .0640)], .0150, .0014)
     for k in range(5): b = cut(b, np.maximum(np.abs(y + .0120 + k * .0190) - .0016, .0692 - z))
     return np.minimum(f, b)
-def wing_p(P): x, y, z = ax3(P); a = np.abs(x); xc = .0140 + .10 * np.clip(.0980 - z, 0, .04); s = full(P, BODY); s[(a < xc - .0020) | (z < .0706) & (a < .0150)] = GRIP; s[(line([(-.0800, .0775), (-.1240, .0700)], y, z) < .0012) & (a > xc + .0010)] = ACCENT; return s
+def wing_p(P): x, y, z = ax3(P); a = np.abs(x); xc = .0140 + .10 * np.clip(.0980 - z, 0, .04); s = full(P, BODY); s[(a < xc - .0020) | (z < .0706) & (a < .0150)] = GRIP; s[(line([(-.0800, .0775), (-.1240, .0700)], y, z) < .0012) & (a > xc + .0010)] = ACCENT; s[(line([(.0120, .0640), (-.0080, .0690), (-.0260, .0880), (-.0320, .1010)], y, z) < .0012) & (z > .0660)] = GRIP; return s
 def sight_f(P):
     x, y, z = ax3(P); a = np.abs(x); yy = y - SY - .22 * (z - SZ); o = cmax(cmax(cmax(a - .0186, np.abs(z - .1132) - .0162, .0090), a * .5 + (z - .1132) * .866 - .0190, .001), np.abs(yy) - .0145, .0018); i = np.maximum(cmax(a - .0150, np.abs(z - SZ) - .0122, .0070), np.abs(y - SY) - .06); f = np.maximum(o, -i)
     f = cut(f, cmax(poly([(-.0560, .1060), (-.0400, .1060), (-.0370, .1180), (-.0530, .1180)], y, z), .0174 - a, .0008)); f = cut(f, np.maximum(np.maximum(np.abs(yy) - .0110, np.abs(((yy + .05) / .0044) % 1 - .5) * .0044 - .0008), .1284 - z)); f = np.minimum(f, cmax(np.maximum(a - .0050, np.abs(y + .0430) - .0090), np.abs(z - .1000) - .0014, .0008))
@@ -130,7 +132,7 @@ def mag_p(P):
     return s
 def BB(y0, y1, z0, z1, w): return V(-w - .00013, y0 - .00017, z0 - .00019), V(w, y1, z1)      # odd offsets: see pistol_parts.py
 PARTS = {  # field, paint, bounds, voxel, object (0 body, 1 magazine), tris, symmetric half
-    "receiver": (rcv_f, rcv_p, BB(-.198, .102, -.001, .069, .028), .0008, 0, 2700, 1), "bolt": (bolt_f, metal_p, BB(-.135, -.018, .021, .055, .021), .0006, 0, 420, 1), "tabs": (tab_f, trig_p, BB(-.138, -.116, .046, .060, .033), .0005, 0, 160, 1), "lower": (lower_f, lower_p, BB(-.194, .094, -.060, .008, .024), .0007, 0, 1500, 1),
-    "grip": (grip_f, grip_p, BB(-.020, .061, -.128, -.014, .018), .0007, 0, 900, 1), "trigger": (trig_f, trig_p, BB(-.046, -.020, -.052, -.015, .005), .0005, 0, 130, 1), "fore": (fore_f, fore_p, BB(-.178, -.121, -.131, -.028, .018), .0006, 0, 800, 1), "jacket": (jack_f, jack_p, BB(-.324, -.186, .006, .064, .028), .0006, 0, 2700, 1),
+    "receiver": (rcv_f, rcv_p, BB(-.198, .102, -.001, .069, .028), .0008, 0, 3100, 1), "bolt": (bolt_f, metal_p, BB(-.135, -.018, .021, .055, .021), .0006, 0, 420, 1), "tabs": (tab_f, trig_p, BB(-.138, -.116, .046, .060, .033), .0005, 0, 160, 1), "lower": (lower_f, lower_p, BB(-.194, .094, -.060, .008, .024), .0007, 0, 1500, 1),
+    "grip": (grip_f, grip_p, BB(-.020, .061, -.128, -.014, .018), .0007, 0, 900, 1), "trigger": (trig_f, trig_p, BB(-.046, -.020, -.052, -.015, .005), .0005, 0, 130, 1), "fore": (fore_f, fore_p, BB(-.178, -.121, -.131, -.028, .018), .0006, 0, 800, 1), "jacket": (jack_f, jack_p, BB(-.324, -.186, .006, .064, .028), .0006, 0, 3100, 1),
     "barrel": (barrel_f, barrel_p, BB(-.358, -.168, .016, .054, .018), .0006, 0, 1300, 1), "stock": (stock_f, stock_p, BB(.094, .220, .000, .068, .020), .0006, 0, 700, 1), "pad": (pad_f, rubber_p, BB(.215, .237, -.008, .075, .014), .0006, 0, 340, 1), "wings": (wing_f, wing_p, BB(-.146, .014, .062, .103, .021), .0006, 0, 1000, 1),
-    "sight": (sight_f, sight_p, BB(-.070, -.026, .094, .132, .023), .0005, 0, 900, 1), "mag": (mag_f, mag_p, BB(-.010, .066, -.214, -.002, .017), .0006, 1, 2400, 1)}
+    "sight": (sight_f, sight_p, BB(-.070, -.026, .094, .132, .023), .0005, 0, 1100, 1), "mag": (mag_f, mag_p, BB(-.010, .066, -.214, -.002, .017), .0006, 1, 2400, 1)}

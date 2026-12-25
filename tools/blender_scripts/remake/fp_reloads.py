@@ -1,4 +1,4 @@
-# md remake: A_FP_LMG_Reload (4.2 s) and A_FP_EnergyRifle_Reload (2.4 s), made for the guns' real reload times at natural speed (exec'd by fp_hands_v2.py when it gets a fourth argument).
+# md remake: A_FP_LMG_Reload (4.2 s), A_FP_EnergyRifle_Reload (2.4 s) and, with SMG_ON, A_FP_SMG_Reload (1.8 s), made for the guns' real reload times at natural speed (exec'd by fp_hands_v2.py when it gets a fourth argument).
 # The gun's pose comes from A_FP_Rifle_Reload over a new time map plus small kicks; the left hand and Prop_Mag are new. Prop_Mag moves the magazine only between detach and attach: straight down until it is clear, away, back, straight up.
 exec(open(RD + "fp_reload_holds.py", encoding="utf-8").read())
 def mlerp(a, b, t): q = a.to_quaternion().slerp(b.to_quaternion(), t).to_matrix().to_4x4(); q.translation = a.translation.lerp(b.translation, t); return q
@@ -46,9 +46,10 @@ def key_action(nm, n, frame_fn):
             pv[b] = q; p.rotation_quaternion = q; p.keyframe_insert("rotation_quaternion", frame=f, group=b)
             if b not in PAR or b.endswith("UpperArm") or b.startswith("Prop"): p.location = l; p.keyframe_insert("location", frame=f, group=b)
     return a
-def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, coverk=None, show=None):
-    """smap: time -> frame of the rifle's reload; kick: (time, pitch deg, down m) small shoves; hold_t = (grip, detach, attach, let go); Dkeys: (time, x, y, z, turn deg) of the magazine in gun space; show: (time, x, y, z, pitch, yaw, roll) extra carry of the whole gun in view space, so the work stays in the picture"""
+def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, coverk=None, show=None, free_=None, magp=None, low=None):
+    """smap: time -> frame of the rifle's reload; kick: (time, pitch deg, down m) small shoves; hold_t = (grip, detach, attach, let go); Dkeys: (time, x, y, z, turn deg) of the magazine in gun space; show: (time, x, y, z, pitch, yaw, roll) extra carry of the whole gun in view space, so the work stays in the picture; free_: (keys to the magazine, keys back), own free moves; magp: parts of the magazine; low: (time, metres) both arms, gun and magazine lowered together after the arms are solved"""
     n = int(round(secs * 60)); SM = pch([a for a, _ in smap], [b for _, b in smap]); tg, td, ta, tl = hold_t; DK = pch([k[0] for k in Dkeys], [k[1:] for k in Dkeys]); SH = pch([k[0] for k in show], [k[1:] for k in show]) if show else (lambda t: np.zeros(6)); Hm, Cm, _, _ = HOLDS[holdk]; ax = tilt
+    LO = pch([k[0] for k in low], [k[1] for k in low]) if low else None
     def D(t): x, y, z, r = DK(t); c = Hm[:3, 3]; return tr4((x, y, z)) @ about(c, ax, r)
     th = pch([a for a, _ in coverk[0]], [b for _, b in coverk[0]]) if coverk else (lambda t: np.zeros(1))
     segs = []      # (from, to, function): holds and the free moves between them
@@ -61,7 +62,8 @@ def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, cover
         segs = [(0, o0, hand_path([(0, H0, C0), (.07, dwn(9), OPENC), (.14, dwn(42), OPENC), (.22, dwn(75, 60), OPENC), (.37, W1, ho), (o0 - .11, *pre(K(o0), Cc, 45)), (o0 - .04, *pre(K(o0), Cc, 7)), (o0, K(o0), Cc)])), (o0, o1, lambda t: (K(t), None, Cc)),
                 (o1, tg, hand_path([(o1, K(o1), Cc), (o1 + .035, *pre(K(o1), Cc, 9)), (o1 + .11, *side_(K(o1), Cc)), ((o1 + tg) / 2, W2, ho), (tg - .10, *pre(Hm, Cm, 55)), (tg, Hm, Cm)])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)),
                 (tl, c0, hand_path([(tl, Hm, Cm), (tl + .09, *pre(Hm, Cm, 55)), ((tl + c0) / 2, W2, ho), (c0 - .11, *side_(K(c0), Cc)), (c0 - .04, *pre(K(c0), Cc, 7)), (c0, K(c0), Cc)])), (c0, c1, lambda t: (K(t), None, Cc)),
-                (c1, secs, hand_path([(c1, K(c1), Cc), (c1 + .035, *pre(K(c1), Cc, 9)), (c1 + .09, *pre(K(c1), Cc, 45)), (c1 + .18, W1, ho), (secs - .19, dwn(75, 60), OPENC), (secs - .12, dwn(42), OPENC), (secs - .06, dwn(9), OPENC), (secs, H0, C0)]))]
+                (c1, secs, hand_path([(c1, K(c1), Cc), (c1 + .035, off(K(c1), 14), ease(Cc, .85)), (c1 + .08, *pre(K(c1), Cc, 45)), (c1 + .18, W1, ho), (secs - .15, dwn(75, 60), OPENC), (secs - .10, dwn(42), OPENC), (secs - .055, dwn(9), OPENC), (secs, H0, C0)]))]      # up off the cover first, then back
+    elif free_: segs = [(0, tg, hand_path(free_[0])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)), (tl, secs, hand_path(free_[1]))]
     else:
         W4 = frame((-.45, -.85, .1), (.75, -.2, -.45), (.130, -.190, -.105))
         segs = [(0, tg, hand_path([(0, H0, C0), (.06, dwn(9), OPENC), (.12, dwn(42), OPENC), (.20, dwn(75, 60), OPENC), (tg - .09, off(Hm, 50), {**ease(Cm, .35), **WIDE_C}), (tg - .034, off(Hm, 1.5), {**ease(Cm, .88), **WIDE_C}), (tg, Hm, Cm)])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)),
@@ -71,7 +73,7 @@ def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, cover
             if t <= b + 1e-9:
                 o = fn(t); return (o[0], {s: Matrix(basis(s, o[2]).tolist()).to_quaternion() for s in SEGS}) if len(o) == 3 else o
         return o
-    F_ = field(script, parts); FC = field(script, ["cover"]) if coverk else None; FM = field(script, ["box", "belt", "rows"] if coverk else ["cell"]); L = []; free = np.zeros(n + 1); UP = np.zeros((n + 1, 3)); near = [(0, H0[:3, 2]), (secs, H0[:3, 2]), (tg, Hm[:3, 2]), (tl, Hm[:3, 2])] + ([(q, K(q)[:3, 2]) for k in coverk[1] for q in k] if coverk else []); WHO = {}; DV = []
+    F_ = field(script, parts); FC = field(script, ["cover"]) if coverk else None; FM = field(script, magp or (["box", "belt", "rows"] if coverk else ["cell"])); L = []; free = np.zeros(n + 1); UP = np.zeros((n + 1, 3)); near = [(0, H0[:3, 2]), (secs, H0[:3, 2]), (tg, Hm[:3, 2]), (tl, Hm[:3, 2])] + ([(q, K(q)[:3, 2]) for k in coverk[1] for q in k] if coverk else []); WHO = {}; DV = []
     for f in range(n + 1):
         t = f / 60; H, bas = left(t); CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(H, CC); Dm = D(t) if td <= t <= ta else np.eye(4)
         def dist(V, t=t, Dm=Dm):
@@ -94,15 +96,34 @@ def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, cover
             if b not in ("RightUpperArm", "RightLowerArm", "RightHand"): P[b] = P["RightHand"] @ RH0.inverted() @ S[b]
         P["RightUpperArm"], P["RightLowerArm"], _, _ = solve_arm("Right", P["RightHand"]); P["LeftHand"] = Matrix((G @ H).tolist()); P["LeftUpperArm"], P["LeftLowerArm"], _, _ = solve_arm("Left", P["LeftHand"])
         for s_ in SEGS: P[s_] = P[PAR[s_]] @ Matrix(LOC[s_].tolist()) @ bas[s_].to_matrix().to_4x4()
-        P["Prop_Mag"] = Matrix((G @ (D(t) if td <= t <= ta else np.eye(4)) @ PM).tolist()); return P
+        P["Prop_Mag"] = Matrix((G @ (D(t) if td <= t <= ta else np.eye(4)) @ PM).tolist())
+        if low:
+            T_ = Matrix.Translation((0, 0, -float(LO(t)[0]))); P = {b: T_ @ M if b.startswith(("Left", "Right", "Prop")) else M for b, M in P.items()}
+        return P
     key_action(nm, n, fr); r = {"seconds": secs, "frames": n, "detach_frame": round(td * 60), "attach_frame": round(ta * 60), "detach_seconds": td, "attach_seconds": ta}
     if coverk: r["cover_deg"] = [round(float(th(f / 60)[0]), 2) for f in range(n + 1)]
     RELOADS[nm] = r; result[nm] = {"hand to gun, held, deepest mm": round(min(x[2] for x in L if x[3]) * 1000, 1), "free, before the push": {f: WHO[f] for f in sorted(WHO)}, "free, after": {f: v for f, v in ((f, round(float(DIST(f, x, UP[f] * pu[f])) * 1000)) for f, x in enumerate(L) if f in WHO) if v < -2}, "held worst": sorted((round(x[2] * 1000, 1), f, SB[int(np.argmin([float((F_(skin(x[0], {s_: np.array(x[1][s_].to_matrix()) for s_ in SEGS})))[DOM == i].min()) for i in range(len(SB))]))]) for f, x in enumerate(L) if x[3])[:60:6], "free moves pushed mm": [(f, round(float(v) * 1000)) for f, v in enumerate(pu) if v > .001][::4], "gaps": gaps(HOLDS[holdk][2], Hm, Cm)}
 POSE_L = eval(os.environ.get("BL_POSE_L", "(.07, -.09, .06, -14, 16, -4)")); POSE_E = eval(os.environ.get("BL_POSE_E", "(.05, -.05, .05, -22, 8, -8)"))
-if True:
+if os.environ.get("BL_ONLY") != "SMG":      # BL_ONLY, BL_SMG_CACHE: quick tests
     LS = [(0, 0, 0, 0, 0, 0, 0), (.10, 0, 0, 0, 0, 0, 0), (.62, *POSE_L), (3.72, *POSE_L), (4.2, 0, 0, 0, 0, 0, 0)]; ES = [(0, 0, 0, 0, 0, 0, 0), (.40, *POSE_E), (1.80, *POSE_E), (2.4, 0, 0, 0, 0, 0, 0)]
     build("A_FP_LMG_Reload", 4.2, [(0, 0), (.42, 21), (.6, 24), (2.81, 91), (2.87, 93), (3.05, 100), (3.62, 103), (4.2, 120)], [(.64, .8, .001), (1.54, -.5, .003), (2.85, 1.6, -.004), (3.66, -1.8, .006)], (1.49, 1.55, 2.8666667, 2.93),
           [(1.55, 0, 0, 0, 0), (1.83, 0, 0, -.118, 0), (2.13, .44, .02, -.270, 34), (2.27, .44, .02, -.270, 34), (2.60, 0, 0, -.118, 0), (2.8666667, 0, 0, 0, 0)], (0, 1, 0), "box", LMG_BODY, "lmg_parts.py",
-          ([(0, 0), (.66, 0), (1.0, 75), (3.51, 75), (3.67, 0), (4.2, 0)], ((.60, 1.05), (3.46, 3.74))), LS)
+          ([(0, 0), (.66, 0), (1.0, 75), (3.51, 75), (3.67, 0), (4.2, 0)], ((.60, 1.05), (3.46, 3.74))), LS, low=[(0, 0), (.20, 0), (.60, .050), (3.75, .050), (4.0833333, 0), (4.2, 0)])      # low: mt, the right forearm filled 11.6 % of the picture
     build("A_FP_EnergyRifle_Reload", 2.4, [(0, 0), (.30, 20), (.42, 24), (1.60, 91), (1.64, 93), (1.80, 101), (2.4, 120)], [(.46, -.5, .002), (1.63, 1.4, -.004)], (.40, .4666667, 1.6333333, 1.72),
           [(.4666667, 0, 0, 0, 0), (.68, 0, 0, -.100, 0), (.94, .43, .02, -.255, 34), (1.10, .43, .02, -.255, 34), (1.42, 0, 0, -.100, 0), (1.6333333, 0, 0, 0, 0)], (0, 1, 0), "cell", ENE_BODY, "energy_parts.py", None, ES)
+if globals().get("SMG_ON"):      # the SMG's own reload: gun pose from its old clip over a new time map, the magazine slides out of the pistol grip along its own slant
+    SRC_A = bpy.data.actions["A_FP_SMG_Reload"]; SRC_A.name = "_old_SMG_Reload"; rig.animation_data.action = SRC_A; rig.animation_data.action_slot = SRC_A.slots[0]; SF = []
+    for f in range(121): sc.frame_set(f); SF.append({b.name: (rig.matrix_world @ b.matrix).normalized() for b in rig.pose.bones})
+    H0, C0 = SETS["SMG"][1], HOLD["SMG"]; _mc = os.environ.get("BL_SMG_CACHE")
+    if _mc and os.path.exists(_mc): _q = pickle.load(open(_mc, "rb")); HOLDS["smgmag"] = (_q[0], _q[1], field("smg_parts.py", ["mag"]), _q[2])
+    else:
+        HOLDS["smgmag"] = smg_mag()
+        if _mc: q_ = HOLDS["smgmag"]; pickle.dump((q_[0], q_[1], q_[3]), open(_mc, "wb"))
+    Hm, Cm = HOLDS["smgmag"][:2]; ALL_ = field("smg_parts.py", SMG_ALL); OPENS = {n: (v * .30 if "Proximal" in n else v * .40) for n, v in OLDC.items()}
+    TH = lambda C, sw: {"LeftThumbProximal": sw[1], "LeftThumbIntermediate": C["LeftThumbIntermediate"], "LeftThumbDistal": C["LeftThumbDistal"]}; s0, s1 = swing(ALL_, H0, C0), swing(both(ALL_, HOLDS["smgmag"][2]), Hm, Cm); W0_, W1_ = TH(C0, s0), TH(Cm, s1); result["SMG thumb off front grip, magazine"] = [round(q[k] * 1000, 1) for q in (s0, s1) for k in (0, 2)]; result["SMG magazine hold"] = {"curls": [round(Cm[n]) for n in SEGS[:12]], "wrist": Hm[:3, 3].round(4).tolist(), "lay": HOLDS["smgmag"][3]}
+    POSE_S = eval(os.environ.get("BL_POSE_S", "(.03, -.03, .03, -8, 6, 0)")); tg, td, ta, tl, e_ = .30, .35, 1.2166667, 1.29, 1.8; DY = .15 * .118
+    f0_ = [(0, H0, C0), (.05, off(H0, 7), {**ease(C0, .70), **W0_}), (.12, off(H0, 48), {**OPENS, **W0_}), (tg - .085, off(Hm, 48), {**ease(Cm, .35), **W1_}), (tg - .03, off(Hm, 3), {**ease(Cm, .75), **W1_}), (tg, Hm, Cm)]
+    f1_ = [(tl, Hm, Cm), (tl + .03, off(Hm, 3), {**ease(Cm, .75), **W1_}), (tl + .10, off(Hm, 48), {**ease(Cm, .35), **W1_}), (e_ - .15, off(H0, 48), {**OPENS, **W0_}), (e_ - .06, off(H0, 7), {**ease(C0, .70), **W0_}), (e_, H0, C0)]
+    build("A_FP_SMG_Reload", e_, [(0, 0), (.24, 20), (.34, 24), (1.16, 91), (1.2166667, 93), (1.36, 101), (e_, 120)], [(.35, -.5, .002), (1.2166667, 1.4, -.004)], (tg, td, ta, tl),
+          [(td, 0, 0, 0, 0), (.54, 0, DY, -.118, 0), (.74, .36, .05, -.260, 30), (.84, .36, .05, -.260, 30), (1.05, 0, DY, -.118, 0), (ta, 0, 0, 0, 0)], (0, 1, 0), "smgmag", SMG_ALL, "smg_parts.py", None, [(0, 0, 0, 0, 0, 0, 0), (.32, *POSE_S), (1.30, *POSE_S), (e_, 0, 0, 0, 0, 0, 0)], (f0_, f1_), ["mag"])
+    bpy.data.actions.remove(SRC_A)
