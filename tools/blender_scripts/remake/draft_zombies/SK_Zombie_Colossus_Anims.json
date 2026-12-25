@@ -128,26 +128,805 @@
     ],
     "window_sill_1_0_top_2_2": [
      3.6,
-     4.5
+     4.3
     ],
     "note": "stand the giant square to the opening, its root this far from the outside of the wall (0.4 m thick); its hands need at least 3.6 m"
    },
    "damage_test": "use a short sphere sweep along each worm bone chain, radius 0.12 m, not one cone"
+  },
+  {
+   "clip": "Walk",
+   "frames": 216,
+   "fps": 60,
+   "seconds": 3.6,
+   "loop": true,
+   "worm_layer": "stays on",
+   "speed_mps": 3.0,
+   "contacts": {
+    "Hand_L": [
+     0.11,
+     0.61
+    ],
+    "Hand_R": [
+     0.36,
+     0.86
+    ],
+    "Foot_L": [
+     0.0,
+     0.5
+    ],
+    "Foot_R": [
+     0.25,
+     0.75
+    ]
+   },
+   "contacts_note": "phase 0..1 of the 3.6 s clip where each hand or foot lands (two strides per loop); it stays down for 0.30 of the clip",
+   "suggested_speed_mps": [
+    3.6,
+    4.0
+   ],
+   "suggested_rate": [
+    1.2,
+    1.33
+   ],
+   "speed_note": "player: walk 5.0, sprint 8.5. At 3.6-4.0 a walking player just gets away, but crouching, aiming or stopping lets it catch up. Set rate = real speed / 3.0",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      25,
+      88
+     ],
+     [
+      133,
+      196
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      34
+     ],
+     [
+      79,
+      142
+     ],
+     [
+      187,
+      216
+     ]
+    ],
+    "Foot_L": [
+     [
+      1,
+      64
+     ],
+     [
+      109,
+      172
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      10
+     ],
+     [
+      55,
+      118
+     ],
+     [
+      163,
+      216
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Hand_Slam",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.1,
+   "hit_frame": 66,
+   "hit_centre_x_forward": [
+    -0.25,
+    4.95
+   ],
+   "hit_radius_m": 3.0,
+   "damage": "full inside 1.5 m, less out to 3 m",
+   "hand_stuck_frames": [
+    66,
+    99
+   ],
+   "weak_spot_open_frames": [
+    20,
+    99
+   ],
+   "note": "the raised right arm opens the boils on its right side",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      7
+     ],
+     [
+      28,
+      105
+     ],
+     [
+      129,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      68,
+      97
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Sweep",
+   "frames": 132,
+   "fps": 60,
+   "seconds": 2.2,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 0.9,
+   "hit_frames": [
+    55,
+    76
+   ],
+   "sweep": "its left to its right",
+   "note": "open ground only. For players inside a building use Reach_In",
+   "on_the_ground_frames": {
+    "Hand_L": [],
+    "Hand_R": [
+     [
+      0,
+      132
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      132
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      132
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Reach_In",
+   "frames": 180,
+   "fps": 60,
+   "seconds": 3.0,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.0,
+   "hit_frames": [
+    74,
+    119
+   ],
+   "reach_from_root_m": 8.2,
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     4.65,
+     5.35
+    ],
+    "window_1_6x1_2_sill_1_0": [
+     4.45,
+     5.35
+    ],
+    "best": 4.9
+   },
+   "note": "stand the giant square to the opening at that distance (wall 0.4 m thick); it rakes twice inside the room, up to 1.4 m to each side",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      6
+     ],
+     [
+      28,
+      147
+     ],
+     [
+      171,
+      180
+     ]
+    ],
+    "Hand_R": [],
+    "Foot_L": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      180
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Turn_L",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "turn_degrees": -90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees",
+   "yaw_every_12_frames": [
+    -0.0,
+    -0.1,
+    -1.8,
+    -7.3,
+    -16.9,
+    -30.0,
+    -45.0,
+    -60.0,
+    -73.1,
+    -82.7,
+    -88.2,
+    -89.9,
+    -90.0
+   ],
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Turn_R",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "turn_degrees": 90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees",
+   "yaw_every_12_frames": [
+    0.0,
+    0.1,
+    1.8,
+    7.3,
+    16.9,
+    30.0,
+    45.0,
+    60.0,
+    73.1,
+    82.7,
+    88.2,
+    89.9,
+    90.0
+   ],
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Notice",
+   "frames": 108,
+   "fps": 60,
+   "seconds": 1.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "note": "plays once when it first sees the player; worms stretch towards him from frame 24, longest at frame 44-75",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      108
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Roar",
+   "frames": 168,
+   "fps": 60,
+   "seconds": 2.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "roar_frames": [
+    56,
+    122
+   ],
+   "note": "once at half health; sound starts at frame 56",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      168
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Hit",
+   "frames": 42,
+   "fps": 60,
+   "seconds": 0.7,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself (use 0.08 s for this one)",
+   "note": "worms jerk back into the holes in 0.08 s. Use at most every 3 s, and not during an attack",
+   "cross_fade_in": 0.05,
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      42
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Stagger",
+   "frames": 168,
+   "fps": 60,
+   "seconds": 2.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "weak_spot_open_frames": [
+    42,
+    120
+   ],
+   "note": "after a boil cluster breaks; the head hangs low and the worms go slack",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      7
+     ],
+     [
+      35,
+      128
+     ],
+     [
+      158,
+      168
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      168
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Body_Drop",
+   "frames": 288,
+   "fps": 60,
+   "seconds": 4.8,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.6,
+   "hit_frame": 97,
+   "shockwave_radius_m": 5.0,
+   "shockwave": "ring on the ground from the root, jump or roll over it, or be more than 5 m away",
+   "weak_spot_open_frames": [
+    100,
+    190
+   ],
+   "note": "1.5 s lying flat with every boil in reach",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      25
+     ],
+     [
+      98,
+      205
+     ],
+     [
+      231,
+      288
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      25
+     ],
+     [
+      98,
+      233
+     ],
+     [
+      260,
+      288
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      76
+     ],
+     [
+      98,
+      248
+     ],
+     [
+      274,
+      288
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      76
+     ],
+     [
+      98,
+      219
+     ],
+     [
+      245,
+      288
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Death",
+   "frames": 300,
+   "fps": 60,
+   "seconds": 5.0,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself; stays off",
+   "crash_frame": 123,
+   "settled_frame": 153,
+   "last_twitch_frames": [
+    195,
+    216
+   ],
+   "worms": "own keys: thrash, then hang limp; worm layer stays off",
+   "note": "holds its last frame",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      77
+     ],
+     [
+      104,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      61
+     ],
+     [
+      85,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      85
+     ],
+     [
+      112,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      93
+     ],
+     [
+      119,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Entrance",
+   "frames": 408,
+   "fps": 60,
+   "seconds": 6.8,
+   "loop": false,
+   "worm_layer": "stays on",
+   "wall": "8 m high, 1 m thick, inner face 8.0 m behind the root (root = landing point), straight behind it",
+   "start_distance_behind_inner_face_m": 3.1,
+   "end_distance_from_inner_face_m": 8.0,
+   "hands_grip_frames": [
+    25,
+    55
+   ],
+   "looks_over_the_wall_frames": [
+    85,
+    150
+   ],
+   "leaves_wall_frame": 243,
+   "land_frame": 295,
+   "player_may_be_hit_by_landing_radius_m": 4.0,
+   "further_in": "to land further into the arena, start the object that much closer to the wall (root always 8 m from the inner face) and slide it forward by the extra distance, evenly, from frame 243 to frame 295. Up to about 10 m extra looks right",
+   "without_wall": "if there is no wall behind it, start at frame 243 with a fade from black or from smoke",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      56,
+      241
+     ],
+     [
+      299,
+      367
+     ],
+     [
+      394,
+      408
+     ]
+    ],
+    "Hand_R": [
+     [
+      26,
+      241
+     ],
+     [
+      299,
+      343
+     ],
+     [
+      369,
+      408
+     ]
+    ],
+    "Foot_L": [
+     [
+      206,
+      241
+     ],
+     [
+      299,
+      376
+     ],
+     [
+      403,
+      408
+     ]
+    ],
+    "Foot_R": [
+     [
+      185,
+      241
+     ],
+     [
+      299,
+      355
+     ],
+     [
+      382,
+      408
+     ]
+    ]
+   }
   }
- ],
- "still_to_come": [
-  "Entrance",
-  "Walk",
-  "Turn_L",
-  "Turn_R",
-  "Notice",
-  "Hand_Slam",
-  "Sweep",
-  "Body_Drop",
-  "Roar",
-  "Hit",
-  "Stagger",
-  "Death"
  ],
  "hitboxes": [
   {

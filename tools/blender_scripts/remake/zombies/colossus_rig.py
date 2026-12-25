@@ -22,7 +22,7 @@ def make_rig(coll):
 def ss(a, b, x): return sstep(a, b, x)
 # shoulder and hip: the turn of the limb is spread over the skin around the joint. q = 0 (body) .. 1 (limb), falling off with the logarithm of the distance, which keeps the shear even;
 # the joint bone (Shoulder_/Hip_, half the turn) carries the middle. The same function is used for body, limb, spines, cloth and rags, so nothing can open up between them
-JW = dict(Front=(.22, 1.9, .30), Hind=(.15, 1.05, .45)); JT = [.30, 1.60, 1.20, .20]; JN = dict(Front="Shoulder_", Hind="Hip_")
+JW = dict(Front=(.22, 1.9, .30), Hind=(.15, 1.05, .45)); HK = [.02, .16, .075, .125, .0, .12, .40, .60]; JT = [.30, 1.60, 1.20, .20]; JN = dict(Front="Shoulder_", Hind="Hip_")
 def joint_q(P, a, b, kind):
     r0, r1, k = JW[kind]; d = nrm(np.array(b) - np.array(a)); q = P - V(*a); t = q @ d; r = np.maximum(np.linalg.norm(q, axis=1) - k * np.maximum(t, 0), 1e-3); u = np.clip(np.log(r1 / r) / math.log(r1 / r0), 0, 1); u = u * u * (3 - 2 * u) * .5 + u * .5; pe = np.linalg.norm(q - t[:, None] * d, axis=1); return 1 - (1 - u) * (1 - ss(JT[0], JT[1], t) * ss(JT[2], JT[3], pe))
 def body_w(P, limbs=True):
@@ -34,7 +34,16 @@ def body_w(P, limbs=True):
         t = sum(L.values()); f = np.maximum(t, 1.)
         for k in W: W[k] = W[k] * np.maximum(1 - t, 0)
         for k in L: W[k] = L[k] / f
+        if CUT[0]:                                              # a joint bone lets go completely where it carries little, so the middle of the back does not hang on both shoulders and both hips at once
+            for k in W:
+                if k[:4] in ("Shou", "Hip_"): W[k] = W[k] * ss(JF[0], JF[1], W[k])
+            t = np.maximum(sum(W.values()), 1e-6)
+            for k in W: W[k] = W[k] / t
     return W
+CUT = [1, 1]; JF = [.05, .22]
+def four(X):
+    """keeps four bones per vertex. The fifth-largest weight is taken off all of them first, so two neighbours never keep different bones with a jump"""
+    s = np.sort(X, 1)[:, ::-1]; Y = np.maximum(X - s[:, 4:5], 0) if CUT[1] and X.shape[1] > 4 else X.copy(); np.put_along_axis(Y, np.argsort(-Y, 1)[:, 4:], 0, 1); Y[Y < .004] = 0; return Y / Y.sum(1, keepdims=True)
 def joint(P, a, b, c, w): u, v = nrm(np.array(b) - np.array(a)), nrm(np.array(c) - np.array(b)); return ss(-w, w, (P - V(*b)) @ nrm(u + v))
 def wrist(P, b, c): return ss(-.14, .10, (P - V(*c)) @ nrm(np.array(c) - np.array(b)))
 def weights(n, P):
@@ -48,7 +57,9 @@ def weights(n, P):
     if n[:5] in ("Hand_", "Foot_"):
         s = 1 if x == "L" else -1; b, c = (EL[s], WR[s]) if n[0] == "H" else (KN[s], AN[s]); h = wrist(P, b, c); W = {("FrontLower_" if n[0] == "H" else "HindLower_") + x: 1 - h}; D_ = np.stack([chain(P, [tuple(q) for q in ch], [0.] * 4, .0)[0] for ch in DIG[n]], 1); best = D_.argmin(1); base = h.copy()
         for i, ch in enumerate(DIG[n]):
-            q = ch if n[0] == "H" else [ch[0], ch[1], ch[3]]; m = (best == i) * h; w1 = ss(-.02, .10, (P - V(*q[0])) @ nrm(q[1] - q[0])) * m; base = base - w1; lv = [w1]
+            q = ch if n[0] == "H" else [ch[0], ch[1], ch[3]]; m = (best == i) * h; far = ss(HK[6], HK[7], np.linalg.norm(P - V(*q[0]), axis=1)); gap = np.sort(D_, 1); gap = gap[:, 1] - gap[:, 0]
+            w1 = np.maximum(ss(HK[0], HK[1], (P - V(*q[0])) @ nrm(q[1] - q[0])) * ss(HK[3], HK[2], D_[:, i]) * ss(HK[4], HK[5], gap), far) * m;         # the palm and the skin between the finger roots stay on the hand
+            base = base - w1; lv = [w1]
             for k in range(1, len(q) - 1): e = joint(P, q[k - 1], q[k], q[k + 1], .022) * (np.linalg.norm(P - V(*q[0]), axis=1) > .12); lv.append(lv[-1] * e); lv[-2] = lv[-2] * (1 - e)
             for k, w in enumerate(lv): W["%s_Digit%d_%d" % (n, i + 1, k + 1)] = w
         W[n] = np.maximum(base, 0); return W

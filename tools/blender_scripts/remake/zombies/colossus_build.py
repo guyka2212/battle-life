@@ -88,14 +88,14 @@ if STAGE == "rig":
     coll = bpy.data.collections["pieces"]; im = lambda n, d: (lambda i: (setattr(i.colorspace_settings, "name", "Non-Color" if d else "sRGB"), setattr(i, "alpha_mode", "CHANNEL_PACKED"), i)[2])(bpy.data.images.load(TEXD + "/T_Zombie_Colossus_%s.png" % n)); M_ = pbr("M_SK_Zombie_Colossus", im("BaseColor", 0), im("MaskMap", 1), im("Normal", 1), im("Emission", 0), 5.)
     rig = make_rig(coll); worst = {}
     for n, o in OB.items():
-        P = arr(o.data, "vertices", "co", 3); W = weights(n, P); K = list(W); X = np.stack([W[k] for k in K], 1); s = np.argsort(-X, 1)[:, 4:]; np.put_along_axis(X, s, 0, 1); X[X < .004] = 0; X /= X.sum(1, keepdims=True)
+        P = arr(o.data, "vertices", "co", 3); W = weights(n, P); K = list(W); X = np.stack([W[k] for k in K], 1); X = four(X)
         for j, k in enumerate(K):
             idx = np.nonzero(X[:, j])[0]
             if len(idx):
                 g = o.vertex_groups.new(name=k)
                 for i in idx: g.add([int(i)], float(X[i, j]), 'REPLACE')
         o.data.materials.clear(); o.data.materials.append(M_); o["piece"] = n
-    j = join_copy(list(OB.values()), NAME + "_LOD0", coll); j.parent = rig; m = j.modifiers.new("Armature", 'ARMATURE'); m.object = rig
+    j = join_copy(list(OB.values()), NAME + "_LOD0", coll); n0_ = len(j.data.polygons); j.data.validate(); result["double faces removed"] = n0_ - len(j.data.polygons); j.parent = rig; m = j.modifiers.new("Armature", 'ARMATURE'); m.object = rig
     for o in OB.values(): o.name = "ZC_" + o.name; o.hide_render = True; o.hide_set(True)
     cg = [len(v.groups) for v in j.data.vertices]; result.update(tris=len(j.data.polygons), verts=len(j.data.vertices), bones=len(rig.data.bones), worm_bones=sum(b.name.startswith("Worm") for b in rig.data.bones), influences=[min(cg), max(cg)], groups_without_bone=[g.name for g in j.vertex_groups if g.name not in rig.data.bones])
     c = arr(j.data, "vertices", "co", 3); result["size"] = [np.round(c.min(0), 3).tolist(), np.round(c.max(0), 3).tolist()]

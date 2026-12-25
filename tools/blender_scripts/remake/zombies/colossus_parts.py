@@ -33,6 +33,11 @@ def armskin(P):
     for s in (1, -1):
         x, y, t = along(P, SH[s], EL[s]); L = np.stack([x, y, t * .22], 1); e = t - .62 - .95 * fbm(L, 5.5, 2, 70 + s) - .30 * noise(L, 17, 72) - .10 * noise(P, 26, 73); o = np.minimum(o, np.where((np.hypot(x, y) < .62) & (P[:, 0] * s > .2), sstep(.035, -.02, e), 1.))
     return o
+def islands(P): return sstep(.13, .17, fbm(P * V(1, 1, .45), 4.5, 3, 23) + .05 * noise(P, 30, 24))                  # patches of grey-green skin left on the forearm and the palm
+def forearmc(P, N, b, c):
+    """raw forearm: the hand uses the same function, so nothing changes at the wrist"""
+    w, n = fibres(P, b, c, 7, 3), fbm(P, 4, 4, 3); k_ = islands(P); q = mixc(rawc(P, b, c, 3), skinc(P, .7), k_); q = mixc(q, RAWD * .35, 4 * k_ * (1 - k_) * .8); q = mixc(q, BONE_ * .8, sstep(.90, .99, w) * sstep(.05, .25, n) * .4 * (1 - k_)); q = mixc(q, DIRT, sstep(1.9, .9, P[:, 2]) * .35)
+    return mixc(q, MOSS_ * (1 + .8 * fbm(P, 30, 2, 5))[:, None], sstep(.05, .5, N[:, 2]) * sstep(.02, .14, fbm(P, 5, 3, 15) + .10 * noise(P, 28, 2) - .06) * .8)
 def rawc(P, a, b, sd=0):
     w = fibres(P, a, b, 7, sd); f_ = strands(P, a, b, sd); q = mixc(tl(RAW * 1.05, P), RAWD * .75, .46 - .34 * w - 1.15 * f_ + .5 * fbm(P, 4, 3, 3)); q = mixc(q, lin('b98f78'), sstep(.30, .52, f_) * sstep(-.15, .15, fbm(P, 3, 2, 8)) * .55); return mixc(q, RAWD * .30, sstep(-.28, -.52, f_) * .8)
 def bodyc(P, N):
@@ -74,12 +79,11 @@ def limb(name, a, b, c, k, red, tris):
             q = mixc(q, MOSS_ * (1 + .8 * fbm(P, 30, 2, 5))[:, None], sstep(.05, .5, N[:, 2]) * sstep(.02, .14, fbm(P, 5, 3, 15) + .10 * noise(P, 28, 2) - .06) * .8)
         else: q = skinc(P, .72, 4); q = mixc(q, DIRT, sstep(1.8, .4, P[:, 2]) * .6)
         jb = np.minimum(np.linalg.norm(P - (j + (up * 1.0 + bk * (.5 if red else -.1)) * k), axis=1), np.linalg.norm(P - (j + up * k * .4), axis=1)); return mixc(q, bonec(P, .35), sstep(k * .80, k * .50, jb + .04 * noise(P, 14))), n0(P)
-    islands = lambda P: sstep(.13, .17, fbm(P * V(1, 1, .45), 4.5, 3, 23) + .05 * noise(P, 30, 24))                  # patches of grey-green skin left on the forearm
     X = np.array([a, b, c]); part(name, fld, colr, X.min(0) - .34, X.max(0) + .34, .012, tris, mic, .66); PARTS[name]["raw"] = raw
 for s in (1, -1): limb("FrontArm_" + LR[s], SH[s], EL[s], WR[s], .205, True, 2250); limb("HindLeg_" + LR[s], HP[s], KN[s], AN[s], .165, False, 1750)
 # ---------------------------------------------------------------- hands and feet
 DIG = {}; PALM = {}
-def hand(n, wr, palm, digs_, r, red, h, tris):
+def hand(n, wr, palm, digs_, r, red, h, tris, el=None):
     wr, palm = np.array(wr), np.array(palm); ch = []; PALM[n] = palm
     for ang, L, hz in digs_:
         a = math.radians(ang); u = np.array((math.sin(a), -math.cos(a), 0)); k0 = palm + u * .13; k1 = palm + u * (.13 + L * .32) + (0, 0, hz); k2 = palm + u * (.13 + L * .70); k2[2] = palm[2] * .55 + hz * .25; k3 = palm + u * (.13 + L * .86); k3[2] = .006; ch.append([k0, k1, k2, k3])
@@ -93,10 +97,10 @@ def hand(n, wr, palm, digs_, r, red, h, tris):
         return d - .004 * fbm(P, 16, 3) - .004 * fibres(P, wr, palm, 9)
     def tt(P): return sstep(r * 1.5, r * 3.0, chain(P, [tuple(wr), tuple(palm)], [0., 0.])[0] + .02 * noise(P, 16, 3))        # flesh runs over the palm, the fingers come out of it as bare bone
     def cl(P, N):
-        w = fibres(P, wr, palm, 9); w2 = fibres(P, wr, palm, 31, 6); base = mixc(tl(RAW * .72, P), RAWD, .52 - .5 * w - .28 * w2) if red else mixc(skinc(P, .75, 4), DIRT, .45); q = mixc(base, bonec(P, .30) if red else mixc(bonec(P, .9), SKD, .55), tt(P)); return mixc(q, DIRT, sstep(.16, .0, P[:, 2]) * .75), n0(P)
-    A = np.array(ch).reshape(-1, 3); part(n, f, cl, np.minimum(A.min(0), wr) - .15, np.maximum(A.max(0), wr) + .15, h, tris, bone_m if red else skin_m)
+        w = fibres(P, wr, palm, 9); w2 = fibres(P, wr, palm, 31, 6); base = forearmc(P, N, el, wr) if red else mixc(skinc(P, .75, 4), DIRT, .45); q = mixc(base, bonec(P, .30) if red else mixc(bonec(P, .9), SKD, .55), tt(P)); return mixc(q, DIRT, sstep(.16, .0, P[:, 2]) * .75), n0(P)
+    A = np.array(ch).reshape(-1, 3); part(n, f, cl, np.minimum(A.min(0), wr) - .15, np.maximum(A.max(0), wr) + .15, h, tris, (lambda P: bone_m(P) * tt(P) + (1 - tt(P)) * (.0022 * np.abs(fibres(P, el, wr, 31, 6)) + .0055 * strands(P, el, wr, 3) + .0045 * islands(P))) if red else skin_m)
 for s in (1, -1):
-    w = np.array(WR[s]); hand("Hand_" + LR[s], WR[s], w + (-s * .03, -.13, -.36), [(-34 - s * 4, 1.05, .36), (-4 - s * 6, 1.22, .42), (28 - s * 4, 1.08, .37), (s * -112, .80, .24)], .105, True, .0085, 2350)
+    w = np.array(WR[s]); hand("Hand_" + LR[s], WR[s], w + (-s * .03, -.13, -.36), [(-34 - s * 4, 1.05, .36), (-4 - s * 6, 1.22, .42), (28 - s * 4, 1.08, .37), (s * -112, .80, .24)], .105, True, .0085, 2350, np.array(EL[s]))
     w = np.array(AN[s]); hand("Foot_" + LR[s], AN[s], w + (s * .02, .02, -.38), [(s * 28, .72, .10), (s * -38, .62, .10), (s * 160, .55, .08)], .085, False, .0095, 1100)
 # ---------------------------------------------------------------- head
 H0, AXH = V(0, -1.40, 3.98), nrm((-.10, -.24, -1)); FH = nrm(V(0, -1, 0) - AXH * V(0, -1, 0).dot(AXH)); XH = np.cross(FH, AXH) * -1.0
