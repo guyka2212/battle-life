@@ -11,7 +11,8 @@ def trim_unseen(me_ob, steps=9):
         for g in v.groups:
             if g.group in ix: Wt[v.index, ix[g.group]] = g.weight
     Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-6); co = np.c_[np.array([v.co[:] for v in me.vertices]), np.ones(nv)]; seen = np.zeros(len(T), bool); views = 0; tv = math.tan(math.radians(TR_FOV / 2)); th = tv * TR_ASP; rig.animation_data_create()
-    for nm, act in ACTS.items():
+    KEEP_ = os.environ.get("BL_KEEP_FACES", "")      # "<staged SK_FP_Arms.fbx>|<the full .blend it was cut from>": keep exactly the staged faces plus those that are new in the full mesh; nothing is sampled
+    for nm, act in ({} if KEEP_ else ACTS).items():
         rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; f0, f1 = act.frame_range; st = {"LMG": "Rifle", "EnergyRifle": "Rifle"}.get(nm.split("_")[2], nm.split("_")[2]); n = 4 if "Idle" in nm or "Fire" in nm or nm.endswith("ADS") else steps if "Walk" in nm else max(25, int(f1 - f0) // 6)
         for i in range(n):
             f = f0 + (f1 - f0) * i / max(1, n - 1); sc.frame_set(int(f)); A = np.array([np.array(rig.pose.bones[b].matrix @ RESTM[b].inverted()) for b in names]); P = np.einsum('vb,bij,vj->vi', Wt, A[:, :3], co); bv = BVHTree.FromPolygons(P.tolist(), T.tolist()); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; N = np.cross(b - a, c - a); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); G = rig.pose.bones["RightHand"].matrix @ GRIP_R.inverted(); hips = [Matrix.Translation(Vector((-nu[0], nu[2], -nu[1]))) for nu in TR_NUDGE[st]]; cams = list(hips)
@@ -26,6 +27,10 @@ def trim_unseen(me_ob, steps=9):
                         if h[0] is None: seen[j] = True
     rig.animation_data.action = None; vk = np.zeros(nv, bool); key = np.round(np.array([v.co[:] for v in me.vertices]) * 1e5).astype(np.int64); _, wid = np.unique(key, axis=0, return_inverse=True); wid = wid.ravel(); keep = seen.copy()
     for _ in range(2): w = np.zeros(wid.max() + 1, bool); w[wid[T[keep]].ravel()] = True; keep = w[wid[T]].any(1)
+    if KEEP_:
+        fb, bl = KEEP_.split("|"); ob0 = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=fb, use_anim=False); im_ = [o for o in bpy.data.objects if o not in ob0]; old = set().union(*[fkeys(o.data) for o in im_ if o.type == 'MESH']); [bpy.data.objects.remove(o, do_unlink=True) for o in im_]
+        with bpy.data.libraries.load(bl) as (s_, d_): d_.objects = list(s_.objects)
+        was = set().union(*[fkeys(o.data) for o in d_.objects if o and o.type == 'MESH']); key_ = [tuple(sorted(map(tuple, np.round(co[t, :3] * 1e5).astype(int)))) for t in T]; keep = np.array([k in old or k not in was for k in key_]); print("RESULT_JSON KEEP", len(old), len(was), int(keep.sum()), "new", sum(k not in was for k in key_))
     drop = set(range(len(me.polygons))) - set(TP[keep].tolist()); nrm_ = {}; bm = bmesh.new(); bm.from_mesh(me); li = bm.loops.layers.int.new("li_")
     for f in bm.faces:
         for l in f.loops: l[li] = l.index
