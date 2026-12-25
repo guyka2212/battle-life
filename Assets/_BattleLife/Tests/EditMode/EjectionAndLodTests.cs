@@ -51,7 +51,7 @@ namespace BattleLife.Tests
             var views = WeaponViews.Load();
             if (!views || !views.rifle || views.rifleLods == null || views.rifleLods.Length < 2) Assert.Ignore("rifle LODs not built");
             Assert.AreEqual(2, views.LodsFor(views.rifle).Length);
-            Assert.AreEqual(0, views.LodsFor(views.pistol).Length);
+            Assert.AreEqual(0, views.LodsFor(views.smg).Length, "a gun md made no LODs for");
             Assert.AreEqual("SM_Wpn_AssaultRifle_LOD1", views.rifleLods[0].name);
             var gun = Object.Instantiate(views.rifle);
             try

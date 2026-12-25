@@ -228,7 +228,10 @@ namespace BattleLife.Tests
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>(p.Replace('\\', '/'));
                 bool hasDisplay = false;
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) hasDisplay |= AmmoDisplay.FindSlot(r.sharedMaterials) >= 0;
-                Assert.AreEqual(hasDisplay, WeaponSkinSet.IsRemadeGun(go), go.name + ": UVTile and the display slot come together");
+                // every gun with md's ammo display is a remade one; the remade pistol (2026-12-24) has no display
+                if (hasDisplay) Assert.IsTrue(WeaponSkinSet.IsRemadeGun(go), go.name + ": a display gun carries UVTile");
+                else if (go.name.StartsWith("SM_Wpn_Pistol")) Assert.IsTrue(WeaponSkinSet.IsRemadeGun(go), go.name + ": md's remade pistol");
+                else Assert.IsFalse(WeaponSkinSet.IsRemadeGun(go), go.name + ": not remade yet");
             }
         }
 
