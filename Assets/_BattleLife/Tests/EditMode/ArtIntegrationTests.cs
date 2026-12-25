@@ -17,7 +17,7 @@ namespace BattleLife.Tests
 
         [TestCase("wpn_pistol_m9", "Pistol", "Pistol", "Pistol")]
         [TestCase("wpn_smg_wasp", "SMG", "SMG", "Smg")]
-        [TestCase("wpn_shotgun_breach", "Shotgun", "Shotgun", "Smg")]
+        [TestCase("wpn_shotgun_breach", "Shotgun", "Shotgun", "Rifle")]
         [TestCase("wpn_ar_vanguard", "AssaultRifle", "Rifle", "Rifle")]
         [TestCase("wpn_sniper_longbow", "Sniper", "Rifle", "Rifle")]
         [TestCase("wpn_lmg_bulwark", "LMG", "Rifle", "Rifle")]

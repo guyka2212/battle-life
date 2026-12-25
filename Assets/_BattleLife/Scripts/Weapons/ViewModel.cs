@@ -198,7 +198,8 @@ namespace BattleLife.Weapons
             var tint = TeamColors.For(TeamColors.LocalTeam);
             if (id != _shownId || skin != _shownSkin || tint != _shownTint) Rebuild(id, skin, tint);
             if (!_gun) return;
-            bool firstPerson = _rig.EffectiveMode == ViewMode.FirstPerson;
+            // dead (downed, eliminated, spectating): no arms or guns in the death view; back on revive / respawn
+            bool firstPerson = ViewModelMath.ShowArms(_rig.EffectiveMode, DeadCheck.IsDead(gameObject));
             _pivot.gameObject.SetActive(firstPerson);
             if (!firstPerson) return;
 
@@ -532,6 +533,9 @@ namespace BattleLife.Weapons
             float f = Mathf.Clamp01(reloadProgress) * frames;
             return f >= detach && f < attach;
         }
+
+        /// The first-person arms and guns show only in first person and while alive.
+        public static bool ShowArms(ViewMode effectiveMode, bool dead) => effectiveMode == ViewMode.FirstPerson && !dead;
 
         /// The aim curve shared by the zoom, the rig's move onto the sight and md's aimed clips (Ads runs 0..1 over adsTime).
         public static float AdsBlend(float ads) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(ads));

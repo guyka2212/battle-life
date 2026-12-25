@@ -101,7 +101,9 @@ namespace BattleLife.Characters
 
         Animator _anim;
         Transform _gripL, _lClav, _lUpper, _lLower, _lHand;
-        bool _gripRot;   // Socket_Grip_L's rotation is authored for the hand (md's remade guns)
+        bool _gripRot;   // Socket_Grip_L's rotation is authored for the hand (md's remade guns, the shotgun)
+        /// One recoil kick of the current fire clip (see CharacterAnimMath.FireKickSeconds).
+        public float FireKick => _fireClip ? CharacterAnimMath.FireKickSeconds(ClipSet, _fireClip.length) : CharacterAnimMath.FireHoldSeconds;
         float _clipSpeed = 1f, _runClipSpeed = 4.5f, _phase;
         int _team = -1;
         Color? _tint;
@@ -269,7 +271,7 @@ namespace BattleLife.Characters
                     r.shadowCastingMode = Renderers.Length > 0 && Renderers[0] ? Renderers[0].shadowCastingMode : ShadowCastingMode.On;
                 Weapon = gun.transform;
                 _gripL = CharacterRig.FindDeep(Weapon, "Socket_Grip_L");
-                _gripRot = _gripL && WeaponSkinSet.IsRemadeGun(gun);
+                _gripRot = _gripL && (WeaponSkinSet.IsRemadeGun(gun) || WeaponViews.GripRotationAuthored(weaponId));
                 if (DualPistol.IsDual(weaponId)) SpawnLeftGun(prefab, weaponSkin);
             }
             CharacterRig.SetLeftGlove(Model, DualPistol.IsDual(weaponId));   // closed glove only around the second pistol
@@ -554,6 +556,9 @@ namespace BattleLife.Characters
         /// This character just fired (remote players get this from the network).
         public void NotifyShot()
         {
+            // the clip had stopped after the last kick: this shot's kick starts from the top of the take
+            if (_fire.IsValid() && _fireClip && !CharacterAnimMath.FireClipRuns(Time.time - _lastShot, FireKick))
+                _fire.SetTime(0);
             _lastShot = Time.time;
             if (WeaponL) PlayFireFor(DualPistol.Last(gameObject));
         }
@@ -638,7 +643,8 @@ namespace BattleLife.Characters
                 bool aim = Aiming || (AimingSource != null && AimingSource());
                 FireWeight = CharacterAnimMath.Approach(FireWeight, CharacterAnimMath.FireTarget(aim, since), 8f, dt);
                 _layers.SetInputWeight(1, FireWeight * (1f - RollWeight));
-                _fire.SetSpeed(since < CharacterAnimMath.FireHoldSeconds ? 1f : 0f);   // aiming alone holds the pose still
+                // one kick per shot; aiming alone holds the pose still
+                _fire.SetSpeed(CharacterAnimMath.FireClipRuns(since, FireKick) ? 1f : 0f);
             }
             if (BodyHitbox) SetBodyHeight(_bodyHeight * (1f - 0.35f * _crouchW - 0.45f * _slideW));
         }

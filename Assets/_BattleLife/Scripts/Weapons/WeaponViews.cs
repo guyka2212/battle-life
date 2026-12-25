@@ -94,8 +94,12 @@ namespace BattleLife.Weapons
         /// Third-person soldier clip set (A_Soldier_&lt;set&gt;Idle/Walk/Fire): the shotgun uses the SMG hold.
         public static string BodySetName(string weaponId) => ModelKey(weaponId) switch
         {
-            "Pistol" => "Pistol", "SMG" => "Smg", "Shotgun" => "Smg", _ => "Rifle",
+            "Pistol" => "Pistol", "SMG" => "Smg", _ => "Rifle",   // shotgun on the rifle set (mt, 2026-12-25)
         };
+
+        /// Guns whose Socket_Grip_L rotation is authored for the left hand although the model isn't remade yet:
+        /// the shotgun's pump grip (mt) - without it the thumb comes out through the pump.
+        public static bool GripRotationAuthored(string weaponId) => ModelKey(weaponId) == "Shotgun";
 
         public ArmsSet ArmsFor(string weaponId)
         {

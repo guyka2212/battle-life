@@ -156,6 +156,19 @@ namespace BattleLife.Characters
         public static float FireTarget(bool aiming, float secondsSinceShot) =>
             aiming || secondsSinceShot < FireHoldSeconds ? 1f : 0f;
 
+        /// One recoil kick of a set's fire clip (md's looping takes): A_Soldier_RifleFire is 0.6 s with a kick every
+        /// 0.2 s (mt), A_Soldier_SmgFire 0.4 s with 6 (shot_frames 0,4,..,20), the pistol takes 0.4 s with one.
+        /// A shot plays one kick and stops, so a slow gun (shotgun, sniper, energy rifle) no longer kicks 3 times.
+        public static float FireKickSeconds(string set, float clipLength) => set switch
+        {
+            "Smg" => clipLength / 6f,
+            "Pistol" => clipLength,
+            _ => clipLength / 3f,
+        };
+
+        /// Fire clip speed: runs for one kick after each shot (back-to-back shots keep it running), else holds still.
+        public static bool FireClipRuns(float secondsSinceShot, float kick) => secondsSinceShot < kick;
+
         /// Crouch pose for the player's move state: x = crouch (Sneak), y = slide.
         /// sneakHeld: Ctrl held while standing still (State Idle) crouches like a sneaking player: the capsule is
         /// already at sneak height, so the body, its hitboxes and the network crouch flag follow it.
