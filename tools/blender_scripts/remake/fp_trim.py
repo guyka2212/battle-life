@@ -12,7 +12,7 @@ def trim_unseen(me_ob, steps=9):
             if g.group in ix: Wt[v.index, ix[g.group]] = g.weight
     Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-6); co = np.c_[np.array([v.co[:] for v in me.vertices]), np.ones(nv)]; seen = np.zeros(len(T), bool); views = 0; tv = math.tan(math.radians(TR_FOV / 2)); th = tv * TR_ASP; rig.animation_data_create()
     for nm, act in ACTS.items():
-        rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; f0, f1 = act.frame_range; st = nm.split("_")[2]; n = 4 if "Idle" in nm or "Fire" in nm or nm.endswith("ADS") else steps if "Walk" in nm else 25
+        rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; f0, f1 = act.frame_range; st = {"LMG": "Rifle", "EnergyRifle": "Rifle"}.get(nm.split("_")[2], nm.split("_")[2]); n = 4 if "Idle" in nm or "Fire" in nm or nm.endswith("ADS") else steps if "Walk" in nm else max(25, int(f1 - f0) // 6)
         for i in range(n):
             f = f0 + (f1 - f0) * i / max(1, n - 1); sc.frame_set(int(f)); A = np.array([np.array(rig.pose.bones[b].matrix @ RESTM[b].inverted()) for b in names]); P = np.einsum('vb,bij,vj->vi', Wt, A[:, :3], co); bv = BVHTree.FromPolygons(P.tolist(), T.tolist()); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; N = np.cross(b - a, c - a); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); G = rig.pose.bones["RightHand"].matrix @ GRIP_R.inverted(); hips = [Matrix.Translation(Vector((-nu[0], nu[2], -nu[1]))) for nu in TR_NUDGE[st]]; cams = list(hips)
             if "Reload" not in nm and "Equip" not in nm:

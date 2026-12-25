@@ -1,5 +1,5 @@
 # md remake: first-person left-hand pass on the long guns. Staging only (final/next_fp_hands; since the slower pump: final/next_fp_pump), nothing is written to Assets.
-#   args: <SK_FP_Arms_v2.blend> <SK_FP_Arms_v2_full.blend> <out folder>      (both blends come from chr_fp_arms_v2.py; the full one holds the arms before the unseen faces were dropped)
+#   args: <SK_FP_Arms_v2.blend> <SK_FP_Arms_v2_full.blend> <out folder> [reloads]      reloads = also make A_FP_LMG_Reload and A_FP_EnergyRifle_Reload (fp_reloads.py; final/next_fp_reloads)      (both blends come from chr_fp_arms_v2.py; the full one holds the arms before the unseen faces were dropped)
 # A_FP_Shotgun_* and A_FP_Rifle_* (rifle, sniper, LMG, energy rifle): the wrist sits on the remade gun's Socket_Grip_L, fingers and thumb close onto the pump / handguard. A_FP_Shotgun_Fire works the pump and the
 # hand rides on it. Right hand, gun, camera, magazine, clip lengths and every other clip stay as they are. Pump travel per frame goes to SK_FP_Arms_Anims.json.
 import bpy, math, os, json, numpy as np
@@ -80,6 +80,8 @@ for nm, act in sorted((a.name, a) for a in bpy.data.actions):
         CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(Hh, CC); V_[:, 1] -= tr; d = F_AR(V_) if k == "Rifle" else F_SG(V_); pen.append(round(float(d.min()) * 1000, 1)); whl.append(round(float(WHOLE[k](V_).min()) * 1000, 1) if rl else 0)
     result[nm] = {"frames": n, "old wrist off the old hold mm": [round(min(off), 1), round(max(off), 1)], "deepest in the pump/handguard mm": min(pen)}
     if rl: result[nm]["per frame"] = pen[:26] + ["..."] + pen[-26:]; result[nm]["into the whole gun, before mm"] = [q for q in far if q[2] < -1.5]; result[nm]["after, first 32"] = whl[:32]; result[nm]["after, last 34"] = whl[-34:]; result[nm]["dip per frame"] = [round(float(q) * 1000) for q in dp]; result[nm]["largest dip mm"] = round(float(dp.max()) * 1000)
+RELOADS = {}
+if "reloads" in SCRIPT_ARGS[3:]: exec(open(RD + "fp_reloads.py", encoding="utf-8").read())
 rig.animation_data.action = None
 for p in rig.pose.bones: p.matrix_basis = Matrix.Identity(4)
 vl.update(); ACTS = {a.name: a for a in bpy.data.actions if a.name.startswith("A_FP_")}; SECS = {nm: a.frame_range[1] / 60 for nm, a in ACTS.items()}
@@ -101,4 +103,8 @@ for nm, x in sorted(ACTS.items()): tr = rig.animation_data.nla_tracks.new(); tr.
 for o in vl.objects: o.select_set(o in (rig, body_))
 vl.objects.active = rig; fps_for_export(FPS)
 bpy.ops.export_scene.fbx(filepath=OUTD + "/SK_FP_Arms_Anims.fbx", use_selection=True, object_types={'ARMATURE', 'MESH', 'EMPTY'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=False, mesh_smooth_type='OFF', use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', armature_nodetype='NULL', use_armature_deform_only=False, use_tspace=True, path_mode='STRIP', bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=True, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0)
-result["take times"] = check_takes(OUTD + "/SK_FP_Arms_Anims.fbx", SECS); json.dump({"note": "pump travel of SM_Wpn_Shotgun_Pump along the gun's barrel axis toward the stock, millimetres at model scale 1, one value per frame; the left hand moves with it", "fps": 60, "clips": {k: {"seconds": round(SECS[k], 4), "pump_mm": v} for k, v in PUMP.items()}}, open(OUTD + "/SK_FP_Arms_Anims.json", "w"), indent=1); result["pump"] = PUMP
+result["take times"] = check_takes(OUTD + "/SK_FP_Arms_Anims.fbx", SECS); JS = {"note": "pump_mm: travel of SM_Wpn_Shotgun_Pump along the gun's barrel axis toward the stock, millimetres at model scale 1, one value per frame; the left hand moves with it", "fps": 60, "clips": {k: {"seconds": round(SECS[k], 4), "pump_mm": v} for k, v in PUMP.items()}}
+if RELOADS:
+    JS["note_reloads"] = "one frame = 1/60 s. The magazine rides Prop_Mag from detach_frame to attach_frame; its pose on the gun is the same at both. cover_deg: opening angle of SM_Wpn_LMG_Cover about its own hinge (the gun's left-right axis through the node's pivot, rear edge up), degrees, one value per frame; the left hand opens and closes it, the right hand stays on the grip"
+    JS["reloads"] = RELOADS; JS["reload_clip_per_weapon"] = {"wpn_ar_vanguard": "A_FP_Rifle_Reload", "wpn_sniper_longbow": "A_FP_Rifle_Reload", "wpn_lmg_bulwark": "A_FP_LMG_Reload", "wpn_energy_arc": "A_FP_EnergyRifle_Reload", "wpn_shotgun_breach": "A_FP_Shotgun_Reload", "wpn_smg_wasp": "A_FP_SMG_Reload", "wpn_pistol_m9": "A_FP_Pistol_Reload"}; assert set(JS["reload_clip_per_weapon"].values()) <= set(SECS)
+json.dump(JS, open(OUTD + "/SK_FP_Arms_Anims.json", "w"), indent=1); result["pump"] = PUMP
