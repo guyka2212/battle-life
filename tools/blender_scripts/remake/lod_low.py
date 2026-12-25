@@ -102,3 +102,14 @@ def energy_low(L0, BD, k):
         for sg in (1, -1): b.poly([(sg * .0076, y + u, .0530 + w) for u, w in ((-.0145, -.0078), (.0145, -.0078), (.0145, .0078), (-.0145, .0078))], GL, pg, (sg, 0, 0))
     gg, gm = b.pt(GA, GL, .04, .09), b.pt(GA, ME, .04, .09); n = len(b.V); b.lathe([(-.0190, .0150, ME, gm), (.0010, .0150, ME, gm), (.0010, .0112, GL, gg), (.0010, .0060, ME, gm), (.0010, 0, ME, gm)], 8, 0, 0, .5); N, U = np.array((.906, .423)), np.array((-.423, .906))
     b.V[n:] = [(x, *(np.array((.0760, .0720)) + N * y + U * z)) for x, y, z in b.V[n:]]; return b, m
+def smg_low(L0, BD, k):
+    """-> Low(body), Low(magazine) for SM_Wpn_SMG: the magazine as three slanted eight-sided prisms with flat witness marks, both LODs"""
+    b, m = Low(L0[BD]), Low(L0[BD + "_Mag"]); GR, ME, AC, GL = ["M_Wpn_" + q for q in ("Grip", "Metal", "Accent", "Glow")]; A = np.arange(len(m.me.vertices)); m.drop(A); u = [m.pt(A, s, -1, 1, (1, 0, 0)) for s in (GR, ME, AC)] + [m.pt(A, GL, -1, 1)]; yc = lambda z: .0115 - .15 * z
+    def prism(z0, z1, hw, hd, c, slot, uv, sk=0.):
+        P = [(hw, hd - c), (hw - c, hd), (c - hw, hd), (-hw, hd - c), (-hw, c - hd), (c - hw, -hd), (hw - c, -hd), (hw, c - hd)]; at = lambda p, z: (p[0], yc(z) + p[1], z - sk * p[1])
+        for p, q in zip(P, P[1:] + P[:1]): m.poly([at(p, z0), at(q, z0), at(q, z1), at(p, z1)], slot, uv, (p[0] + q[0], p[1] + q[1], 0))
+        m.poly([at(p, z0) for p in P], slot, uv, (0, 0, 1)); m.poly([at(p, z1) for p in P], slot, uv, (0, 0, -1))
+    prism(-.0100, -.1450, .0100, .0132, .0030, ME, u[1]); prism(-.1370, -.2000, .0136, .0172, .0055, GR, u[0], .2 if k == 1 else 0.); prism(-.1995, -.2120, .0158, .0195, .0055, AC, u[2])
+    for j in range(4):
+        for s in (1, -1): z = -.0420 - j * .0230; m.poly([(s * .0103, yc(z) + v, z + w + .3 * v) for v, w in ((-.005, -.004), (.007, -.004), (.007, .004), (-.005, .004))], GL, u[3], (s, 0, 0))
+    return b, m

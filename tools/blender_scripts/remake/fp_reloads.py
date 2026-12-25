@@ -121,7 +121,7 @@ if globals().get("SMG_ON"):      # the SMG's own reload: gun pose from its old c
         if _mc: q_ = HOLDS["smgmag"]; pickle.dump((q_[0], q_[1], q_[3]), open(_mc, "wb"))
     Hm, Cm = HOLDS["smgmag"][:2]; ALL_ = field("smg_parts.py", SMG_ALL); OPENS = {n: (v * .30 if "Proximal" in n else v * .40) for n, v in OLDC.items()}
     TH = lambda C, sw: {"LeftThumbProximal": sw[1], "LeftThumbIntermediate": C["LeftThumbIntermediate"], "LeftThumbDistal": C["LeftThumbDistal"]}; s0, s1 = swing(ALL_, H0, C0), swing(both(ALL_, HOLDS["smgmag"][2]), Hm, Cm); W0_, W1_ = TH(C0, s0), TH(Cm, s1); result["SMG thumb off front grip, magazine"] = [round(q[k] * 1000, 1) for q in (s0, s1) for k in (0, 2)]; result["SMG magazine hold"] = {"curls": [round(Cm[n]) for n in SEGS[:12]], "wrist": Hm[:3, 3].round(4).tolist(), "lay": HOLDS["smgmag"][3]}
-    POSE_S = eval(os.environ.get("BL_POSE_S", "(.03, -.03, .03, -8, 6, 0)")); tg, td, ta, tl, e_ = .30, .35, 1.2166667, 1.29, 1.8; DY = .15 * .118
+    POSE_S = eval(os.environ.get("BL_POSE_S", "(.09, -.10, .03, -16, 10, -50)")); tg, td, ta, tl, e_ = .30, .35, 1.2166667, 1.29, 1.8; DY = .15 * .118
     f0_ = [(0, H0, C0), (.05, off(H0, 7), {**ease(C0, .70), **W0_}), (.12, off(H0, 48), {**OPENS, **W0_}), (tg - .085, off(Hm, 48), {**ease(Cm, .35), **W1_}), (tg - .03, off(Hm, 3), {**ease(Cm, .75), **W1_}), (tg, Hm, Cm)]
     f1_ = [(tl, Hm, Cm), (tl + .03, off(Hm, 3), {**ease(Cm, .75), **W1_}), (tl + .10, off(Hm, 48), {**ease(Cm, .35), **W1_}), (e_ - .15, off(H0, 48), {**OPENS, **W0_}), (e_ - .06, off(H0, 7), {**ease(C0, .70), **W0_}), (e_, H0, C0)]
     build("A_FP_SMG_Reload", e_, [(0, 0), (.24, 20), (.34, 24), (1.16, 91), (1.2166667, 93), (1.36, 101), (e_, 120)], [(.35, -.5, .002), (1.2166667, 1.4, -.004)], (tg, td, ta, tl),

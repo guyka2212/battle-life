@@ -40,7 +40,7 @@ def decim(src, target, small):
         else: lo = m.ratio
     m.ratio = lo; only(o); bpy.ops.object.modifier_apply(modifier="d"); [p.__setattr__("use_smooth", True) for p in o.data.polygons]
     bpy.ops.mesh.customdata_custom_splitnormals_clear(); o.data.set_sharp_from_angle(angle=math.radians(32)); d = o.modifiers.new("n", 'WEIGHTED_NORMAL'); d.keep_sharp = True; d.weight = 100; bpy.ops.object.modifier_apply(modifier="n"); o.vertex_groups.clear(); return o
-exec(open(TD + "remake/lod_low.py", encoding="utf-8").read()); LOWF = {"SM_Wpn_LMG": lmg_low, "SM_Wpn_EnergyRifle": energy_low}.get(BD); MSH = {"SM_Wpn_LMG": (.21, .21), "SM_Wpn_EnergyRifle": (.10, .085)}.get(BD); KG = [("M_Wpn_Display", "M_Wpn_Glow", "Glass")] * 2      # guns with pieces that need their own low version
+exec(open(TD + "remake/lod_low.py", encoding="utf-8").read()); LOWF = {"SM_Wpn_LMG": lmg_low, "SM_Wpn_EnergyRifle": energy_low, "SM_Wpn_SMG": smg_low}.get(BD); MSH = {"SM_Wpn_LMG": (.21, .21), "SM_Wpn_EnergyRifle": (.10, .085), "SM_Wpn_SMG": (0, 0)}.get(BD); KG = [("M_Wpn_Display", "M_Wpn_Glow", "Glass")] * 2      # guns with pieces that need their own low version
 if BD == "SM_Wpn_EnergyRifle": KG[1] = ("M_Wpn_Display", "Glass")      # LOD2: its lit pieces are built by hand
 SHOW = [tuple(L0[n] for n in MS)]
 KK = [0]
