@@ -16,6 +16,22 @@ namespace BattleLife.Weapons
         public GameObject[] pistolLods = Array.Empty<GameObject>();
         /// md's lighter shotguns (SM_Wpn_Shotgun_LOD1 / _LOD2), pump included.
         public GameObject[] shotgunLods = Array.Empty<GameObject>();
+        /// md's lighter snipers (SM_Wpn_Sniper_LOD1 / _LOD2), bolt included.
+        public GameObject[] sniperLods = Array.Empty<GameObject>();
+        /// md's SK_FP_Arms_Anims.json (per-clip extras such as the shotgun's pump travel). Read at run time, so md can
+        /// replace the file (longer clip, more frames) without a code change.
+        public TextAsset armsAnimsJson;
+        [NonSerialized] Dictionary<string, ViewModelMath.PumpCurve> _pumps;
+        [NonSerialized] TextAsset _pumpsFrom;
+
+        /// The pump travel curve md gave a first-person clip, or null.
+        public ViewModelMath.PumpCurve PumpFor(string clip)
+        {
+            if (!armsAnimsJson || string.IsNullOrEmpty(clip)) return null;
+            if (_pumps == null || _pumpsFrom != armsAnimsJson) { _pumps = new Dictionary<string, ViewModelMath.PumpCurve>(); _pumpsFrom = armsAnimsJson; }
+            if (!_pumps.TryGetValue(clip, out var c)) _pumps[clip] = c = ViewModelMath.ParsePump(armsAnimsJson.text, clip);
+            return c;
+        }
 
         /// Lower LODs for a gun model (other players' and bots' guns), empty when md made none.
         public GameObject[] LodsFor(GameObject model)
@@ -24,6 +40,7 @@ namespace BattleLife.Weapons
             if (model == rifle && rifleLods != null) return rifleLods;
             if (model == pistol && pistolLods != null) return pistolLods;
             if (model == shotgun && shotgunLods != null) return shotgunLods;
+            if (model == sniper && sniperLods != null) return sniperLods;
             return Array.Empty<GameObject>();
         }
         /// Height (model space) of the first clear line over each gun: the solid optic blocks below it.

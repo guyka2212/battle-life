@@ -230,8 +230,8 @@ namespace BattleLife.Tests
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) hasDisplay |= AmmoDisplay.FindSlot(r.sharedMaterials) >= 0;
                 // every gun with md's ammo display is a remade one; the remade pistol (2026-12-24) has no display
                 if (hasDisplay) Assert.IsTrue(WeaponSkinSet.IsRemadeGun(go), go.name + ": a display gun carries UVTile");
-                else if (go.name.StartsWith("SM_Wpn_Pistol") || go.name.StartsWith("SM_Wpn_Shotgun"))
-                    Assert.IsTrue(WeaponSkinSet.IsRemadeGun(go), go.name + ": md's remade pistol / shotgun");
+                else if (go.name.StartsWith("SM_Wpn_Pistol") || go.name.StartsWith("SM_Wpn_Shotgun") || go.name.StartsWith("SM_Wpn_Sniper"))
+                    Assert.IsTrue(WeaponSkinSet.IsRemadeGun(go), go.name + ": md's remade pistol / shotgun / sniper");
                 else Assert.IsFalse(WeaponSkinSet.IsRemadeGun(go), go.name + ": not remade yet");
             }
         }

@@ -32,6 +32,7 @@ namespace BattleLife.EditorTools
             v.armsSkins = new List<WeaponViews.ArmsSkin>();
             v.armsTeamMask = MaskTexture(Chars + "/Textures/T_FP_Arms_TeamMask.png");
             v.soldierTeamMask = MaskTexture(Chars + "/Textures/T_Player_Soldier_TeamMask.png");
+            v.armsAnimsJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ArmsAnims.Replace(".fbx", ".json"));   // null when md gives none
             if (!v.arms || !File.Exists(ArmsAnims)) return;
 
             SetupClips(ArmsAnims, ArmsClipLoops);

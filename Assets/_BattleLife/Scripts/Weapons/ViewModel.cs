@@ -77,6 +77,7 @@ namespace BattleLife.Weapons
         AnimationClipPlayable _adsHold, _adsFire, _adsFireR, _adsFireL, _equip;
         /// Fire layer: input 0 the hip shot, input 1 the aimed shot, blended by the aim.
         AnimationMixerPlayable _fireMix;
+        Transform _pump; Vector3 _pumpRest;   // md's moving part (SM_Wpn_Shotgun_Pump), driven by the fire clip's pump_mm
         float _equipT = 99f;
         WeaponViews.ArmsSet _set;
         // layer order of the arms graph
@@ -175,6 +176,12 @@ namespace BattleLife.Weapons
                 _fireMix.SetInputWeight(1, aimedShot);
                 _layers.SetInputWeight(LayerFire, w.fire);
             }
+            if (_pump)
+            {
+                // md's pump_mm for the hip fire clip, at the clip's own time, scaled by the fire layer and out during a reload
+                var curve = _fire.IsValid() ? WeaponViews.Load()?.PumpFor(_fire.GetAnimationClip().name) : null;
+                _pump.localPosition = ViewModelMath.PumpPosition(_pumpRest, curve, Mathf.Min(_fireT, fireLen), w.fire, _reloadW);
+            }
             if (_reload.IsValid())
             {
                 float p = _holder.IsReloading ? _holder.ReloadProgress : 1f;
@@ -271,12 +278,13 @@ namespace BattleLife.Weapons
         void Rebuild(string id, string skin, Color? tint)
         {
             bool newGun = id != _shownId;   // the draw plays on a weapon change, not on a new skin or team colour
+            if (newGun) _fireT = 99f;       // no leftover shot (or pump stroke) from the gun before
             _shownId = id; _shownSkin = skin; _shownTint = tint;
             DestroyGraph();
             if (_pivot) Destroy(_pivot.gameObject);
             _pivot = _arms = _socketCam = _socketWpn = _propMag = null;
             _socketWpnL = _propMagL = _gunL = _muzzleL = _magL = null; _magLOnHand = false;
-            _gun = _ads = _muzzle = _dot = _sightT = _mag = null;
+            _gun = _ads = _muzzle = _dot = _sightT = _mag = _pump = null;
             _set = null; _magOnHand = false;
             var views = WeaponViews.Load();
             var prefab = views ? views.ModelFor(id) : null;
@@ -300,6 +308,7 @@ namespace BattleLife.Weapons
                 if (t.name.StartsWith("Socket_ADS")) _ads = t;
                 else if (t.name.StartsWith("Socket_Muzzle") || (t.name == "Muzzle" && !_muzzle)) _muzzle = t;
                 else if (t.name.EndsWith("_Mag") && t.parent == _gun) _mag = t;
+                else if (t.name.EndsWith("_Pump") && t.parent == _gun) { _pump = t; _pumpRest = t.localPosition; }
             }
             if (_mag) { _magPos = _mag.localPosition; _magRot = _mag.localRotation; }
             if (DualPistol.IsDualView(id) && _socketWpnL) BuildLeftGun(prefab, id);
@@ -506,6 +515,65 @@ namespace BattleLife.Weapons
     /// <summary>Pure math behind <see cref="ViewModel"/> (rig placement, clip weights, magazine frames) for EditMode tests.</summary>
     public static class ViewModelMath
     {
+        /// md's pump travel for one clip: millimetres toward the stock, one value per frame at fps (model scale 1).
+        public sealed class PumpCurve
+        {
+            public float fps, seconds;
+            public float[] mm;
+            public int Frames => mm?.Length ?? 0;
+            /// Travel at clip time t, linear between frames; before 0 the first value, after the end the last.
+            public float MmAt(float t)
+            {
+                if (mm == null || mm.Length == 0 || fps <= 0f) return 0f;
+                float f = Mathf.Clamp(t * fps, 0f, mm.Length - 1);
+                int i = Mathf.Min((int)f, mm.Length - 1);
+                return i >= mm.Length - 1 ? mm[mm.Length - 1] : Mathf.Lerp(mm[i], mm[i + 1], f - i);
+            }
+        }
+
+        /// Reads clips.<clip>.pump_mm (and fps / seconds, the clip's own or the file's) from md's anims JSON. Frame count
+        /// comes from the array, nothing is assumed about the length. Null when the clip has no pump travel.
+        public static PumpCurve ParsePump(string json, string clip)
+        {
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(clip)) return null;
+            int at = json.IndexOf("\"" + clip + "\"", System.StringComparison.Ordinal);
+            if (at < 0) return null;
+            int open = json.IndexOf('{', at);
+            if (open < 0) return null;
+            int depth = 0, close = -1;
+            for (int i = open; i < json.Length && close < 0; i++)
+            {
+                if (json[i] == '{') depth++;
+                else if (json[i] == '}' && --depth == 0) close = i;
+            }
+            if (close < 0) return null;
+            string block = json.Substring(open, close - open + 1);
+            var arr = System.Text.RegularExpressions.Regex.Match(block, "\"pump_mm\"\\s*:\\s*\\[([^\\]]*)\\]");
+            if (!arr.Success) return null;
+            var parts = arr.Groups[1].Value.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries);
+            var mm = new float[parts.Length];
+            for (int i = 0; i < parts.Length; i++) mm[i] = float.Parse(parts[i].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            string outside = json.Remove(open, close - open + 1);
+            float fps = Number(block, "fps") ?? Number(outside, "fps") ?? 0f;
+            if (fps <= 0f || mm.Length == 0) return null;
+            return new PumpCurve { fps = fps, mm = mm, seconds = Number(block, "seconds") ?? (mm.Length - 1) / fps };
+        }
+
+        static float? Number(string json, string key)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\"\\s*:\\s*(-?[0-9.]+)");
+            return m.Success ? float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : (float?)null;
+        }
+
+        /// The pump's local position: rest, moved toward the stock (-Z, model metres) by the curve at clip time, times
+        /// the fire layer's weight and (1 - reload weight). No curve: rest.
+        public static Vector3 PumpPosition(Vector3 rest, PumpCurve curve, float clipTime, float fireWeight, float reloadWeight)
+        {
+            if (curve == null) return rest;
+            float m = curve.MmAt(clipTime) * 0.001f * Mathf.Clamp01(fireWeight) * (1f - Mathf.Clamp01(reloadWeight));
+            return rest + Vector3.back * m;
+        }
+
         /// Local pose for the rig pivot so that `point` (a pose given in pivot space) lands on `target` (camera space,
         /// looking along the camera): pivot = target * point^-1.
         public static void Solve(Matrix4x4 point, out Vector3 pos, out Quaternion rot, Vector3 target = default)
