@@ -6,7 +6,7 @@
 FPA = list(SCRIPT_ARGS); FRD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; SCRIPT_ARGS = [FPA[0].rsplit("/", 1)[0], FRD + "final", "none", FPA[5] if len(FPA) > 5 else "270", FPA[6] if len(FPA) > 6 else "8"]
 _s = open(FRD + "sheet.py", encoding="utf-8").read(); exec(_s[:_s.index("FULL = (")])
 CULL = len(FPA) > 7 and FPA[7] == "1"; SKIN = FPA[8] if len(FPA) > 8 else "Recruit"
-AFOV = {"Sniper": 22, "SMG": 58, "Shotgun": 64, "Pistol": 62, "PistolOld": 62}; CSET = {"Pistol": "Pistol", "PistolOld": "Pistol", "SMG": "SMG", "Shotgun": "Shotgun"}; NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10)}
+AFOV = {"Sniper": 22, "SMG": 58, "Shotgun": 64, "ShotgunOld": 64, "Pistol": 62, "PistolOld": 62}; CSET = {"Pistol": "Pistol", "PistolOld": "Pistol", "SMG": "SMG", "Shotgun": "Shotgun", "ShotgunOld": "Shotgun"}; NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10), "Shotgun": (0, .03, .10) if os.environ.get("BL_SG_NUDGE", "1") == "1" else (0, 0, 0)}
 cam.data.clip_start = .05
 def simple(n, tag=""):
     k = "fpw_" + n; m = bpy.data.materials.get(k)

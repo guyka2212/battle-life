@@ -58,13 +58,15 @@ def pattern(rel, til):
     N = fld["N"][idx]; ax = np.abs(N).argmax(1); u = np.where(ax == 0, Pm[:, 1] * np.sign(N[:, 0]), np.where(ax == 1, -Pm[:, 0] * np.sign(N[:, 1]), Pm[:, 0])); v = np.where(ax == 2, Pm[:, 1] * np.sign(N[:, 2]), Pm[:, 2])
     x, y = u * SC * 8 * til * W_ - .5, v * SC * 8 * til * H_ - .5; x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - x0)[:, None], (y - y0)[:, None]; g = lambda i, j: a[(y0 + j) % H_, (x0 + i) % W_]
     return s2l((g(0, 0) * (1 - fx) + g(1, 0) * fx) * (1 - fy) + (g(0, 1) * (1 - fx) + g(1, 1) * fx) * fy)
+SHELL = (shells_f(Pm) < .0003) & (Pm[:, 0] < -.015); HULL = (S_ == ACCENT) & (SHELL | ((Pm[:, 2] < -.050) & (Pm[:, 1] < -.095) & (np.abs(Pm[:, 0]) < .0175))); BRASS = SHELL & (S_ == METAL)      # ammunition looks the same in every skin: red hulls, brass bases
 INFO = {}; bare = np.clip(edge * .9 + chips * .7, 0, 1)
 for sk, sl_ in WS.items():
     sv = lambda k: np.array([sl_[q][k] for q in SL], F); c = sv("baseColor")[S_] * tone[:, None]; b_ = S_ == BODY; tl = sl_["M_Wpn_Body"].get("tiling", 1)
     if "baseMap" in sl_["M_Wpn_Body"]: c = np.where(b_[:, None], pattern(sl_["M_Wpn_Body"]["baseMap"], tl) * tone[:, None], c)
+    c = np.where(HULL[:, None], np.array((.46, .040, .022), F) * tone[:, None], np.where(BRASS[:, None], np.array((.62, .40, .13), F) * tone[:, None], c))
     w = np.clip(edge * .55 + chips * .5, 0, 1)[:, None] * hard[:, None]; c = c * (1 - w) + np.maximum(c * 1.6, .30) * w; g = (dirt * .35)[:, None]; c = (c * (1 - g) + np.array((.035, .030, .024), F) * g * (.4 + c.mean(1, keepdims=True) * 2)) * (.6 + .4 * AO)[:, None]
     T_["b_" + sk] = save_png(TEXD + "/T_Wpn_Shotgun_%s_BaseColor.png" % sk, l2s(tex_of(np.clip(c, 0, 1))), data=False)
-    I_ = sv("emissionIntensity"); top = float(I_.max()); e_ = sv("emission")[S_] * (I_[S_] / top)[:, None]
+    I_ = sv("emissionIntensity"); top = float(I_.max()); e_ = sv("emission")[S_] * (I_[S_] / top * ~HULL)[:, None]
     if "emissionMap" in sl_["M_Wpn_Body"]: e_ = np.where(b_[:, None], pattern(sl_["M_Wpn_Body"]["emissionMap"], tl) * float(I_[0]) / top, e_)
     T_["e_" + sk] = save_png(TEXD + "/T_Wpn_Shotgun_%s_Emission.png" % sk, l2s(tex_of(np.clip(e_, 0, 1))), data=False)
     if sk == "Gunmetal":                                                                                              # one shared mask map (WeaponSkinSet holds no per-skin mask)
@@ -93,4 +95,4 @@ for k, o in pc.items():
     o.scale = (SC,) * 3
 for o in (body, mag, pump): o.hide_render = True; o.hide_set(True)
 bpy.ops.wm.save_as_mainfile(filepath=OUTD + "/" + NAME + "_v2.blend", compress=True)
-result = {"body": len(body.data.polygons), "mag": len(mag.data.polygons), "pump": len(pump.data.polygons), "cover": round(float(m.mean()), 3), "mats": [x.name for x in body.data.materials], "log": log}
+result = {"body": len(body.data.polygons), "mag": len(mag.data.polygons), "pump": len(pump.data.polygons), "cover": round(float(m.mean()), 3), "shell texels": [int(HULL.sum()), int(BRASS.sum())], "mats": [x.name for x in body.data.materials], "log": log}

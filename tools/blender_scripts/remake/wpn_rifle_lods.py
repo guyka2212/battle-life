@@ -1,4 +1,4 @@
-# md remake: LOD1 / LOD2 of an approved gun (rifle, pistol) as separate, drop-in FBX files (LOD0 is only read). args: <SM_Wpn_X fbx> <out folder> <preview png> [LOD1 tris=6000] [LOD2 tris=2000]
+# md remake: LOD1 / LOD2 of an approved gun (rifle, pistol, shotgun with its pump) as separate, drop-in FBX files (LOD0 is only read). args: <SM_Wpn_X fbx> <out folder> <preview png> [LOD1 tris=6000] [LOD2 tris=2000]
 # Same object names, hierarchy, pivots, sockets, material slots (order too), UVMap + UVTile. The display quad is kept as it is; normals: face-area weighted, split at 32 degrees.
 import bpy, bmesh, math, os, numpy as np
 from mathutils import Matrix, Vector
@@ -13,8 +13,8 @@ def slots(o):
     return d
 def only(o): [x.select_set(False) for x in vl.objects]; o.select_set(True); vl.objects.active = o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; TK = 1 if "Rifle" in BD else .28; RX = Matrix.Rotation(math.radians(90), 4, 'X'); T0 = {n: sum(slots(L0[n]).values()) for n in (BD, MG)}; result["LOD0"] = {n: slots(L0[n]) for n in (BD, MG)}
-for n in (BD, MG): L0[n].name = "L0_" + n
+L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; PU = BD + "_Pump"; TK = .28 if "Pistol" in BD else 1; MS = (BD, MG) + ((PU,) if PU in L0 else ()); RX = Matrix.Rotation(math.radians(90), 4, 'X'); result["LOD0"] = {n: slots(L0[n]) for n in MS}
+for n in MS: L0[n].name = "L0_" + n
 def decim(src, target, small):
     """src: LOD0 object -> new object in Blender axes, local to its pivot"""
     me = src.data.copy(); me.transform(RX); o = bpy.data.objects.new("tmp", me); sc.collection.objects.link(o); names = [m.name.split(".")[0] for m in me.materials]; keep = {names.index(k) for k in ("M_Wpn_Display", "M_Wpn_Glow", "Glass") if k in names}
@@ -37,21 +37,22 @@ def decim(src, target, small):
         else: lo = m.ratio
     m.ratio = lo; only(o); bpy.ops.object.modifier_apply(modifier="d"); [p.__setattr__("use_smooth", True) for p in o.data.polygons]
     bpy.ops.mesh.customdata_custom_splitnormals_clear(); o.data.set_sharp_from_angle(angle=math.radians(32)); d = o.modifiers.new("n", 'WEIGHTED_NORMAL'); d.keep_sharp = True; d.weight = 100; bpy.ops.object.modifier_apply(modifier="n"); o.vertex_groups.clear(); return o
-SHOW = [(L0[BD], L0[MG])]
+SHOW = [tuple(L0[n] for n in MS)]
 for k, tot in enumerate(TG, 1):
-    tm = round(tot * (.09 if TK == 1 else .12)); b = decim(L0[BD], tot - tm, (.006, .016)[k - 1] * TK); g = decim(L0[MG], tm, (.006, .012)[k - 1] * TK); keepn = {}
-    for n in (BD, MG) + tuple(x for x in L0 if x not in (BD, MG)):
+    tm = round(tot * (.09 if TK == 1 else .12)); tp = round(tot * .10) if PU in MS else 0; b = decim(L0[BD], tot - tm - tp, (.006, .016)[k - 1] * TK); pu = decim(L0[PU], tp, (.006, .012)[k - 1]) if tp else None; g = decim(L0[MG], tm, (.006, .012)[k - 1] * TK); keepn = {}
+    for n in MS + tuple(x for x in L0 if x not in MS):
         x = bpy.data.objects.get(n)
         if x: x.name = "hold_" + n; keepn[n] = x
     b.name = BD; b.data.name = BD; g.name = MG; g.data.name = MG; g.parent = b; g.location = L0[MG].matrix_world.translation; objs = [b, g]
+    if pu: pu.name = PU; pu.data.name = PU; pu.parent = b; pu.location = L0[PU].matrix_world.translation; objs.append(pu)
     for n, e in L0.items():
-        if n not in (BD, MG): q = bpy.data.objects.new(n, None); sc.collection.objects.link(q); q.empty_display_size = .03; q.parent = b; q.matrix_basis = e.matrix_world @ RX.inverted(); objs.append(q); assert q.name == n, q.name
+        if n not in MS: q = bpy.data.objects.new(n, None); sc.collection.objects.link(q); q.empty_display_size = .03; q.parent = b; q.matrix_basis = e.matrix_world @ RX.inverted(); objs.append(q); assert q.name == n, q.name
     vl.update(); fn = OUT + "/%s_LOD%d.fbx" % (BD, k); export_fbx(objs, fn)
     for x in objs: x.name = "e%d_" % k + x.name
-    chk = imp(fn); N = nodes(chk); dv = {n: max(abs(p - q) for p, q in zip(N[n], REF[n])) for n in REF}; s = {n: slots(chk[n]) for n in (BD, MG)}
-    result["LOD%d" % k] = dict(tris=sum(sum(v.values()) for v in s.values()), slots=s, same_nodes=sorted(N) == sorted(REF), node_error=max(dv.values()), slot_order=[[m.name.split(".")[0] for m in chk[n].data.materials] == [m.name.split(".")[0] for m in L0[n].data.materials] for n in (BD, MG)], uvs=[u.name for u in chk[BD].data.uv_layers])
+    chk = imp(fn); N = nodes(chk); dv = {n: max(abs(p - q) for p, q in zip(N[n], REF[n])) for n in REF}; s = {n: slots(chk[n]) for n in MS}
+    result["LOD%d" % k] = dict(tris=sum(sum(v.values()) for v in s.values()), slots=s, same_nodes=sorted(N) == sorted(REF), node_error=max(dv.values()), slot_order=[[m.name.split(".")[0] for m in chk[n].data.materials] == [m.name.split(".")[0] for m in L0[n].data.materials] for n in MS], uvs=[u.name for u in chk[BD].data.uv_layers])
     for n, x in chk.items(): x.name = "c%d_" % k + n
-    SHOW.append((chk[BD], chk[MG]))
+    SHOW.append(tuple(chk[n] for n in MS))
     for x in objs: bpy.data.objects.remove(x, do_unlink=True)
     for n, x in keepn.items(): x.name = n
 # ---------------------------------------------------------------- preview: the three LODs, near and at the distance they are meant for
@@ -59,9 +60,9 @@ TX = os.path.dirname(SRC) + "/Textures/T_%s_" % BD[3:]; M = bpy.data.materials.n
 def tx(f, cs): t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(TX + f); t.image.colorspace_settings.name = cs; return t
 nt.links.new(tx("Gunmetal_BaseColor.png", "sRGB").outputs[0], bs.inputs["Base Color"]); mm = tx("MaskMap.png", "Non-Color"); sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(mm.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[0], bs.inputs["Metallic"]); iv = nt.nodes.new("ShaderNodeMath"); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1; nt.links.new(mm.outputs[1], iv.inputs[1]); nt.links.new(iv.outputs[0], bs.inputs["Roughness"])
 nm = nt.nodes.new("ShaderNodeNormalMap"); nm.uv_map = "UVMap"; nt.links.new(tx("Normal.png", "Non-Color").outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], bs.inputs["Normal"])
-for i, (b, g) in enumerate(SHOW):
-    b.location.z -= (.42 if TK == 1 else .21) * i
-    for o in (b, g):
+for i, gs in enumerate(SHOW):
+    gs[0].location.z -= (.42 if TK == 1 else .21) * i
+    for o in gs:
         for j, m in enumerate(o.data.materials):
             if m.name.split(".")[0] not in ("Glass", "M_Wpn_Display"): o.data.materials[j] = M
 for o in bpy.data.objects:
