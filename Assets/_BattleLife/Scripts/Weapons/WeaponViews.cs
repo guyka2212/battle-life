@@ -14,6 +14,8 @@ namespace BattleLife.Weapons
         public GameObject[] rifleLods = Array.Empty<GameObject>();
         /// md's lighter pistols (SM_Wpn_Pistol_LOD1 / _LOD2), for both guns of the pair.
         public GameObject[] pistolLods = Array.Empty<GameObject>();
+        /// md's lighter shotguns (SM_Wpn_Shotgun_LOD1 / _LOD2), pump included.
+        public GameObject[] shotgunLods = Array.Empty<GameObject>();
 
         /// Lower LODs for a gun model (other players' and bots' guns), empty when md made none.
         public GameObject[] LodsFor(GameObject model)
@@ -21,6 +23,7 @@ namespace BattleLife.Weapons
             if (!model) return Array.Empty<GameObject>();
             if (model == rifle && rifleLods != null) return rifleLods;
             if (model == pistol && pistolLods != null) return pistolLods;
+            if (model == shotgun && shotgunLods != null) return shotgunLods;
             return Array.Empty<GameObject>();
         }
         /// Height (model space) of the first clear line over each gun: the solid optic blocks below it.

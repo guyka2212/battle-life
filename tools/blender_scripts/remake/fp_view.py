@@ -1,5 +1,5 @@
 # md remake: first-person views, posed the way ViewModel.cs does it: gun on Socket_Weapon with identity rotation, camera on Socket_Camera
-# (moved by HipNudge) at 78 degrees vertical FOV, or 0.13 m behind Socket_ADS along the gun at the weapon's aim FOV. Near clip 0.05.
+# (moved by HipNudge) at 78 degrees vertical FOV, or 0.13 m behind Socket_ADS along the gun at the weapon's aim FOV. Near clip 0.01 (PlayerCameraRig.NearClip).
 #   args: <out png> <arms folder> <anims fbx> <rows> <cols> [tile height] [samples] [cull 0/1] [skin]
 #   rows = guns (AssaultRifle,Pistol,...), cols = clip:frame, or ads:clip:frame, or sprint:frame (walk clip + ViewModel's running bob)
 #   AssaultRifle / Pistol = the remade ones in remake/final (AssaultRifleOld / PistolOld = the shipped ones), the other guns = Assets.
@@ -7,7 +7,8 @@ FPA = list(SCRIPT_ARGS); FRD = r"C:/Users/User/Documents/battle life/battle life
 _s = open(FRD + "sheet.py", encoding="utf-8").read(); exec(_s[:_s.index("FULL = (")])
 CULL = len(FPA) > 7 and FPA[7] == "1"; SKIN = FPA[8] if len(FPA) > 8 else "Recruit"
 AFOV = {"Sniper": 22, "SMG": 58, "Shotgun": 64, "ShotgunOld": 64, "Pistol": 62, "PistolOld": 62}; CSET = {"Pistol": "Pistol", "PistolOld": "Pistol", "SMG": "SMG", "Shotgun": "Shotgun", "ShotgunOld": "Shotgun"}; NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10), "Shotgun": (0, .03, .10) if os.environ.get("BL_SG_NUDGE", "1") == "1" else (0, 0, 0)}
-cam.data.clip_start = .05
+if os.environ.get("BL_NUDGE"): NUDGE["Rifle"] = NUDGE["Shotgun"] = tuple(float(q) for q in os.environ["BL_NUDGE"].split(","))      # try another HipNudge on the long guns
+cam.data.clip_start = .01                                           # PlayerCameraRig.NearClip
 def simple(n, tag=""):
     k = "fpw_" + n; m = bpy.data.materials.get(k)
     if m: return m

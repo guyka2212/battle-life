@@ -520,6 +520,7 @@ namespace BattleLife.Weapons
         public static Vector3 HipNudge(string set) => set switch
         {
             "Pistol" => new Vector3(0f, 0.055f, -0.03f),
+            "Shotgun" => new Vector3(0f, 0.02f, 0.05f),   // md's remade shotgun (mt, 2026-12-25)
             "Rifle" => new Vector3(0f, 0.03f, 0.10f),   // rifle, LMG, sniper: right hand out of the view's corner
             _ => Vector3.zero,
         };

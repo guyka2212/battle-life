@@ -60,6 +60,7 @@ namespace BattleLife.EditorTools
             v.sniper = W("Sniper"); v.lmg = W("LMG"); v.energy = W("EnergyRifle");
             v.rifleLods = new[] { W("AssaultRifle_LOD1"), W("AssaultRifle_LOD2") }.Where(g => g).ToArray();
             v.pistolLods = new[] { W("Pistol_LOD1"), W("Pistol_LOD2") }.Where(g => g).ToArray();
+            v.shotgunLods = new[] { W("Shotgun_LOD1"), W("Shotgun_LOD2") }.Where(g => g).ToArray();
             ArtIntegrationBuilder.BuildArms(v);
             v.pistolClear = ClearLine(v.pistol); v.smgClear = ClearLine(v.smg);
             v.shotgunClear = ClearLine(v.shotgun); v.rifleClear = ClearLine(v.rifle);

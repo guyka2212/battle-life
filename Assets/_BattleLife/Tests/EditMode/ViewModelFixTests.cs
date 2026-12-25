@@ -18,6 +18,7 @@ namespace BattleLife.Tests
         {
             Assert.AreEqual(new Vector3(0f, 0.03f, 0.10f), ViewModelMath.HipNudge("Rifle"));
             Assert.AreEqual(new Vector3(0f, 0.055f, -0.03f), ViewModelMath.HipNudge("Pistol"));
+            Assert.AreEqual(new Vector3(0f, 0.02f, 0.05f), ViewModelMath.HipNudge("Shotgun"));
             Assert.AreEqual(Vector3.zero, ViewModelMath.HipNudge("Unknown"));
         }
     }
