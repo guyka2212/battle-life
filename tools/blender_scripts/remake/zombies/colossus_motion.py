@@ -25,6 +25,7 @@ def solve(p):
     for h, (kind, s, base) in LEG.items():
         a, b, c = [A3(x[s]) for x in ((SH, EL, WR) if kind == "Front" else (HP, KN, AN))]; off, Rh = g("feet", {}).get(h, ((0, 0, 0), np.eye(3))); J, W = ap(D[base], a), c + A3(off); l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c - b); v = W - J; d = np.linalg.norm(v)
         if d > (l1 + l2) * .999: OVER.append((h, round(d - l1 - l2, 3))); d = (l1 + l2) * .999
+        if d < abs(l1 - l2) * 1.07: FOLD.append((h, round(d - abs(l1 - l2), 3))); d = max(d, abs(l1 - l2) * 1.001)
         v = v / np.linalg.norm(v); po = b - (a + (c - a) * (b - a).dot(c - a) / (c - a).dot(c - a)); po = D[base][:3, :3] @ po * .5 + po * .5; po = po - v * po.dot(v); po /= np.linalg.norm(po); x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); K = J + v * x + po * math.sqrt(max(l1 * l1 - x * x, 1e-6)); W2 = J + v * d; n0_ = np.cross(b - a, c - b); n1 = np.cross(K - J, W2 - K); x_ = LEG[h][0]; sfx = "_" + h[-1]
         for nm, p0, p1, q0, q1 in ((x_ + "Upper" + sfx, a, b, J, K), (x_ + "Lower" + sfx, b, c, K, W2)): R = fr(q1 - q0, n1) @ fr(p1 - p0, n0_).T; D[nm] = about(p0, R, q0 - p0)
         D[h] = about(c, Rh, W2 - c)
@@ -32,7 +33,7 @@ def solve(p):
             u = A3(ch[1]) - A3(ch[0]); ax = np.cross(u, (0, 0, 1)); ax /= np.linalg.norm(ax); cu = g("digits", {}).get((h, i + 1), (0, 0, 0)); par = h; k = 1
             while "%s_Digit%d_%d" % (h, i + 1, k) in RM: n = "%s_Digit%d_%d" % (h, i + 1, k); D[n] = D[par] @ about(HEADP[n], rot(ax, cu[k - 1])); par = n; k += 1
     return D
-OVER = []
+OVER = []; FOLD = []
 # ---------------------------------------------------------------- worms
 WA = [nrm(np.cross(d, (0, 0, 1))) * -1. for d in WD]; WU = [np.cross(d, a) * 1. for d, a in zip(WD, WA)]; WU = [u if u[2] > 0 else -u for u in WU]; DEP = [float((A3(HW(hx, face_y(hx, ht), ht)) - WB[i]) @ WD[i]) for i, (hx, ht, r) in enumerate(HOLES)]; TL = 10.0; M_ = 72
 def polyline(i, e, ang):
@@ -78,7 +79,7 @@ def idle(t):
     T = IDLE_T; tap = lambda c: 26 * max(0, math.sin(math.pi * min(1, max(0, (t - c) / .34)))); q = dict(pelvis=(.07 * S2(t, T), .03 * S2(t, T, 1, .2), .045 * S2(t, T, 2)), pelvis_roll=1.6 * S2(t, T, 1, .05), spine_down=1.0 * S2(t, T, 2, .1), chest_down=1.6 * S2(t, T, 2, .2), chest_yaw=2.0 * S2(t, T, 1, .1), neck_yaw=5 * S2(t, T, 1, .3), neck_down=2 * S2(t, T, 2, .45), head_yaw=7 * S2(t, T, 1, .36) + 2.5 * S2(t, T, 3, .1), head_roll=4 * S2(t, T, 1, .6), head_down=2.5 * S2(t, T, 2, .55), jaw=5 + 4 * S2(t, T, 2, .3) + 1.5 * S2(t, T, 5))
     q["rag_head"] = (3.5 * S2(t, T, 2, .7), 0, -5 * S2(t, T, 1, .52)); q["rag_belly"] = (3 * S2(t, T, 2, .3), 0, -4 * S2(t, T, 1, .2)); q["reach"] = [(9 * S2(t, T, 2 + i % 2, .21 * i), 14 * S2(t, T, 1 + i, .37 * i), 8 * S2(t, T, 3 - i % 2, .13 * i)) for i in range(4)]
     q["digits"] = {("Hand_R", 2): (tap(1.1) + tap(1.62), 0, 0), ("Hand_R", 1): (tap(1.24), 0, 0), ("Hand_L", 3): (tap(4.0) + tap(4.4), 0, 0)}; return q
-STRIKE_T = 3.2; HIT = (1.40, 1.75); TGT = [(-.10, -6.75, 1.45), (.42, -6.35, 1.50), (.55, -6.55, 1.15), (.12, -6.45, .80), (-.52, -6.30, 1.00)]
+STRIKE_T = 3.2; STEP = (.45, -.10); HIT = (1.40, 1.75); TGT = [(-.10, -6.75, 1.45), (.42, -6.35, 1.50), (.55, -6.55, 1.15), (.12, -6.45, .80), (-.52, -6.30, 1.00)]
 def mixp(a, b, w):
     out = {}
     for k in set(a) | set(b):
@@ -89,11 +90,15 @@ def mixp(a, b, w):
         else: out[k] = (u or 0) * (1 - w) + (v or 0) * w
     return out
 def strike(t):
-    rear = dict(pelvis=(0, .30, -.05), pelvis_down=-4, spine_down=-3, chest_down=-7, neck_down=-14, head_down=-12, jaw=16, rag_head=(8, 0, 0), rag_belly=(5, 0, 0)); low_ = dict(pelvis=(0, -.12, -.55), pelvis_down=5, spine_down=6, chest_down=9, neck_down=0, head_down=-16, jaw=24, rag_head=(-8, 0, 0)); lunge = dict(pelvis=(0, -.34, -.72), pelvis_down=6, spine_down=7, chest_down=10, neck_down=-2, head_down=-20, jaw=34, rag_head=(-26, 0, 0), rag_belly=(-14, 0, 0))
+    rear = dict(pelvis=(0, .30, -.05), pelvis_down=-4, spine_down=-3, chest_down=-7, neck_down=-14, head_down=-12, jaw=16, rag_head=(8, 0, 0), rag_belly=(5, 0, 0)); low_ = dict(pelvis=(0, .10, -.26), pelvis_down=5, spine_down=6, chest_down=14, neck_down=20, head_down=-34, jaw=24, rag_head=(-8, 0, 0)); lunge = dict(pelvis=(0, -.10, -.33), pelvis_down=5, spine_down=6, chest_down=16, neck_down=22, head_down=-40, jaw=34, rag_head=(-26, 0, 0), rag_belly=(-14, 0, 0))
     rest = idle(0.); ks = [(0, rest), (.55, rear), (1.22, low_), (1.40, lunge), (1.80, lunge), (2.35, low_), (3.2, rest)]
     for (a, u), (b, v) in zip(ks[:-1], ks[1:]):
         if t <= b: q = mixp(u, v, st(a, b, t)); break
     else: q = dict(rest)
+    step = lambda a, b, c, d_: (st(a, b, t) * (1 - st(c, d_, t)), .22 * (math.sin(math.pi * min(1, max(0, (t - a) / (b - a)))) + math.sin(math.pi * min(1, max(0, (t - c) / (d_ - c))))))      # each hand is lifted and set down wider during the warning, and brought back at the end
+    f_ = {}
+    for h_, sx, tm in (("Hand_R", -1, (.10, .45, 2.35, 2.75)), ("Hand_L", 1, (.42, .80, 2.70, 3.10))): w_, up_h = step(*tm); f_[h_] = ((sx * STEP[0] * w_, STEP[1] * w_, up_h), np.eye(3))
+    q["feet"] = f_
     sh = st(.55, .9, t) * (1 - st(1.25, 1.32, t)); q["head_yaw"] = q.get("head_yaw", 0) * (1 - st(0, .4, t) + st(2.6, 3.2, t)) + 1.6 * sh * math.sin(t * 75); q["head_roll"] = q.get("head_roll", 0) + 1.3 * sh * math.sin(t * 61); q.setdefault("reach", [(0, 0, 0)] * 4); q["reach"] = [tuple(A3(q["reach"][i]) + A3((22, 10 * (-1) ** i, 0)) * st(.5, 1.2, t) * (1 - st(2., 3., t)) * (.6 + .4 * math.sin(t * 17 + i))) for i in range(4)]; return q
 def strike_lines(t, D):
     out = []; IH = np.linalg.inv(D["Head"])

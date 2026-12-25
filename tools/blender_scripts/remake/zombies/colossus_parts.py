@@ -9,7 +9,7 @@ def crack(P): return sstep(.035, 0, np.abs(noise(warp(P), 9, 3))) * sstep(-.02, 
 def bone_m(P): return .0016 * fbm(P, 48, 3, 5) - .0028 * crack(P) - .0020 * sstep(.35, .6, noise(P, 70, 6))
 def cloth_m(P): return .0010 * np.sin(P[:, 1] * 900) * np.sin(P[:, 2] * 900) + .004 * fbm(P, 12, 2)
 def skinc(P, k=.62, s=2): n = fbm(P, 3.1, 3, s); m = fbm(P, 15, 3, s + 3); c = mixc(tl(SK, P), SKD, k + 1.3 * n + .5 * m); c = mixc(c, RAWD, sstep(.12, .45, fbm(P, 4.2, 3, s + 7)) * .7); return mixc(c, DIRT, sstep(.05, 0, np.abs(noise(warp(P, .06, 4), 5, s + 2))) * .30)      # veins
-def bonec(P, k=.5, s=3): n = fbm(P, 6, 4, s); c = mixc(tl(BONE_, P), BONED, k + 1.4 * n); return mixc(c, DIRT, .60 * crack(P) + .5 * sstep(.35, .6, noise(P, 70, 6)))
+def bonec(P, k=.5, s=3): n = fbm(P, 6, 4, s); c = mixc(tl(BONE_, P), BONED, k + 1.4 * n); return mixc(c, DIRT, .60 * crack(P) + .22 * sstep(.35, .6, noise(P, 70, 6)))
 # ---------------------------------------------------------------- joints
 SH = {s: (s * .62, -.55, 3.05) for s in (1, -1)}; EL = {1: (1.72, -.28, 4.72), -1: (-1.62, -.42, 4.86)}; WR = {1: (1.38, -1.62, .98), -1: (-1.30, -2.0, .98)}
 HP = {s: (s * .42, 1.42, 2.85) for s in (1, -1)}; KN = {1: (1.30, 2.02, 4.62), -1: (-1.38, 1.75, 4.74)}; AN = {1: (1.42, 2.62, .72), -1: (-1.52, 2.18, .72)}; LR = {1: "L", -1: "R"}
@@ -66,13 +66,13 @@ def hand(n, wr, palm, digs_, r, red, h, tris):
         a = math.radians(ang); u = np.array((math.sin(a), -math.cos(a), 0)); k0 = palm + u * .13; k1 = palm + u * (.13 + L * .32) + (0, 0, hz); k2 = palm + u * (.13 + L * .70); k2[2] = palm[2] * .55 + hz * .25; k3 = palm + u * (.13 + L * .86); k3[2] = .006; ch.append([k0, k1, k2, k3])
     DIG[n] = ch
     def f(P):
-        d = chain(P, [tuple(wr), tuple(palm)], [r * 1.05, r * 1.25])[0]
+        d = chain(P, [tuple(wr), tuple(palm)], [r * (1.05 if red else .88), r * 1.25])[0]
         for c in ch:
             e = chain(P, [tuple(x) for x in c], [r * .58, r * .42, r * .33, .006], .012)[0]
             for j in (1, 2): e = smin(e, np.linalg.norm(P - V(*c[j]), axis=1) - r * (.60 if j == 1 else .48), .03)
             d = smin(d, e, .05)
         return d - .004 * fbm(P, 16, 3) - .004 * fibres(P, wr, palm, 9)
-    def tt(P): return sstep(r * 1.3, r * 2.6, np.linalg.norm(P - V(*palm), axis=1)) * ((P[:, 2] < wr[2] - .02) | (np.hypot(P[:, 0] - palm[0], P[:, 1] - palm[1]) > .22))
+    def tt(P): return sstep(r * 1.5, r * 3.0, chain(P, [tuple(wr), tuple(palm)], [0., 0.])[0] + .02 * noise(P, 16, 3))        # flesh runs over the palm, the fingers come out of it as bare bone
     def cl(P, N):
         w = fibres(P, wr, palm, 9); w2 = fibres(P, wr, palm, 31, 6); base = mixc(tl(RAW * .72, P), RAWD, .52 - .5 * w - .28 * w2) if red else mixc(skinc(P, .75, 4), DIRT, .45); q = mixc(base, bonec(P, .30) if red else mixc(bonec(P, .9), SKD, .55), tt(P)); return mixc(q, DIRT, sstep(.16, .0, P[:, 2]) * .75), n0(P)
     A = np.array(ch).reshape(-1, 3); part(n, f, cl, np.minimum(A.min(0), wr) - .15, np.maximum(A.max(0), wr) + .15, h, tris, bone_m if red else skin_m)
