@@ -17,7 +17,7 @@ def shot(yaw, pit, tgt, size, asp):
     sc.render.resolution_x, sc.render.resolution_y = int(TH * asp), TH; sc.render.filepath = OUT + "/_t.png"; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(sc.render.filepath, check_existing=False); a = np.empty(im.size[0] * im.size[1] * 4, F); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4).copy(); bpy.data.images.remove(im); os.remove(OUT + "/_t.png"); return a
 def save(rows, name):
     A = np.concatenate([np.concatenate([x for t in r for x in (t, np.full((TH, 6, 4), .02, F))][:-1], 1) for r in rows][::-1], 0); A[..., 3] = 1; im = bpy.data.images.new("g", A.shape[1], A.shape[0]); im.pixels.foreach_set(A.ravel()); im.filepath_raw = OUT + "/" + name; im.file_format = 'JPEG'; sc.render.image_settings.quality = 90; im.save(); result[name] = [A.shape[1], A.shape[0]]
-C, S = ((0, .2, 2.45), 5.7) if K == "COL" else ((0, .25, 1.38), 3.2); N = "colossus" if K == "COL" else "brood"
+C, S = ((0, .1, 2.42), 6.5) if K == "COL" else ((0, .25, 1.28), 3.5); N = "colossus" if K == "COL" else "brood"
 V4 = [(0, 3, C, S, .95), (-90, 3, C, S, 1.25), (180, 3, C, S, .95), (-38, 8, C, S, 1.1)]
 if "quick" in VS: save([[shot(*v) for v in V4]], N + "_quick.jpg")
 if "views" in VS: save([[shot(*v) for v in V4]], N + "_views.jpg")
