@@ -38,4 +38,4 @@ if len(AR0) > 6:
         b = A_.acts[n]; d = 0
         for q in range(9): fa, fb = [int(round(z.frame_range[0] + (z.frame_range[1] - z.frame_range[0]) * q / 8)) for z in (a, b)]; P, Q = ev(A_.rig, a, fa), ev(A_.rig, b, fb); d = max(d, max((P[k].translation - Q[k].translation).length * 1000 for k in P))
         w[n] = [round(d, 3), tuple(a.frame_range) == tuple(b.frame_range)]
-    result["clips in both"] = len(w); result["largest difference mm"] = max(v[0] for v in w.values()); result["same length"] = all(v[1] for v in w.values()); result["new"] = sorted(set(A_.acts) - set(old)); result["missing"] = sorted(set(old) - set(A_.acts))
+    result["different clips: mm, same length"] = {n: v for n, v in w.items() if v[0] > .01 or not v[1]}; result["clips in both"] = len(w); result["largest difference mm"] = max(v[0] for v in w.values()); result["same length"] = all(v[1] for v in w.values()); result["new"] = sorted(set(A_.acts) - set(old)); result["missing"] = sorted(set(old) - set(A_.acts))
