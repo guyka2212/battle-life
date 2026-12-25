@@ -12,9 +12,17 @@ namespace BattleLife.Weapons
         public GameObject pistol, smg, shotgun, rifle, sniper, lmg, energy;
         /// md's lighter rifles (SM_Wpn_AssaultRifle_LOD1 / _LOD2): same objects, materials and sockets, fewer triangles.
         public GameObject[] rifleLods = Array.Empty<GameObject>();
+        /// md's lighter pistols (SM_Wpn_Pistol_LOD1 / _LOD2), for both guns of the pair.
+        public GameObject[] pistolLods = Array.Empty<GameObject>();
 
         /// Lower LODs for a gun model (other players' and bots' guns), empty when md made none.
-        public GameObject[] LodsFor(GameObject model) => model && model == rifle && rifleLods != null ? rifleLods : Array.Empty<GameObject>();
+        public GameObject[] LodsFor(GameObject model)
+        {
+            if (!model) return Array.Empty<GameObject>();
+            if (model == rifle && rifleLods != null) return rifleLods;
+            if (model == pistol && pistolLods != null) return pistolLods;
+            return Array.Empty<GameObject>();
+        }
         /// Height (model space) of the first clear line over each gun: the solid optic blocks below it.
         /// Measured by the builder; only used for guns without an open sight (the holo frame sits above it).
         public float pistolClear = 0.055f, smgClear = 0.135f, shotgunClear = 0.125f, rifleClear = 0.155f;

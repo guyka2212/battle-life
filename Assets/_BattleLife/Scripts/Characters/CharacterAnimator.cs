@@ -293,6 +293,7 @@ namespace BattleLife.Characters
             foreach (var c in gun.GetComponentsInChildren<Collider>()) CharacterRig.SafeDestroy(c);
             var skins = WeaponSkinSet.Load();
             if (skins) skins.Apply(gun, weaponSkin ?? skins.SkinFor(WeaponId, null), prefab.name);   // the skin covers both guns
+            if (!_lod0Only) AddGunLods(gun, prefab, weaponSkin ?? (skins ? skins.SkinFor(WeaponId, null) : null));   // like the right gun
             var socket = CharacterRig.FindDeep(Model, DualPistol.HoldSocketL) ?? CharacterRig.FindDeep(Model, DualPistol.HoldSocketLFallback);
             _leftOnSocket = socket;
             // No socket yet: ride the left hand bone (so the gun follows death and culled frames), placed in LateUpdate.

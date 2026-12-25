@@ -22,6 +22,9 @@ MonoBehaviour:
   rifleLods:
   - {fileID: 919132149155446097, guid: 9fffced88a35c6e4591f565472476783, type: 3}
   - {fileID: 919132149155446097, guid: 0fa8ae47e3a29ef469c5b2504d102a1e, type: 3}
+  pistolLods:
+  - {fileID: 919132149155446097, guid: 21e3a93cb16d8fc4eb659601f238f7af, type: 3}
+  - {fileID: 919132149155446097, guid: a2f37e379a211124ab34ba3584b7731b, type: 3}
   pistolClear: 0.07000023
   smgClear: 0.13250017
   shotgunClear: 0.12250018

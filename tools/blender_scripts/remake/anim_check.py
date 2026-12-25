@@ -25,7 +25,7 @@ for m in J["clips"]:
     result[n] = o
 # aim: the Fire clip's spine and arms over each lower body, with the game's pitch turn on the spine (0.8 * pitch * 0.5, the avatar has no chest)
 def G(): return pb["RightHand"].matrix @ rig.data.bones["RightHand"].matrix_local.inverted()
-for ST_, FC in (("Rifle", "Fire"), ("Pistol", "Fire_R")):
+for ST_, FC in (("Rifle", "Fire"), ("Pistol", "Fire_R"), ("Smg", "Fire")):
     if "A_Soldier_" + ST_ + "CrouchIdle" not in A or "A_Soldier_" + ST_ + FC not in A: continue
     play("A_Soldier_" + ST_ + FC, 0); up = {b.name: b.matrix_basis.copy() for b in pb if not any(k in b.name for k in ("Hips", "Leg", "Foot", "Toes"))}; ref = G().to_3x3(); hipf = pb["Hips"].matrix.copy(); dirs = {}
     for n, f in (("Idle", 0), ("Walk", 10), ("Walk", 40), ("Run", 5), ("Run", 24), ("CrouchIdle", 0), ("CrouchWalk", 10), ("CrouchWalk", 34)):

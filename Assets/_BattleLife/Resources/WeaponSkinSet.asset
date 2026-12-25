@@ -967,6 +967,483 @@ MonoBehaviour:
       emissionMap: {fileID: 2800000, guid: 991c497e252580b41a337702ec9ac7e9, type: 3}
       tiling: 1
       uv: 1
+  - name: Gunmetal
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: fc810cc6aaf08654b95bd60df413918f, type: 3}
+      emissionMap: {fileID: 2800000, guid: 8b3e566af1ad0c34e9d184a638551972, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: fc810cc6aaf08654b95bd60df413918f, type: 3}
+      emissionMap: {fileID: 2800000, guid: 8b3e566af1ad0c34e9d184a638551972, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: fc810cc6aaf08654b95bd60df413918f, type: 3}
+      emissionMap: {fileID: 2800000, guid: 8b3e566af1ad0c34e9d184a638551972, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: fc810cc6aaf08654b95bd60df413918f, type: 3}
+      emissionMap: {fileID: 2800000, guid: 8b3e566af1ad0c34e9d184a638551972, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: fc810cc6aaf08654b95bd60df413918f, type: 3}
+      emissionMap: {fileID: 2800000, guid: 8b3e566af1ad0c34e9d184a638551972, type: 3}
+      tiling: 1
+      uv: 1
+  - name: Spartan
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 5e923b4b146c76044938cf14d4aa7a0b, type: 3}
+      emissionMap: {fileID: 2800000, guid: 66f50bde7b67c634d806a8d300bd7ce6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 5e923b4b146c76044938cf14d4aa7a0b, type: 3}
+      emissionMap: {fileID: 2800000, guid: 66f50bde7b67c634d806a8d300bd7ce6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 5e923b4b146c76044938cf14d4aa7a0b, type: 3}
+      emissionMap: {fileID: 2800000, guid: 66f50bde7b67c634d806a8d300bd7ce6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 5e923b4b146c76044938cf14d4aa7a0b, type: 3}
+      emissionMap: {fileID: 2800000, guid: 66f50bde7b67c634d806a8d300bd7ce6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 5e923b4b146c76044938cf14d4aa7a0b, type: 3}
+      emissionMap: {fileID: 2800000, guid: 66f50bde7b67c634d806a8d300bd7ce6, type: 3}
+      tiling: 1
+      uv: 1
+  - name: NeonCyan
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: d6bbe9cec563e2f4e8a239ee2d81134f, type: 3}
+      emissionMap: {fileID: 2800000, guid: f51986df0b70ede44925da7a106191f6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: d6bbe9cec563e2f4e8a239ee2d81134f, type: 3}
+      emissionMap: {fileID: 2800000, guid: f51986df0b70ede44925da7a106191f6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: d6bbe9cec563e2f4e8a239ee2d81134f, type: 3}
+      emissionMap: {fileID: 2800000, guid: f51986df0b70ede44925da7a106191f6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: d6bbe9cec563e2f4e8a239ee2d81134f, type: 3}
+      emissionMap: {fileID: 2800000, guid: f51986df0b70ede44925da7a106191f6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: d6bbe9cec563e2f4e8a239ee2d81134f, type: 3}
+      emissionMap: {fileID: 2800000, guid: f51986df0b70ede44925da7a106191f6, type: 3}
+      tiling: 1
+      uv: 1
+  - name: CarbonWeave
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 8ca80202c39702442b9aeeb6fb8eb149, type: 3}
+      emissionMap: {fileID: 2800000, guid: 81f9606467ec9344ab1c1911839e1a07, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 8ca80202c39702442b9aeeb6fb8eb149, type: 3}
+      emissionMap: {fileID: 2800000, guid: 81f9606467ec9344ab1c1911839e1a07, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 8ca80202c39702442b9aeeb6fb8eb149, type: 3}
+      emissionMap: {fileID: 2800000, guid: 81f9606467ec9344ab1c1911839e1a07, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 8ca80202c39702442b9aeeb6fb8eb149, type: 3}
+      emissionMap: {fileID: 2800000, guid: 81f9606467ec9344ab1c1911839e1a07, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 8ca80202c39702442b9aeeb6fb8eb149, type: 3}
+      emissionMap: {fileID: 2800000, guid: 81f9606467ec9344ab1c1911839e1a07, type: 3}
+      tiling: 1
+      uv: 1
+  - name: TigerStripe
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: f53ab4fa34e4ebb4f9c1d80bee2c9415, type: 3}
+      emissionMap: {fileID: 2800000, guid: 67e85dbbcbcfed74594eeed8a11d9142, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: f53ab4fa34e4ebb4f9c1d80bee2c9415, type: 3}
+      emissionMap: {fileID: 2800000, guid: 67e85dbbcbcfed74594eeed8a11d9142, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: f53ab4fa34e4ebb4f9c1d80bee2c9415, type: 3}
+      emissionMap: {fileID: 2800000, guid: 67e85dbbcbcfed74594eeed8a11d9142, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: f53ab4fa34e4ebb4f9c1d80bee2c9415, type: 3}
+      emissionMap: {fileID: 2800000, guid: 67e85dbbcbcfed74594eeed8a11d9142, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: f53ab4fa34e4ebb4f9c1d80bee2c9415, type: 3}
+      emissionMap: {fileID: 2800000, guid: 67e85dbbcbcfed74594eeed8a11d9142, type: 3}
+      tiling: 1
+      uv: 1
+  - name: NeonPulse
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 3c785a737b2654b40a70f199f6e351df, type: 3}
+      emissionMap: {fileID: 2800000, guid: 69b55ef8a88f78e4f8cba85845eeb0c6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 3c785a737b2654b40a70f199f6e351df, type: 3}
+      emissionMap: {fileID: 2800000, guid: 69b55ef8a88f78e4f8cba85845eeb0c6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 3c785a737b2654b40a70f199f6e351df, type: 3}
+      emissionMap: {fileID: 2800000, guid: 69b55ef8a88f78e4f8cba85845eeb0c6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 3c785a737b2654b40a70f199f6e351df, type: 3}
+      emissionMap: {fileID: 2800000, guid: 69b55ef8a88f78e4f8cba85845eeb0c6, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 3c785a737b2654b40a70f199f6e351df, type: 3}
+      emissionMap: {fileID: 2800000, guid: 69b55ef8a88f78e4f8cba85845eeb0c6, type: 3}
+      tiling: 1
+      uv: 1
+  - name: ArcticCamo
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 91cb2856879364740b24d3376baeaa5c, type: 3}
+      emissionMap: {fileID: 2800000, guid: 18b9c2034c9781a45a1b12f33f3a6f69, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 91cb2856879364740b24d3376baeaa5c, type: 3}
+      emissionMap: {fileID: 2800000, guid: 18b9c2034c9781a45a1b12f33f3a6f69, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 91cb2856879364740b24d3376baeaa5c, type: 3}
+      emissionMap: {fileID: 2800000, guid: 18b9c2034c9781a45a1b12f33f3a6f69, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 91cb2856879364740b24d3376baeaa5c, type: 3}
+      emissionMap: {fileID: 2800000, guid: 18b9c2034c9781a45a1b12f33f3a6f69, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 6
+      baseMap: {fileID: 2800000, guid: 91cb2856879364740b24d3376baeaa5c, type: 3}
+      emissionMap: {fileID: 2800000, guid: 18b9c2034c9781a45a1b12f33f3a6f69, type: 3}
+      tiling: 1
+      uv: 1
+  - name: Riftline
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 768f21d8e4ac7f248a4d1da3277c9760, type: 3}
+      emissionMap: {fileID: 2800000, guid: 9c388fccd544f544ea71cadeca633bcb, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 768f21d8e4ac7f248a4d1da3277c9760, type: 3}
+      emissionMap: {fileID: 2800000, guid: 9c388fccd544f544ea71cadeca633bcb, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 768f21d8e4ac7f248a4d1da3277c9760, type: 3}
+      emissionMap: {fileID: 2800000, guid: 9c388fccd544f544ea71cadeca633bcb, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 768f21d8e4ac7f248a4d1da3277c9760, type: 3}
+      emissionMap: {fileID: 2800000, guid: 9c388fccd544f544ea71cadeca633bcb, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 768f21d8e4ac7f248a4d1da3277c9760, type: 3}
+      emissionMap: {fileID: 2800000, guid: 9c388fccd544f544ea71cadeca633bcb, type: 3}
+      tiling: 1
+      uv: 1
+  - name: EmberWasp
+    mesh: SM_Wpn_Pistol
+    slots:
+    - slot: M_Wpn_Body
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 5055e4c2126d0f34fb165b872677606d, type: 3}
+      emissionMap: {fileID: 2800000, guid: 06e34e3130a31f8448d5a4e5d0713a82, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Metal
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 5055e4c2126d0f34fb165b872677606d, type: 3}
+      emissionMap: {fileID: 2800000, guid: 06e34e3130a31f8448d5a4e5d0713a82, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Grip
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 5055e4c2126d0f34fb165b872677606d, type: 3}
+      emissionMap: {fileID: 2800000, guid: 06e34e3130a31f8448d5a4e5d0713a82, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Accent
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 5055e4c2126d0f34fb165b872677606d, type: 3}
+      emissionMap: {fileID: 2800000, guid: 06e34e3130a31f8448d5a4e5d0713a82, type: 3}
+      tiling: 1
+      uv: 1
+    - slot: M_Wpn_Glow
+      baseColor: {r: 1, g: 1, b: 1, a: 1}
+      metallic: 0
+      smoothness: 0.5
+      emission: {r: 1, g: 1, b: 1, a: 1}
+      emissionIntensity: 10
+      baseMap: {fileID: 2800000, guid: 5055e4c2126d0f34fb165b872677606d, type: 3}
+      emissionMap: {fileID: 2800000, guid: 06e34e3130a31f8448d5a4e5d0713a82, type: 3}
+      tiling: 1
+      uv: 1
   items:
   - itemId: wpn_pistol_m9
     mesh: SM_Wpn_Pistol
@@ -1011,3 +1488,6 @@ MonoBehaviour:
   - mesh: SM_Wpn_AssaultRifle
     normalMap: {fileID: 2800000, guid: 29e1fe812c4f5514ebc8cee42fad7b28, type: 3}
     maskMap: {fileID: 2800000, guid: dbfe287c69ba1c74f830ea797343579d, type: 3}
+  - mesh: SM_Wpn_Pistol
+    normalMap: {fileID: 2800000, guid: ed4b82c810cb12344a9b0e00f57203fd, type: 3}
+    maskMap: {fileID: 2800000, guid: 8a8b1b737bcf6c842ad1fe3e43cd747b, type: 3}

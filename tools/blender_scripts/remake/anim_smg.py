@@ -43,8 +43,9 @@ def stuck(w, f_):
     def f(Cw): a, b = G0(Cw), Cw @ L; return mat(a.to_quaternion().slerp(b.to_quaternion(), w).to_matrix(), a.translation.lerp(b.translation, w) + Cw.to_3x3() @ (Vector((.03, -.06, 0)) * math.exp(-((f_ - 3.8) / 1.8) ** 2)) + Vector((0, 0, .075 * math.exp(-((f_ - 23.) / 3.2) ** 2))))      # the last term lifts gun and arms over the knees while the feet come under
     return f
 def sroll(f, z):
-    P = roll_pose(f, z); e = smooth((f - 24) / 12); er = Vector(P["elbow"]["Right"]).lerp(Vector(SEL["Right"]), e) + Vector((-.6, 0, .35)) * math.exp(-((f - 28) / 5) ** 2)
-    return dict(P, gun=stuck(R_gw(f), f), elbow={"Right": er, "Left": SEL["Left"]}, sw={"Right": (12, 1.), "Left": (24, .5)})
+    P = roll_pose(f, z); e = smooth((f - 24) / 12); er = Vector(P["elbow"]["Right"]).lerp(Vector(SEL["Right"]), e) + Vector((-.6, 0, .35)) * (math.exp(-((f - 28) / 5) ** 2) + math.exp(-(f / 2.2) ** 2))
+    k = smooth(f / 4) * (1 - smooth((f - 32) / 9))                    # starts and ends on the idle's own elbows
+    return dict(P, gun=stuck(R_gw(f), f), elbow={"Right": er, "Left": SEL["Left"]}, sw={"Right": (round(24 - 12 * k), .5 + .5 * k), "Left": (24, .5)})
 _zs = None
 @sclip("Roll", RN, loop=False, **CL["Roll"][3])
 def _(t):
