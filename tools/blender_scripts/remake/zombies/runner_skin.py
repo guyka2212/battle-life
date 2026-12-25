@@ -43,7 +43,8 @@ def ribline(q):
     a = np.abs(sang(q)); z = q[:, 2] + .052 * np.sin(np.clip(a, 0, 2.2) * .95) - .020 * np.clip(a - 1.5, 0, 2); r = (z - 1.176) / .0285; i = np.round(r); return (r - i) * .0285, i
 def trunk0(q):
     a = ab(q); d = trunk(q); d = smin(d, capsule(a, V(.030, .046, .93), V(.070, .040, .88), .055, .052), .05)                     # buttocks
-    d = smin(d, capsule(a, V(.010, -.088, 1.425), V(.150, -.022, 1.437), .0105, .0125), .022)                                    # collarbones
+    d = smin(d, capsule(a, V(.016, -.074, 1.424), V(.150, -.022, 1.437), .0100, .0125), .024)                                    # collarbones
+    d = smin(d, capsule(a, V(.030, -.062, 1.412), V(.034, -.072, 1.378), .0150, .0130), .022)                                    # breastbone and first ribs: no hollow under the collarbones
     d = smin(d, capsule(a, V(.022, .010, 1.505), V(.135, .012, 1.432), .030, .026), .045)                                        # trapezius
     d = smin(d, ellipsoid((.078, -.066, 1.345), (.064, .030, .042))(a), .030)                                                    # thin chest muscle
     d = smin(d, chain(a, [V(.062, .092, 1.395), V(.070, .100, 1.330), V(.082, .092, 1.268)], [.020, .017, .011], .01), .026)      # shoulder blades
