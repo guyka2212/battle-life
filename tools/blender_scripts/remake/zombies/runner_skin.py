@@ -73,9 +73,9 @@ HR = _R()
 def hd(P): return (P - HO) @ HR
 def hw(*a): return HO + HR @ V(*a)
 def neck_f(P):
-    a, b = uncanon((0, .000, 1.40))[0], hw(0, .022, -.050); d = capsule(P, a, b, .047, .044)
-    for s in (-1, 1): d = smin(d, chain(P, [hw(s * .056, .022, -.040), hw(s * .046, -.004, -.085), uncanon((s * .020, -.078, 1.432))[0]], [.0115, .0120, .0095], .01), .012)           # neck straps
-    d = smin(d, chain(P, [hw(0, -.030, -.092), uncanon((0, -.068, 1.47))[0]], [.013, .0125], .01), .012); d = smin(d, ellipsoid(hw(0, -.040, -.112), (.012, .013, .014))(P), .010)            # windpipe, Adam's apple
+    a, b = uncanon((0, -.006, 1.40))[0], hw(0, .018, -.052); d = capsule(P, a, b, .051, .045)
+    for s in (-1, 1): d = smin(d, chain(P, [hw(s * .056, .022, -.040), hw(s * .046, -.004, -.085), uncanon((s * .017, -.064, 1.420))[0]], [.0110, .0105, .0085], .01), .012)           # neck straps
+    d = smin(d, chain(P, [hw(0, -.026, -.092), uncanon((0, -.050, 1.462))[0], uncanon((0, -.052, 1.415))[0]], [.0125, .0120, .0110], .01), .012); d = smin(d, ellipsoid(hw(0, -.034, -.114), (.011, .012, .013))(P), .010)            # windpipe, Adam's apple
     for s in (-1, 1): d = smin(d, capsule(P, hw(s * .030, .062, -.030), uncanon((s * .034, .036, 1.45))[0], .017, .022), .022)
     return d
 # ---------------------------------------------------------------- limbs
@@ -93,10 +93,10 @@ def arm_f(P, s):
     for w in (-.008, .006): e = smin(e, capsule(P, b + d2 * .17 + f1 * .021 + out * w, c + f1 * .0145 + out * w * .8, .0040, .0036), .007)       # wrist tendons
     return smin(d, e, .018)
 def armfront(s): a, b, c = armframe(s); out = V(1 if s == "L" else -1, 0, 0); f1 = nrm(np.cross(nrm(b - a), out)); return f1 if f1[1] < 0 else -f1
-SPUR = (JNT["RElb"] - armfront("R") * .010 + nrm(JNT["RWri"] - JNT["RElb"]) * .045, JNT["RElb"] - armfront("R") * .055 + V(-.006, .022, .062))          # the broken forearm bone comes out behind the right elbow
+SPUR = (JNT["RElb"] + nrm(JNT["RWri"] - JNT["RElb"]) * .060 - armfront("R") * .004, JNT["RElb"] - armfront("R") * .030 + V(-.004, 0, .002), JNT["RElb"] - armfront("R") * .092 + V(-.012, 0, .040))          # the broken forearm bone comes out behind the right elbow
 def ewound(P): return np.linalg.norm((P - JNT["RElb"] + armfront("R") * .034) * V(1, 1, .8), axis=1) - .031 + .006 * noise(P, 55, 8) + .003 * noise(P, 130, 2)
 def spur_f(P):
-    a, b = SPUR; m = a + (b - a) * .62 + armfront("R") * -.008; r = np.array([.0088, .0080, .0062]); ax = nrm(b - m); q = P - b; t = q @ ax; d = smin(capsule(P, a, m, r[0], r[1]), capsule(P, m, b + ax * .012, r[1], .0040), .006)
+    a, m, b = SPUR; r = np.array([.0088, .0080, .0062]); ax = nrm(b - m); q = P - b; t = q @ ax; d = smin(capsule(P, a, m, r[0], r[1]), capsule(P, m, b + ax * .012, r[1], .0040), .006)
     return np.maximum(d, t + .004 + .55 * (q @ nrm(np.cross(ax, V(1, 0, 0)))) + .006 * noise(P, 170, 4))                                        # splintered end
 def lshin(P):
     """long split over the left shin bone"""
@@ -121,7 +121,7 @@ def leg_f(P, s):
     e = limb(P, b, c, FR, [0, .05, .11, .185, .30, .41, .448], [.044, .042, .048, .042, .028, .026, .028], [.046, .044, .054, .046, .032, .029, .032], cb=[0, 0, -.012, -.012, -.004, 0, 0], cap=.03)
     e = smin(e, ellipsoid(b + V(0, -.040, .004), (.026, .018, .030))(P), .016); e = smin(e, capsule(P, b + V(0, -.038, -.05), c + V(sg * -.004, -.030, .03), .0105, .0085), .012)           # kneecap, shin edge
     for w in (-1, 1): e = smin(e, ellipsoid(c + V(w * .029, .004, .010 if w * sg < 0 else 0), (.011, .015, .014))(P), .010)
-    e = smin(e, capsule(P, c + V(0, .020, .12), c + V(0, .030, -.02), .0085, .0115), .016); return smin(d, e, .03)
+    e = smin(e, capsule(P, c + (b - c) * .27 + V(0, .012, 0), c + V(0, .030, -.02), .0080, .0115), .016); return smin(d, e, .03)
 # ---------------------------------------------------------------- feet: canonical, x toward the little toe, y back, z up, ankle over the origin
 TOES = [(-.030, -.122, .0135, .050), (-.0095, -.130, .0092, .046), (.0065, -.125, .0086, .042), (.0210, -.116, .0082, .037), (.0345, -.104, .0080, .032)]
 FZ = {"L": .0125, "R": .0}; FIN = .0165                                                   # height of each shoe's sole in the rest pose (the shipped left ankle is higher), height of the foot inside the shoe

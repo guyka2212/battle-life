@@ -27,7 +27,7 @@ def handp_f(s):
 def shin(P, s):
     d = smin(leg_f(P, s), foot_f(P, s), .014)
     return smax(d, -np.maximum(lwound(P), -(leg_f(P, "L") + .0125)), .003) if s == "L" else d
-def lowleg_f(s): return lambda P: np.maximum(np.maximum(shin(P, s), P[:, 2] - .470), .070 + FZ[s] - P[:, 2])
+def lowleg_f(s): return lambda P: np.maximum(np.maximum(shin(P, s), P[:, 2] - .470), .105 + FZ[s] - P[:, 2])
 def lowlegL_p(P): s = np.full(len(P), SKIN); s[lwound(P) < .0014] = FLESH; return s
 def toesR_f(P): return np.maximum(foot_f(P, "R"), ft(P, "R")[:, 1] + .080)
 # ---------------------------------------------------------------- hair cap (pulled back), headband, tie
@@ -40,21 +40,24 @@ def band_f(P): q = hd(P); d = skull_soft(q); zc = .0600 - .10 * (q[:, 1] + .03) 
 def tie_f(P): w = hd(P) - TIE - TAX * .012; t = w @ TAX; r = np.linalg.norm(w - t[:, None] * TAX, axis=1); return np.minimum(np.sqrt((r - .0125) ** 2 + (t + .0030) ** 2) - .0036, np.sqrt((r - .0125) ** 2 + (t - .0035) ** 2) - .0034)
 # ---------------------------------------------------------------- running shoes: thick pale foam, bright knitted upper; the right toe has burst
 def last(q):
-    q = q - V(0, 0, .0165); d = smin(capsule(q, V(0, .036, .030), V(.001, .012, .060), .033, .033), capsule(q, V(-.004, -.010, .052), V(-.004, -.106, .025), .034, .0275), .035); d = smin(d, capsule(q, V(.010, .010, .026), V(.013, -.104, .024), .032, .033), .03); return smin(d, ellipsoid((-.004, -.136, .021), (.040, .041, .021))(q), .02)
-def sole_o(q): return poly([(-.030, .072), (-.016, .084), (.016, .084), (.031, .072), (.038, .048), (.037, 0), (.046, -.060), (.054, -.110), (.049, -.150), (.026, -.184), (-.020, -.193), (-.045, -.178), (-.052, -.120), (-.038, -.055), (-.031, 0), (-.037, .048)], q[:, 0], q[:, 1])
-def stop(q): return .0265 + .012 * sstep(.030, .080, q[:, 1]) - .0045 * sstep(-.06, -.14, q[:, 1]) + .0085 * sstep(-.155, -.195, q[:, 1])
+    q = q - V(0, 0, .0165); d = smin(capsule(q, V(0, .036, .030), V(.001, .012, .060), .033, .033), capsule(q, V(-.004, -.010, .052), V(-.004, -.106, .025), .034, .0275), .035); d = smin(d, capsule(q, V(.010, .010, .026), V(.013, -.104, .024), .032, .033), .03); d = smin(d, ellipsoid((-.004, -.138, .023), (.040, .043, .023))(q), .02); return smin(d, capsule(q * V(.94, 1, 1), V(0, .012, .058), V(0, .006, .088), .0390, .0420), .022)
+def sole_o(q): p = q.copy(); p[:, 2] = .040; return last(p) - .0052                                # the foam follows the outline of the upper
+def stop(q): x, y = q[:, 0], q[:, 1]; return .0420 + .0130 * sstep(.010, .075, y) - .0035 * sstep(-.05, -.12, y) + .0060 * sstep(-.150, -.178, y) + .0012 * np.sin(y * 70)
+def sbot(q): y = q[:, 1]; return .0150 * sstep(-.125, -.185, y) ** 1.4 + .0080 * sstep(.045, .078, y)
 def solef(s):
     def f(P):
-        q = ft(P, s); x, y, z = q.T; o = sole_o(q) - .0050 * np.sin(np.clip((z - .002) / .024, 0, 1) * np.pi) * (.6 + .5 * sstep(-.05, .06, y)); bot = .0145 * sstep(-.135, -.195, y) ** 1.3 + .009 * sstep(.055, .088, y); d = cmax(o, np.maximum(z - stop(q), bot + .0004 - z), .0035); d = np.maximum(d, -np.maximum(np.abs(z - .0145 - .10 * np.abs(y + .05) * .3) - .0011, -(o + .0022)))
-        tr = np.maximum(np.abs(y * 78 % 1 - .5) / 78 - .0021, z - bot - .0040); d = np.maximum(d, -np.maximum(tr, np.abs(x) - .036)); return np.maximum(d, -np.maximum(np.hypot((y - .036), (z - .0155)) - .0085, 9 * np.zeros(len(P)) + .024 - np.abs(x))) if s == "L" else np.maximum(d, -np.maximum(np.maximum(np.abs(y + .118 - .3 * x) - .0014, z - .012), -.004 - x))
+        q = ft(P, s); x, y, z = q.T; b = sbot(q); u = np.clip((z - b) / (stop(q) - b), 0, 1); o = sole_o(q) - .0030 * (1 - u) ** 1.3 - .0018 * np.sin(u * np.pi) - .0045 * sstep(.03, .07, y) * (1 - u); d = cmax(o, np.maximum(z - stop(q), b + .0004 - z), .0030); d = np.maximum(d, -np.maximum(last(q) + .0045, .0230 - z))
+        d = np.maximum(d, -np.maximum(np.abs(z - b - .0055) - .0008, -(o + .0016))); d = np.maximum(d, -np.maximum(np.maximum(np.abs(np.abs(z - .0215 - .055 * (y + .02)) - .0032) - .0007, -(o + .0012)), np.abs(y + .015) - .062))                      # outsole line, moulded lines in the foam
+        tr = np.maximum(np.abs(y * 78 % 1 - .5) / 78 - .0019, z - b - .0030); d = np.maximum(d, -tr); d = np.maximum(d, -np.maximum(np.maximum(np.abs(y + .112 - .3 * x) - .0014, z - .016), -.004 - x)) if s == "R" else d
+        return np.maximum(d, -np.maximum(toehole(P, q) - .004, .0195 - z)) if s == "R" else d
     return f
 def toehole(P, q): return poly([(-.056, -.22), (.052, -.22), (.048, -.150), (.026, -.128), (-.004, -.120), (-.030, -.128), (-.052, -.146)], q[:, 0], q[:, 1]) + .005 * noise(P, 70, 3) + .003 * noise(P, 190, 6)
 def collar_(q): return q[:, 2] - (.0890 + .012 * sstep(.030, .068, q[:, 1]) - .010 * np.exp(-((q[:, 1] - .010) / .020) ** 2))
 def throat(q): return np.maximum(np.abs(q[:, 0]) - (.0135 + .05 * np.maximum(q[:, 1] + .075, 0)), np.maximum(-q[:, 1] - .086, .055 - q[:, 2]))
 def upperf(s):
     def f(P):
-        q = ft(P, s); d0 = last(q); x, y, z = q.T; cr = .0020 * np.exp(-((y + .098 + .10 * np.abs(x)) / .0035) ** 2) + .0016 * np.exp(-((y + .085 + .06 * np.abs(x)) / .0035) ** 2); d = d0 + cr; c = np.maximum(np.maximum(collar_(q), .018 - z), -throat(q)); c = np.maximum(c, -toehole(P, q)) if s == "R" else c; u = plate(d, c, -.0042, 0, .0012)
-        u = smin(u, plate(d, np.maximum(np.abs(collar_(q) + .0045) - .0050, -throat(q)), -.002, .0030, .002), .002); tg = plate(d, np.maximum(np.maximum(np.abs(x) - .021, -y - .088), np.maximum(z - .106, np.maximum(y - .012, .050 - z))), -.0062, -.0022, .001); hc = plate(d, np.maximum(np.maximum(.020 - z, z - .064 - .25 * (y - .04)), .036 - y), -.001, .0022, .0012); gd = plate(d, np.maximum(z - stop(q) - .0065 - .004 * noise(P, 60, 2), np.maximum(.018 - z, y + .06)), -.001, .0018, .001); r = np.minimum(np.minimum(u, tg), hc)
+        q = ft(P, s); d0 = last(q); x, y, z = q.T; cr = .0020 * np.exp(-((y + .098 + .10 * np.abs(x)) / .0035) ** 2) + .0016 * np.exp(-((y + .085 + .06 * np.abs(x)) / .0035) ** 2); d = d0 + cr; c = np.maximum(np.maximum(collar_(q), .024 - z), -throat(q)); c = np.maximum(c, -toehole(P, q)) if s == "R" else c; u = plate(d, c, -.0042, 0, .0012)
+        u = smin(u, plate(d, np.maximum(np.abs(collar_(q) + .0045) - .0050, -throat(q)), -.002, .0030, .002), .002); tg = plate(d, np.maximum(np.maximum(np.abs(x) - .021, -y - .088), np.maximum(z - .106, np.maximum(y - .012, .050 - z))), -.0062, -.0022, .001); hc = plate(d, np.maximum(np.maximum(.024 - z, z - .070 - .35 * (y - .04)), .030 - y - .25 * (z - .04)), -.001, .0022, .0012); gd = plate(d, np.maximum(z - stop(q) - .0055 - .010 * sstep(-.12, -.17, y) - .001 * noise(P, 60, 2), np.maximum(.024 - z, y + .055)), -.001, .0018, .001); r = np.minimum(np.minimum(u, tg), hc)
         return np.minimum(r, np.maximum(gd, -toehole(P, q)) if s == "R" else gd)
     return f
 def upperp(s):
@@ -68,15 +71,10 @@ def lacef(s):
         pt = [V(.004, -.018, .098), V(.020, -.030, .100), V(.034, -.040, .086), V(.044, -.052, .060), V(.050, -.066, .036)] if s == "R" else [V(-.002, -.018, .098), V(-.016, -.028, .106), V(-.026, -.022, .098), V(-.014, -.018, .097)]; pt2 = [V(.0, -.018, .098), V(.018, -.030, .106), V(.026, -.022, .098), V(.012, -.018, .097)] if s == "L" else [V(0, -.018, .098), V(-.018, -.034, .096), V(-.036, -.050, .070)]; return np.minimum(d, np.minimum(chain(q, pt, [.0019] * len(pt), .001), chain(q, pt2, [.0019] * len(pt2), .001)))
     return f
 def sockf(s):
-    def f(P): d = smin(foot_f(P, s), leg_f(P, s), .014); z = P[:, 2] - FZ[s]; w = .0011 * np.sin(z * 520 + 3 * noise(P, 25)) + .0012 * noise(P, 60, 4); return plate(d, np.maximum(z - .126 - .006 * noise(P, 40, 5 + ord(s)) - (.016 * np.abs(noise(P, 22, 6)) if s == "R" else 0), .064 - z), 0, .0040 + w, .001)
+    def f(P): d = smin(foot_f(P, s), leg_f(P, s), .014); q = ft(P, s); z = q[:, 2]; d = np.where(z < .094, np.maximum(d, last(q) + .0098), d); w = .0011 * np.sin(z * 520 + 3 * noise(P, 25)) + .0012 * noise(P, 60, 4); return plate(d, np.maximum(z - .126 - .006 * noise(P, 40, 5 + ord(s)) - (.016 * np.abs(noise(P, 22, 6)) if s == "R" else 0), .064 - z), 0, .0040 + w, .001)
     return f
-# ---------------------------------------------------------------- waistband with cord, wrist band, phone on the arm
+# ---------------------------------------------------------------- waistband, wrist band, phone on the arm
 def waist_f(P): q = canon(P); b = trunk0(q); z = q[:, 2] - 1.012 - .004 * np.sin(sang(q) + .6); return plate(b, np.abs(z) - .0175, .004, .0125 + .0011 * np.sin(sang(q) * 62) * (np.abs(z) < .013), .0015)
-def draw_f(P):
-    q = canon(P); b = trunk0(q); d = np.full(len(P), 9., F)
-    for sd, L_ in ((-1, .058), (1, .082)):
-        p = [V(sd * .004, -.118, 1.010), V(sd * .014, -.126, 1.000), V(sd * (.020 + .004 * L_), -.128, 1.000 - L_ * .5), V(sd * (.018 + .10 * L_), -.126, 1.000 - L_)]; g = [uncanon(x)[0] for x in p]; d = np.minimum(d, chain(P, g, [.0026, .0025, .0025, .0025], .001)); d = np.minimum(d, np.linalg.norm(P - g[-1], axis=1) - .0040)
-    return np.minimum(d, np.linalg.norm((P - uncanon((0, -.1185, 1.0085))[0]) * V(.8, 1, 1.1), axis=1) - .0062)
 def wband_f(P): h = hq(P, "L"); b = smin(arm_f(P, "L"), hand_f(P, "L"), .012); return plate(b, np.abs(h[:, 0] + .052) - .030, -.001, .0074 + .0012 * noise(P, 70, 3) - 3.4 * np.maximum(np.abs(h[:, 0] + .052) - .016, 0) ** 1.5, .003)
 def armat(P):
     """coordinates round the left upper arm: t along, angle (0 = outside), distance"""
@@ -130,15 +128,14 @@ part("lowlegR", lowleg_f("R"), SKIN, (-.19, -.21, .05), (-.03, .13, .48), .0019,
 part("toesR", toesR_f, SKIN, (-.19, -.21, 0), (-.05, -.06, .08), .0013, None, 420)
 part("ribs", ribs_f, BONE, (-.17, -.24, 1.10), (.02, .04, 1.36), .0013, None, 420)
 part("spine", spine_f, BONE, (-.03, -.10, 1.08), (.03, .20, 1.56), .0012, None, 560)
-part("spur", spur_f, BONE, *bx((SPUR[0] + SPUR[1]) / 2, .085), .0011, "RightLowerArm", 200)
+part("spur", spur_f, BONE, *bx(SPUR[1], .110), .0011, "RightLowerArm", 200)
 part("tibia", tibia_f, BONE, (.06, -.19, .12), (.16, -.02, .48), .0013, "LeftLowerLeg", 150)
 part("nailL", lambda P: nail_f(P, "L"), NAIL, (.34, .02, .55), (.60, .34, .80), .0007, "LeftHand", 200)
 part("nailR", lambda P: nail_f(P, "R"), NAIL, (-.59, .04, .55), (-.33, .38, .80), .0007, "RightHand", 200)
 part("tnailR", lambda P: toenail_f(P, "R"), NAIL, (-.19, -.21, 0), (-.05, -.09, .07), .0008, "RightToes", 90)
 for _s, _lo, _hi in (("L", (.04, -.25, 0), (.19, .08, .14)), ("R", (-.19, -.21, 0), (-.04, .13, .13))):
-    part("upper" + _s, upperf(_s), upperp(_s), _lo, _hi, .0013, None, 900); part("sole" + _s, solef(_s), SOLE, _lo, (_hi[0], _hi[1], .06), .0013, None, 420); part("lace" + _s, lacef(_s), CORD, _lo, _hi, .0008, None, 380); part("sock" + _s, sockf(_s), SOCK, _lo, (_hi[0], _hi[1], .19), .0014, None, 260)
+    part("upper" + _s, upperf(_s), upperp(_s), _lo, _hi, .0013, None, 900); part("sole" + _s, solef(_s), SOLE, _lo, (_hi[0], _hi[1], .07), .0013, None, 420); part("lace" + _s, lacef(_s), CORD, _lo, _hi, .0008, None, 380); part("sock" + _s, sockf(_s), SOCK, _lo, (_hi[0], _hi[1], .19), .0014, None, 260)
 part("waist", waist_f, CORD, (-.18, -.17, .97), (.18, .17, 1.10), .0016, "Hips", 420)
-part("draw", draw_f, CORD, (-.05, -.18, .88), (.05, -.05, 1.07), .0010, "Hips", 200)
 part("wband", wband_f, SOCK, *bx(JNT["LWri"] - HF["L"][1] * .052, .075), .0013, "LeftLowerArm", 260)
 part("aband", aband_f, LINING, *bx((JNT["LSho"] + JNT["LElb"]) / 2, .085), .0013, "LeftUpperArm", 180)
 part("phone", phone_f, phone_p, *bx((JNT["LSho"] + JNT["LElb"]) / 2 + V(.04, -.02, 0), .110), .0011, "LeftUpperArm", 260)

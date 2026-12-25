@@ -43,7 +43,7 @@ def singlet_c(P):
     q = canon(P); a, s = sang(q), q[:, 2]; x = np.abs(q[:, 0]); fr = q[:, 1] < 0; c = s - 1.470; n = .0025 * noise(P, 60, 7)
     st = np.where(fr, .078, .058); arm = np.where(fr, x - (st + .030 + .115 * np.maximum(1.330 - s, 0) / .12 + .05 * np.maximum(1.27 - s, 0) / .05), x - (st + .012 + .20 * np.maximum(1.345 - s, 0) / .12)); c = np.maximum(c, np.where(s > 1.18, arm, -9) + n)      # arm holes
     c = np.maximum(c, np.where(fr, (s - 1.385) - .85 * np.maximum(x - .030, 0) - 9 * np.maximum(x - .050, 0), (s - 1.400) - 1.6 * np.maximum(x - .012, 0) - 9 * np.maximum(x - .030, 0)) + n)                              # neck line
-    hem = .925 + .028 * np.cos(a - .8) + rag(P, .030, 11); c = np.maximum(c, hem - s)
+    hem = .950 + .024 * np.cos(a - .8) + rag(P, .028, 11); c = np.maximum(c, hem - s)
     w = wound1(P, q); c = np.maximum(c, -(w - .017 - .012 * noise(P, 45, 17) - .004 * noise(P, 130, 4)))                                                                       # bitten through on the right flank
     c = np.maximum(c, -(swound(P, q) * 1.0 - .014 - .010 * noise(P, 34, 27) - .004 * noise(P, 120, 14)))                                                                        # burst open along the backbone
     c = np.maximum(c, np.where(np.abs(a) < 2.2, -slit(a * .125, s, .115, .88, 1.105, .017) + .004 * noise(P, 80, 9), -9)); hl = np.sqrt(((a - .95) * .13 / .014) ** 2 + ((s - 1.285 + .5 * (a - .95) * .13) / .030) ** 2) - 1; return np.maximum(c, -(hl * .014 + .006 * noise(P, 60, 14)))
