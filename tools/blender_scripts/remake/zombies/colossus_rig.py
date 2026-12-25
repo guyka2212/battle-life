@@ -29,7 +29,7 @@ def body_w(P, limbs=True):
                 for k in W: W[k] = W[k] * (1 - u)
                 W[n + LR[s]] = u
     return W
-def upper_w(P, a, b): d = nrm(np.array(b) - np.array(a)); q = P - V(*a); t = q @ d; r = np.linalg.norm(q - t[:, None] * d, axis=1); return ss(-.08, .38, t) * ss(.62, .34, r)
+def upper_w(P, a, b): d = nrm(np.array(b) - np.array(a)); q = P - V(*a); t = q @ d; r = np.linalg.norm(q - t[:, None] * d, axis=1); return ss(.02, .50, t) * ss(.50, .24, r)
 def joint(P, a, b, c, w): u, v = nrm(np.array(b) - np.array(a)), nrm(np.array(c) - np.array(b)); return ss(-w, w, (P - V(*b)) @ nrm(u + v))
 def wrist(P, b, c): return ss(-.14, .10, (P - V(*c)) @ nrm(np.array(c) - np.array(b)))
 def weights(n, P):
@@ -37,9 +37,9 @@ def weights(n, P):
     if n in ("Body", "Spine"): return body_w(P)
     if n == "Sign": W = body_w(np.tile(V(*(a_ * .75 + b_ * .25)), (len(P), 1)), False); return W
     if n.startswith("FrontArm") or n.startswith("HindLeg"):
-        s = 1 if x == "L" else -1; fr = n[0] == "F"; a, b, c = (SH[s], EL[s], WR[s]) if fr else (HP[s], KN[s], AN[s]); W = body_w(P); up, lo, hd = ("FrontUpper_", "FrontLower_", "Hand_") if fr else ("HindUpper_", "HindLower_", "Foot_"); far = ss(.30, .60, (P - V(*a)) @ nrm(np.array(b) - np.array(a))); near_l = np.linalg.norm(P - V(*a), axis=1) > 1.0; far = np.where(near_l, 1, far)
+        s = 1 if x == "L" else -1; fr = n[0] == "F"; a, b, c = (SH[s], EL[s], WR[s]) if fr else (HP[s], KN[s], AN[s]); W = body_w(P); up, lo, hd = ("FrontUpper_", "FrontLower_", "Hand_") if fr else ("HindUpper_", "HindLower_", "Foot_"); far = ss(.30, .60, (P - V(*a)) @ nrm(np.array(b) - np.array(a)))
         for k in list(W): W[k] = W[k] * (1 - far)
-        W[up + x] = W[up + x] + far; e = joint(P, a, b, c, .045) * near_l; h = wrist(P, b, c) * (np.linalg.norm(P - V(*c), axis=1) < .6)
+        W[up + x] = W[up + x] + far; d1_, d2_ = PARTS[n]["raw"](P); e = ss(-.05, .05, d1_ - d2_); h = wrist(P, b, c) * (np.linalg.norm(P - V(*c), axis=1) < .6)
         for k in list(W): W[k] = W[k] * (1 - e)
         W[lo + x] = e * (1 - h); W[hd + x] = e * h; return W
     if n[:5] in ("Hand_", "Foot_"):

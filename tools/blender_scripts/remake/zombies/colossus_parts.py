@@ -56,7 +56,7 @@ def limb(name, a, b, c, k, red, tris):
         if red: q = mixc(mixc(tl(RAW * .72, P), RAWD, .52 - .50 * w - .28 * w2 + .7 * n + .4 * fbm(P, 18, 2, 6)), lin('a8806a'), sstep(.55, .98, np.abs(w2)) * sstep(-.1, .2, n) * .42); q = mixc(q, skinc(P, .7), sstep(.10, .24, n + .75 * sstep(1.7, .1, np.linalg.norm(P - a, axis=1)) - .12)); q = mixc(q, BONE_ * .8, sstep(.88, .99, w) * sstep(.0, .2, n) * .45)
         else: q = skinc(P, .72, 4); q = mixc(q, DIRT, sstep(1.8, .4, P[:, 2]) * .6)
         jb = np.minimum(np.linalg.norm(P - (j + (up * 1.0 + bk * (.5 if red else -.1)) * k), axis=1), np.linalg.norm(P - (j + up * k * .4), axis=1)); return mixc(q, bonec(P, .35), sstep(k * .80, k * .50, jb + .04 * noise(P, 14))), n0(P)
-    X = np.array([a, b, c]); part(name, fld, colr, X.min(0) - .34, X.max(0) + .34, .012, tris, mic, .66 if red else .66)
+    X = np.array([a, b, c]); part(name, fld, colr, X.min(0) - .34, X.max(0) + .34, .012, tris, mic, .66); PARTS[name]["raw"] = raw
 for s in (1, -1): limb("FrontArm_" + LR[s], SH[s], EL[s], WR[s], .205, True, 2250); limb("HindLeg_" + LR[s], HP[s], KN[s], AN[s], .165, False, 1900)
 # ---------------------------------------------------------------- hands and feet
 DIG = {}; PALM = {}
