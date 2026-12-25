@@ -1,0 +1,98 @@
+# md remake: A_FP_LMG_Reload (4.2 s) and A_FP_EnergyRifle_Reload (2.4 s), made for the guns' real reload times at natural speed (exec'd by fp_hands_v2.py when it gets a fourth argument).
+# The gun's pose comes from A_FP_Rifle_Reload over a new time map plus small kicks; the left hand and Prop_Mag are new. Prop_Mag moves the magazine only between detach and attach: straight down until it is clear, away, back, straight up.
+exec(open(RD + "fp_reload_holds.py", encoding="utf-8").read())
+def pch(T, V):
+    """monotone cubic through keys: no overshoot, rests on repeated values"""
+    T = np.array(T, float); V = np.array(V, float); V = V.reshape(len(T), -1); h = np.diff(T)[:, None]; d = np.diff(V, axis=0) / h; m = np.zeros_like(V); w1 = 2 * h[1:] + h[:-1]; w2 = h[1:] + 2 * h[:-1]; ok = d[:-1] * d[1:] > 0
+    with np.errstate(all='ignore'): m[1:-1] = np.where(ok, (w1 + w2) / (w1 / np.where(ok, d[:-1], 1) + w2 / np.where(ok, d[1:], 1)), 0)
+    def f(t):
+        t = min(max(t, T[0]), T[-1]); i = min(max(int(np.searchsorted(T, t, 'right')) - 1, 0), len(T) - 2); H = T[i + 1] - T[i]; s = (t - T[i]) / H; return (2*s**3 - 3*s*s + 1) * V[i] + (s**3 - 2*s*s + s) * H * m[i] + (3*s*s - 2*s**3) * V[i + 1] + (s**3 - s*s) * H * m[i + 1]
+    return f
+def ql(Q):
+    o = [np.array(q, float) for q in Q]
+    for i in range(1, len(o)): o[i] = -o[i] if o[i] @ o[i - 1] < 0 else o[i]
+    return o
+def qm(q): return Quaternion(q / np.linalg.norm(q)).to_matrix()
+def hand_path(K):
+    """K = [(t, 4x4 hand, curls)]: smooth path through the poses"""
+    T = [k[0] for k in K]; P = pch(T, [k[1][:3, 3] for k in K]); Qh = pch(T, ql([quat(k[1]) for k in K])); Fq = {s: pch(T, ql([Matrix(basis(s, k[2]).tolist()).to_quaternion() for k in K])) for s in SEGS}
+    def f(t): H = np.eye(4); H[:3, :3] = np.array(qm(Qh(t))); H[:3, 3] = P(t); return H, {s: Quaternion(Fq[s](t) / np.linalg.norm(Fq[s](t))) for s in SEGS}
+    return f
+def tr4(v): M = np.eye(4); M[:3, 3] = v; return M
+def about(p, ax, deg): return tr4(p) @ rot4(ax, deg) @ tr4(-np.array(p))
+def ease(C, k): return {n: ((v * k if np.isscalar(v) else np.array(Quaternion().slerp(Matrix(v.tolist()).to_quaternion(), k).to_matrix())) if n in SEGS else v) for n, v in C.items()}
+def off(H, mm): T = H.copy(); T[:3, 3] += H[:3, 2] * mm / 1000; return T
+SRC_A = bpy.data.actions["A_FP_Rifle_Reload"]; rig.animation_data_create(); rig.animation_data.action = SRC_A; rig.animation_data.action_slot = SRC_A.slots[0]; SF = []
+for f in range(121): sc.frame_set(f); SF.append({b.name: (rig.matrix_world @ b.matrix).normalized() for b in rig.pose.bones})
+assert all(p.rotation_mode == 'QUATERNION' for p in rig.pose.bones), {p.name: p.rotation_mode for p in rig.pose.bones}
+def spose(x): i = min(int(x), 119); return {n: mlerp(SF[i][n], SF[i + 1][n], x - i) for n in SF[0]}
+HOLDS = solve_holds(); H0, C0 = SETS["Rifle"][1], HOLD["Rifle"]; RIGHT = [b.name for b in rig.data.bones if b.name.startswith("Right")]; ORDER = [b.name for b in rig.data.bones]; RELOADS = {}
+HINGE = np.array((0, -.2220, .0560)); OPENC = {n: (v * .30 if "Proximal" in n else v * .40) for n, v in OLDC.items()}; WIDE = {"LeftThumbProximal": rot3((1, 0, 0), .55) @ rot3((0, 0, 1), -.35), "LeftThumbIntermediate": rot3((1, 0, 0), .10), "LeftThumbDistal": rot3((1, 0, 0), .05)}; OPENC.update(WIDE)      # thumb swung clear
+def cov(deg): return about(HINGE, (1, 0, 0), deg)
+def key_action(nm, n, frame_fn):
+    a = SRC_A.copy(); a.name = nm; a.use_fake_user = True; a.layers[0].strips[0].channelbags[0].fcurves.clear(); rig.animation_data.action = a; rig.animation_data.action_slot = a.slots[0]; pv = {}
+    for f in range(n + 1):
+        P = frame_fn(f)
+        for b in ORDER:
+            p = rig.pose.bones[b]; M = (P[PAR[b]] @ RESTM[PAR[b]].inverted() @ RESTM[b]).inverted() @ P[b] if b in PAR else RESTM[b].inverted() @ P[b]; l, q, _ = M.decompose()
+            if b in pv and q.dot(pv[b]) < 0: q.negate()
+            pv[b] = q; p.rotation_quaternion = q; p.keyframe_insert("rotation_quaternion", frame=f, group=b)
+            if b not in PAR or b.endswith("UpperArm") or b.startswith("Prop"): p.location = l; p.keyframe_insert("location", frame=f, group=b)
+    return a
+def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, coverk=None):
+    """smap: time -> frame of the rifle's reload; kick: (time, pitch deg, down m) small shoves; hold_t = (grip, detach, attach, let go); Dkeys: (time, x, y, z, turn deg) of the magazine in gun space"""
+    n = int(round(secs * 60)); SM = pch([a for a, _ in smap], [b for _, b in smap]); tg, td, ta, tl = hold_t; DK = pch([k[0] for k in Dkeys], [k[1:] for k in Dkeys]); Hm, Cm, _, _ = HOLDS[holdk]; ax = tilt
+    def D(t): x, y, z, r = DK(t); c = Hm[:3, 3]; return tr4((x, y, z)) @ about(c, ax, r)
+    th = pch([a for a, _ in coverk[0]], [b for _, b in coverk[0]]) if coverk else (lambda t: np.zeros(1))
+    segs = []      # (from, to, function): holds and the free moves between them
+    dwn = lambda z, x=8: tr4((x / 1000, 0, -z / 1000)) @ H0
+    pre = lambda H, C, q=38: (off(H, q), {**ease(C, .35), **WIDE})
+    if coverk:
+        (o0, o1), (c0, c1) = coverk[1]; Hc, Cc, _, _ = HOLDS["cover"]; K = lambda t: cov(float(th(t)[0])) @ Hc
+        W1 = frame((-.55, -.75, .10), (.35, .10, .9), (.175, -.190, .085)); W2 = frame((-.35, -.9, .05), (.75, -.15, .5), (.190, -.200, -.020)); W3 = frame((-.2, -.95, .0), (.6, .0, -.6), (.150, -.260, -.030)); ho = OPENC
+        segs = [(0, o0, hand_path([(0, H0, C0), (.07, dwn(9), OPENC), (.14, dwn(42), OPENC), (.22, dwn(75, 60), OPENC), (.37, W1, ho), (o0 - .09, *pre(K(o0), Cc, 45)), (o0, K(o0), Cc)])), (o0, o1, lambda t: (K(t), None, Cc)),
+                (o1, tg, hand_path([(o1, K(o1), Cc), (o1 + .08, *pre(K(o1), Cc, 45)), ((o1 + tg) / 2, W2, ho), (tg - .10, *pre(Hm, Cm, 55)), (tg, Hm, Cm)])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)),
+                (tl, c0, hand_path([(tl, Hm, Cm), (tl + .09, *pre(Hm, Cm, 55)), ((tl + c0) / 2, W2, ho), (c0 - .08, *pre(K(c0), Cc, 45)), (c0, K(c0), Cc)])), (c0, c1, lambda t: (K(t), None, Cc)),
+                (c1, secs, hand_path([(c1, K(c1), Cc), (c1 + .08, *pre(K(c1), Cc, 45)), (c1 + .18, W1, ho), (secs - .19, dwn(75, 60), OPENC), (secs - .12, dwn(42), OPENC), (secs - .06, dwn(9), OPENC), (secs, H0, C0)]))]
+    else:
+        W4 = frame((-.45, -.85, .1), (.75, -.2, -.45), (.130, -.190, -.105))
+        segs = [(0, tg, hand_path([(0, H0, C0), (.06, dwn(9), OPENC), (.12, dwn(42), OPENC), (.20, dwn(75, 60), OPENC), (tg - .09, *pre(Hm, Cm, 50)), (tg, Hm, Cm)])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)),
+                (tl, secs, hand_path([(tl, Hm, Cm), (tl + .09, *pre(Hm, Cm, 50)), (secs - .20, dwn(75, 60), OPENC), (secs - .13, dwn(42), OPENC), (secs - .065, dwn(9), OPENC), (secs, H0, C0)]))]
+    def left(t):
+        for a, b, fn in segs:
+            if t <= b + 1e-9:
+                o = fn(t); return (o[0], {s: Matrix(basis(s, o[2]).tolist()).to_quaternion() for s in SEGS}) if len(o) == 3 else o
+        return o
+    F_ = field(script, parts); FC = field(script, ["cover"]) if coverk else None; FM = field(script, ["box", "belt", "rows"] if coverk else ["cell"]); L = []; free = np.zeros(n + 1); UP = np.zeros((n + 1, 3)); near = [(0, H0[:3, 2]), (secs, H0[:3, 2]), (tg, Hm[:3, 2]), (tl, Hm[:3, 2])] + ([(q, K(q)[:3, 2]) for k in coverk[1] for q in k] if coverk else []); WHO = {}; DV = []
+    for f in range(n + 1):
+        t = f / 60; H, bas = left(t); CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(H, CC); Dm = D(t) if td <= t <= ta else np.eye(4)
+        def dist(V, t=t, Dm=Dm):
+            d = F_(V); A = lambda M, Q: (np.c_[Q, np.ones(len(Q))] @ np.linalg.inv(M).T)[:, :3]
+            if FC: d = np.minimum(d, FC(A(cov(float(th(t)[0])), V)))
+            return np.minimum(d, FM(A(Dm, V)))
+        DV.append(dist); d = float(dist(V_).min()); held = any(len(fn(min(max(t, a), b))) == 3 for a, b, fn in segs if a - 1e-9 <= t <= b + 1e-9)
+        tq, nq = min(near, key=lambda a: abs(a[0] - t)); u = 1 - sm(.12, .30, abs(t - tq)); v = np.array((1, 0, 0)) * (1 - u) + nq * u; UP[f] = v / np.linalg.norm(v)
+        if not held and d < -.0015:                                                                       # a free move that brushes the gun goes round it on the player's side
+            WHO[f] = (round(d * 1000), SB[int(np.argmin([float(dist(V_[DOM == i]).min()) for i in range(len(SB))]))][4:])
+            while free[f] < .05 and float(dist(V_ + UP[f] * free[f]).min()) < -.0008: free[f] += .003
+        L.append((H, bas, d, held))
+    DIST = lambda f, x, o: DV[f](skin(x[0], {s_: np.array(x[1][s_].to_matrix()) for s_ in SEGS}) + o).min()
+    pu = np.max([np.roll(free, q) for q in range(-3, 4)], 0) if free.max() > 0 else free; ker = np.hanning(9)[1:-1]; pu = np.convolve(np.pad(pu, 3), ker / ker.sum(), "valid"); pu *= np.array([min(sm(0, .06, min(abs(f / 60 - q) for q, _ in near)), 1) for f in range(n + 1)]); G0 = np.array(SF[0]["RightHand"] @ GRIP_R.inverted()); PM = np.linalg.inv(G0) @ np.array(SF[0]["Prop_Mag"])
+    def fr(f):
+        t = f / 60; S = spose(float(SM(t)[0])); pit = dn = 0
+        for t0, p_, d_ in kick: q = (t - t0) / .055; e = q * math.exp(1 - q) if q > 0 else 0; pit += p_ * e; dn += d_ * e
+        G = np.array(S["RightHand"] @ GRIP_R.inverted()) @ tr4((0, 0, -dn)) @ about((0, .05, 0), (1, 0, 0), pit); P = dict(S); RH0 = S["RightHand"]; P["RightHand"] = Matrix(G.tolist()) @ GRIP_R; H, bas, _, held = L[f]; H = H.copy(); H[:3, 3] += 0 if held else UP[f] * pu[f]
+        for b in RIGHT:
+            if b not in ("RightUpperArm", "RightLowerArm", "RightHand"): P[b] = P["RightHand"] @ RH0.inverted() @ S[b]
+        P["RightUpperArm"], P["RightLowerArm"], _, _ = solve_arm("Right", P["RightHand"]); P["LeftHand"] = Matrix((G @ H).tolist()); P["LeftUpperArm"], P["LeftLowerArm"], _, _ = solve_arm("Left", P["LeftHand"])
+        for s_ in SEGS: P[s_] = P[PAR[s_]] @ Matrix(LOC[s_].tolist()) @ bas[s_].to_matrix().to_4x4()
+        P["Prop_Mag"] = Matrix((G @ (D(t) if td <= t <= ta else np.eye(4)) @ PM).tolist()); return P
+    key_action(nm, n, fr); r = {"seconds": secs, "frames": n, "detach_frame": round(td * 60), "attach_frame": round(ta * 60), "detach_seconds": td, "attach_seconds": ta}
+    if coverk: r["cover_deg"] = [round(float(th(f / 60)[0]), 2) for f in range(n + 1)]
+    RELOADS[nm] = r; result[nm] = {"hand to gun, held, deepest mm": round(min(x[2] for x in L if x[3]) * 1000, 1), "free, before the push": {f: WHO[f] for f in sorted(WHO)}, "free, after": {f: v for f, v in ((f, round(float(DIST(f, x, UP[f] * pu[f])) * 1000)) for f, x in enumerate(L) if f in WHO) if v < -2}, "held worst": sorted((round(x[2] * 1000, 1), f, SB[int(np.argmin([float((F_(skin(x[0], {s_: np.array(x[1][s_].to_matrix()) for s_ in SEGS})))[DOM == i].min()) for i in range(len(SB))]))]) for f, x in enumerate(L) if x[3])[:60:6], "free moves pushed mm": [(f, round(float(v) * 1000)) for f, v in enumerate(pu) if v > .001][::4], "gaps": gaps(HOLDS[holdk][2], Hm, Cm)}
+if True:
+    build("A_FP_LMG_Reload", 4.2, [(0, 0), (.42, 21), (.6, 24), (2.98, 91), (3.04, 93), (3.22, 100), (3.62, 103), (4.2, 120)], [(.64, .8, .001), (1.48, -.5, .003), (3.02, 1.6, -.004), (3.66, -1.8, .006)], (1.42, 1.50, 3.0333333, 3.12),
+          [(1.5, 0, 0, 0, 0), (1.80, 0, 0, -.118, 0), (2.12, .44, .02, -.270, 34), (2.36, .44, .02, -.270, 34), (2.74, 0, 0, -.118, 0), (3.0333333, 0, 0, 0, 0)], (0, 1, 0), "box", LMG_BODY, "lmg_parts.py",
+          ([(0, 0), (.66, 0), (1.0, 75), (3.50, 75), (3.67, 0), (4.2, 0)], ((.60, 1.06), (3.44, 3.74))))
+    build("A_FP_EnergyRifle_Reload", 2.4, [(0, 0), (.30, 20), (.42, 24), (1.60, 91), (1.64, 93), (1.80, 101), (2.4, 120)], [(.46, -.5, .002), (1.63, 1.4, -.004)], (.40, .4666667, 1.6333333, 1.72),
+          [(.4666667, 0, 0, 0, 0), (.68, 0, 0, -.100, 0), (.94, .43, .02, -.255, 34), (1.10, .43, .02, -.255, 34), (1.42, 0, 0, -.100, 0), (1.6333333, 0, 0, 0, 0)], (0, 1, 0), "cell", ENE_BODY, "energy_parts.py")

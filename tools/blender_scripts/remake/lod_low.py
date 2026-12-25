@@ -68,3 +68,37 @@ def lmg_low(L0, BD, k):
         sm_, sb, sa = b.pt(K, MET, .24, .31), b.pt(K, BO, .13, .217), b.pt(K, ACC, .219, .237); b.lathe([(.1250, .0142, BO, sb), (.2190, .0142, BO, sb), (.2195, .0156, ACC, sa), (.2365, .0156, MET, sm_), (.2370, .0104, MET, sm_), (.3080, .0104, MET, sm_)], 8, 0, .0510, .5)
         b.slab([(.1020, .0560), (.1020, .0040), (.1120, .0040), (.1260, .0300), (.1260, .0620), (.1120, .0650)], .0215, MET, sm_)
     return b, m
+def energy_low(L0, BD, k):
+    """-> Low(body), Low(cell) for LOD k of SM_Wpn_EnergyRifle: wound cell for both LODs; coil line, core, emitter, capacitors and gauge for LOD2"""
+    b, m = Low(L0[BD]), Low(L0[BD + "_Mag"]); BO, ME, AC, GL, GR = ["M_Wpn_" + q for q in ("Body", "Metal", "Accent", "Glow", "Grip")]
+    def upright(L, prof, seg, y, ph=.5): n = len(L.V); L.lathe(prof, seg, 0, 0, ph); L.V[n:] = [(x, y - z, w) for x, w, z in L.V[n:]]      # a lathe whose axis is Z
+    A = np.arange(len(m.me.vertices)); m.drop(A); g, me_, bo = m.pt(A, GL, -.14, -.08), m.pt(A, ME, -.14, -.08), m.pt(A, BO, -.14, -.08); ac = m.pt(A, AC, -.14, -.08); CY = -.113; q = 8 if k == 1 else 6; nw = 6 if k == 1 else 3; p = .074 / nw; W_ = []
+    for i in range(nw): z = -.050 - i * p; W_ += [(z, .0162, GL, g), (z - p * .62, .0162, ME, me_), (z - p * .81, .0195, ME, me_)]
+    upright(m, [(-.0130, .0, ME, me_), (-.0130, .0222, ME, me_), (-.0425, .0225, AC, ac), (-.0475, .0225, ME, me_), (-.0500, .0225, ME, me_)] + W_ + [(-.1240, .0162, BO, bo), (-.1240, .0225, BO, bo), (-.1490, .0225, BO, bo), (-.1500, 0, BO, bo)], q, CY)
+    if k == 1:
+        for sx in (1, -1):
+            for sy in (1, -1):
+                u, v = np.array((sx, sy)) * .7071, np.array((-sx * 0 - sy, sx)) * .7071; c = np.array((0, CY)); f = [c + u * r + v * w for r, w in ((.0225, -.003), (.0225, .003), (.0160, .003), (.0160, -.003))]
+                for (a, e), o in (((0, 1), u), ((1, 2), v), ((3, 0), -v)): m.poly([(*f[a], -.0500), (*f[e], -.0500), (*f[e], -.1240), (*f[a], -.1240)], BO, bo, (*o, 0))
+        return b, m
+    F = lambda y0, y1: find(b.me, y0, y1); LN, CO, EM, CA, GA = F(-449, -176), F(-119, 10), F(-546, -438), F(144, 276), F(48, 88); [b.drop(x) for x in (LN, CO, EM, CA, GA)]
+    lg, lm, la = b.pt(LN, GL, -.45, -.18), b.pt(LN, ME, -.24, -.18), b.pt(LN, AC, -.45, -.18); n = len(b.V); b.lathe([(-.4490, 0, ME, lm), (-.4490, .0130, ME, lm), (-.4400, .0062, GL, lg), (-.2150, .0062, GL, lg)], 5)
+    for j in range(5): y = -.2460 - j * .0450; b.lathe([(y + .0070, .0060, ME, lm), (y + .0060, .0140, AC if j % 2 == 0 else ME, la if j % 2 == 0 else lm), (y - .0060, .0140, ME, lm), (y - .0070, .0060, ME, lm)], 6, 0, 0, .5)
+    b.V[n:] = [(x, y, z + .0460 + (y + .4550) * .0800) for x, y, z in b.V[n:]]; b.slab([(-.2300, .0480), (-.2300, .0740), (-.2240, .0800), (-.1760, .0560), (-.1760, .0480)], .0140, ME, lm)
+    cg, cm, ca = b.pt(CO, GL, -.12, .01), b.pt(CO, ME, -.12, .01), b.pt(CO, AC, -.12, .01); P = [(.0050, .0078, GL, cg)]
+    for j in range(5): y = -.0130 - j * .0200; P += [(y + .0040, .0078, AC, ca), (y, .0128, AC, ca), (y - .0040, .0078, GL, cg)]
+    b.lathe(P + [(-.1160, .0078, GL, cg)], 5, 0, .0400)
+    eg, em, ea, eb = b.pt(EM, GL, -.55, -.43), b.pt(EM, ME, -.55, -.43), b.pt(EM, AC, -.55, -.43), b.pt(EM, BO, -.55, -.43); P = [(-.4380, .0115, GL, eg)]
+    for y, r in ((-.4560, .0270), (-.4720, .0300), (-.4870, .0290)): P += [(y + .0060, .0115, ME, em), (y, r, ME, em), (y - .0060, .0115, GL, eg)]
+    b.lathe(P + [(-.4935, .0115, ME, em), (-.4935, .0250, AC, ea), (-.5040, .0250, ME, em), (-.5040, .0110, GL, eg), (-.5120, 0, GL, eg)], 8, 0, .0252, .5)
+    for t in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6): u, v = np.array((math.cos(t), math.sin(t))), np.array((-math.sin(t), math.cos(t))) * .005; c = np.array((0, .0252)) + u * .0305; b.poly([(c[0] + s * v[0], y, c[1] + s * v[1]) for s, y in ((1, -.4460), (-1, -.4460), (-1, -.4980), (1, -.4980))], BO, eb, (u[0], 0, u[1]))
+    for sg in (1, -1):
+        f = lambda y, o, w: (sg * o, y, .0252 + w); a, e = (-.5000, .0225, .0170), (-.5455, .0170, .0080)
+        b.poly([f(a[0], a[1], a[2]), f(e[0], e[1], e[2]), f(e[0], e[1], -e[2]), f(a[0], a[1], -a[2])], ME, em, (sg, 0, 0)); b.poly([f(a[0], .0110, a[2]), f(e[0], .0080, e[2]), f(e[0], .0080, -e[2]), f(a[0], .0110, -a[2])], ME, em, (-sg, 0, 0)); b.poly([f(e[0], e[1], e[2]), f(e[0], .0080, e[2]), f(e[0], .0080, -e[2]), f(e[0], e[1], -e[2])], ME, em, (0, -1, 0))
+        for w in (1, -1): b.poly([f(a[0], a[1], w * a[2]), f(e[0], e[1], w * e[2]), f(e[0], .0080, w * e[2]), f(a[0], .0110, w * a[2])], ME, em, (0, 0, w))
+        b.poly([f(-.5150, .0215, .0018), f(-.5370, .0190, .0018), f(-.5370, .0190, -.0018), f(-.5150, .0215, -.0018)], GL, eg, (sg, 0, 0))
+    pg, pm = b.pt(CA, GL, .14, .28), b.pt(CA, ME, .14, .28)
+    for y in (.1760, .2110, .2460):
+        for sg in (1, -1): b.poly([(sg * .0076, y + u, .0530 + w) for u, w in ((-.0145, -.0078), (.0145, -.0078), (.0145, .0078), (-.0145, .0078))], GL, pg, (sg, 0, 0))
+    gg, gm = b.pt(GA, GL, .04, .09), b.pt(GA, ME, .04, .09); n = len(b.V); b.lathe([(-.0190, .0150, ME, gm), (.0010, .0150, ME, gm), (.0010, .0112, GL, gg), (.0010, .0060, ME, gm), (.0010, 0, ME, gm)], 8, 0, 0, .5); N, U = np.array((.906, .423)), np.array((-.423, .906))
+    b.V[n:] = [(x, *(np.array((.0760, .0720)) + N * y + U * z)) for x, y, z in b.V[n:]]; return b, m

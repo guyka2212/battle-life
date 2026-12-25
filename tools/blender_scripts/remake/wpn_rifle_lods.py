@@ -15,9 +15,12 @@ def only(o): [x.select_set(False) for x in vl.objects]; o.select_set(True); vl.o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; PU = BD + ("_Bolt" if "Sniper" in BD else "_Cover" if "LMG" in BD else "_Pump"); TK = .28 if "Pistol" in BD else 1; MS = (BD, MG) + ((PU,) if PU in L0 else ()); RX = Matrix.Rotation(math.radians(90), 4, 'X'); result["LOD0"] = {n: slots(L0[n]) for n in MS}
 for n in MS: L0[n].name = "L0_" + n
+def empty_like(src):
+    """no faces of its own, the hand-built ones are joined onto it"""
+    me = bpy.data.meshes.new("tmp"); [me.materials.append(m) for m in src.data.materials]; [me.uv_layers.new(name=u.name) for u in src.data.uv_layers]; o = bpy.data.objects.new("tmp", me); sc.collection.objects.link(o); return o
 def decim(src, target, small):
     """src: LOD0 object -> new object in Blender axes, local to its pivot"""
-    me = src.data.copy(); me.transform(RX); o = bpy.data.objects.new("tmp", me); sc.collection.objects.link(o); names = [m.name.split(".")[0] for m in me.materials]; keep = {names.index(k) for k in ("M_Wpn_Display", "M_Wpn_Glow", "Glass") if k in names}
+    me = src.data.copy(); me.transform(RX); o = bpy.data.objects.new("tmp", me); sc.collection.objects.link(o); names = [m.name.split(".")[0] for m in me.materials]; keep = {names.index(k) for k in KG[KK[0]] if k in names}
     bm = bmesh.new(); bm.from_mesh(me); seen = set(); dead = []
     for v in bm.verts:                                                     # loose bits smaller than `small` are invisible at this distance
         if v in seen: continue
@@ -37,10 +40,13 @@ def decim(src, target, small):
         else: lo = m.ratio
     m.ratio = lo; only(o); bpy.ops.object.modifier_apply(modifier="d"); [p.__setattr__("use_smooth", True) for p in o.data.polygons]
     bpy.ops.mesh.customdata_custom_splitnormals_clear(); o.data.set_sharp_from_angle(angle=math.radians(32)); d = o.modifiers.new("n", 'WEIGHTED_NORMAL'); d.keep_sharp = True; d.weight = 100; bpy.ops.object.modifier_apply(modifier="n"); o.vertex_groups.clear(); return o
-exec(open(TD + "remake/lod_low.py", encoding="utf-8").read()); LOWF = {"SM_Wpn_LMG": lmg_low}.get(BD)      # guns with pieces that need their own low version
+exec(open(TD + "remake/lod_low.py", encoding="utf-8").read()); LOWF = {"SM_Wpn_LMG": lmg_low, "SM_Wpn_EnergyRifle": energy_low}.get(BD); MSH = {"SM_Wpn_LMG": (.21, .21), "SM_Wpn_EnergyRifle": (.10, .085)}.get(BD); KG = [("M_Wpn_Display", "M_Wpn_Glow", "Glass")] * 2      # guns with pieces that need their own low version
+if BD == "SM_Wpn_EnergyRifle": KG[1] = ("M_Wpn_Display", "Glass")      # LOD2: its lit pieces are built by hand
 SHOW = [tuple(L0[n] for n in MS)]
+KK = [0]
 for k, tot in enumerate(TG, 1):
-    LB, LM = LOWF(L0, BD, k) if LOWF else (None, None); tm = round(tot * (.21 if LOWF else .09 if TK == 1 else .12)); tp = round(tot * (.10 if PU.endswith("_Pump") else .05)) if PU in MS else 0; b = decim(LB.stripped(L0[BD]) if LB else L0[BD], tot - tm - tp - (LB.tris() if LB else 0), (.006, .016)[k - 1] * TK); pu = decim(L0[PU], tp, (.006, .012)[k - 1]) if tp else None; g = decim(LM.stripped(L0[MG]) if LM else L0[MG], tm - (LM.tris() if LM else 0), (.006, .012)[k - 1] * TK); [q.add(o, L0[n].matrix_world.translation) for q, o, n in ((LB, b, BD), (LM, g, MG)) if q]; keepn = {}
+    KK[0] = k - 1
+    LB, LM = LOWF(L0, BD, k) if LOWF else (None, None); tm = round(tot * (MSH[k - 1] if LOWF else .09 if TK == 1 else .12)); tp = round(tot * (.10 if PU.endswith("_Pump") else .05)) if PU in MS else 0; b = decim(LB.stripped(L0[BD]) if LB else L0[BD], tot - (LM.tris() if LM and LM.dead.all() else tm) - tp - (LB.tris() if LB else 0), (.006, .016)[k - 1] * TK); pu = decim(L0[PU], tp, (.006, .012)[k - 1]) if tp else None; g = empty_like(L0[MG]) if LM and LM.dead.all() else decim(LM.stripped(L0[MG]) if LM else L0[MG], tm - (LM.tris() if LM else 0), (.006, .012)[k - 1] * TK); [q.add(o, L0[n].matrix_world.translation) for q, o, n in ((LB, b, BD), (LM, g, MG)) if q]; keepn = {}
     for n in MS + tuple(x for x in L0 if x not in MS):
         x = bpy.data.objects.get(n)
         if x: x.name = "hold_" + n; keepn[n] = x
