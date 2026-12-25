@@ -1,10 +1,10 @@
 # md remake: the soldier (final/next) with the pistol in both hands, mounted on the hold sockets like CharacterAnimator does; shipped pistol on top, new one below.
-#   args: <out png> <clip:frame> <views: body,back,r_out,r_in,r_low,l_out,l_in,l_back> [tile height] [samples] [new only 0/1]        BL_GUN_DIR as in fp_view.py
+#   args: <out png> <clip:frame> <views: body,back,r_out,r_in,r_low,l_out,l_in,l_back> [tile height] [samples] [new only 0/1]        BL_GUN_DIR as in fp_view.py, BL_SOLDIER = another soldier fbx
 A0 = list(SCRIPT_ARGS); FP_LIB = 1; SCRIPT_ARGS = [A0[0], "", "", "Pistol", "x", A0[3] if len(A0) > 3 else "360", A0[4] if len(A0) > 4 else "12", "1"]
 exec(open(r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/fp_view.py", encoding="utf-8").read())
 NX = FRD + "final/next/"; b0 = set(bpy.data.actions); q0 = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=NX + "SK_Player_Soldier_Anims.fbx"); AC = {a.name.split("|")[-1]: a for a in bpy.data.actions if a not in b0}
 for o in [o for o in bpy.data.objects if o not in q0]: bpy.data.objects.remove(o, do_unlink=True)
-SO = imp(NX + "SK_Player_Soldier.fbx"); RG = next(o for o in SO if o.type == 'ARMATURE'); ST = FRD + "final"; sm_ = sold_mat(1)
+SO = imp(os.environ.get("BL_SOLDIER") or NX + "SK_Player_Soldier.fbx"); RG = next(o for o in SO if o.type == 'ARMATURE'); ST = FRD + "final"; sm_ = sold_mat(1)
 for o in SO:
     if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(sm_); o.hide_render = o.name.split(".")[0] not in ("SK_Player_Soldier_LOD0", "SK_Player_Soldier_GloveL_Closed_LOD0")
 sock = {k: next(o for o in SO if o.name.startswith("Socket_Weapon_%s_Pistol" % k)) for k in "RL"}; G = {}

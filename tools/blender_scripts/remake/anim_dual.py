@@ -5,7 +5,7 @@ exec(open(RD + "pistol_hold.py", encoding="utf-8").read())
 PG = imp(ST + "/SM_Wpn_Pistol.fbx"); PG2 = imp(ST + "/SM_Wpn_Pistol.fbx"); vl.update()
 for n, g_ in (("PistolR", PG), ("PistolL", PG2)):
     for o in g_: o.name = n if o.type == 'MESH' and not o.parent else n + "_" + o.name.split(".")[0]
-SP = Solver(rig, KRP, KLC if SN + "_GloveL_Closed_LOD0" in bpy.data.objects else KLP); SP.sw = {"Right": (40, .4), "Left": (40, .4)}; GVP = np.array([[*(o.matrix_world @ v.co), 1] for o in PG if o.type == 'MESH' for v in list(o.data.vertices)[::3]], np.float32)
+SP = Solver(rig, KRPC, KLCC if SN + "_GloveL_Closed_LOD0" in bpy.data.objects else KLP); SP.sw = {"Right": (40, .4), "Left": (40, .4)}; GVP = np.array([[*(o.matrix_world @ v.co), 1] for o in PG if o.type == 'MESH' for v in list(o.data.vertices)[::3]], np.float32)
 CLP = {}
 def pclip(name, n, loop=True, **info): return lambda f: CLP.__setitem__(name, (f, n, loop, info)) or f
 def pist(sd, x, y, z, yaw=0, pitch=0, cant=0, d=(0, 0, 0)):
