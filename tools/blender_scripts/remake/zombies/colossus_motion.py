@@ -45,7 +45,7 @@ def polyline(i, e, ang):
 WORMB = [n for n in NB if n.startswith('Worm')]; BODYB = [n for n in NB if not n.startswith('Worm')]
 RATE = [(2, 3, 5), (3, 4, 7), (2, 5, 7), (3, 5, 8), (4, 6, 9)]                                                         # whole turns per loop, different for every worm: never in step, yet the loop closes
 EXT = [(.72, .17), (.50, .13), (.58, .15), (.56, .14), (.46, .12)]; BIAS = [(-.55, .30), (.45, .55), (.75, -.05), (.25, -.55), (-.60, -.45)]
-XR = (0, 0, 0, 1, 0)      # worm 4 swings sideways at its own rate, so it is not in step with worm 2 (same pose at loop time 0)
+XR = (0, 1, 0, 0, 0)      # worm 2 swings sideways at its own rate, so it is not in step with worm 4 (same pose at loop time 0)
 PH = np.random.default_rng(3).uniform(0, 6.283, (5, 8))
 def wiggle(i, t, amp=1.):
     n1, n2, n3 = RATE[i]; w = 2 * math.pi / TL * t; f = PH[i]

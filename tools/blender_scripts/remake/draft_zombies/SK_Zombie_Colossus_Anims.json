@@ -2,7 +2,7 @@
  "fps": 60,
  "axes": "metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox centres are in the rest pose: x left, y backwards (front is negative), z up",
  "bones": {
-  "total": 113,
+  "total": 117,
   "worms": 50,
   "naming": "Worm1_01..Worm5_10 under Head, _01 inside the skull, _10 at the tip"
  },
@@ -16,8 +16,8 @@
    "layer": "separate layer, mask = every bone whose name starts with Worm (50 bones), Override",
    "handover": {
     "neutral": "frame 0 = last frame = neutral pose; Idle and every other body clip keep the worms in this same pose, and one-shot clips start and end in it",
-    "one_shot_in": "fade the worm layer weight 1 -> 0 over 0.15 s from the first frame of strike / notice / hit / stagger / death; the clips keep the worms near neutral during that time",
-    "one_shot_out": "fade 0 -> 1 over the last 0.30 s of the clip (not after death). Do not restart the loop: any moment of it can be joined, tested at 20 moments",
+    "one_shot_in": "fade the worm layer weight 1 -> 0 over 0.35 s from the first frame of the clip, with a soft start and end: w = 1 - x*x*(3 - 2*x), x = t / 0.35. A straight or shorter fade shows as a twitch",
+    "one_shot_out": "fade 0 -> 1 over the last 0.30 s of the clip with the same soft curve (not after death). Do not restart the loop: any moment of it can be joined, tested at 20 moments",
     "death": "weight stays 0"
    },
    "aiming": "turn Head first (safe, the worms ride on it), then after the animation bend only bones _06 to _10 of each worm towards the player, at most 6 degrees per bone (30 in total). Never turn _01 to _05: they sit in the hole and would cut the skull. Measured over the whole loop: target up to 25 degrees off the face direction keeps 5 cm between worms, 45 degrees keeps 1 cm"
@@ -28,7 +28,7 @@
    "fps": 60,
    "seconds": 6.0,
    "loop": true,
-   "note": "hands and feet stay planted; worms neutral, the Worm_Loop layer moves them"
+   "note": "palms and feet stay planted; now and then single fingers lift and tap (right hand about 1.1-2.0 s, left hand about 4.0-4.8 s). Worms neutral, the Worm_Loop layer moves them"
   },
   {
    "clip": "Worm_Strike",
@@ -37,79 +37,8 @@
    "seconds": 3.2,
    "loop": false,
    "warning_seconds": 1.3,
-   "warning": "head drops, body lowers, hands step wider, worms pull into the skull, head shakes; frames 0-78",
+   "warning": "rears up first with the head raised while the worms pull into the skull (highest at frame 33), then the head and body drop low and both hands step wider (frames 33-73), then it strikes",
    "sound_and_glow_from_frame": 33,
-   "hit_frames": [
-    86,
-    113
-   ],
-   "hit_seconds": [
-    1.433,
-    1.883
-   ],
-   "worms_back_in_by_frame": 131,
-   "best_damage_window_frames": [
-    86,
-    131
-   ],
-   "worm_tips_at_hit_x_forward_height": [
-    [
-     -0.03,
-     6.76,
-     1.53
-    ],
-    [
-     0.35,
-     6.35,
-     1.48
-    ],
-    [
-     0.52,
-     6.54,
-     1.07
-    ],
-    [
-     0.2,
-     6.46,
-     0.84
-    ],
-    [
-     -0.55,
-     6.31,
-     1.07
-    ]
-   ],
-   "reach_from_root_m": 6.76,
-   "height_band_m": {
-    "3 m ahead": [
-     1.44,
-     2.03
-    ],
-    "4 m ahead": [
-     1.26,
-     1.89
-    ],
-    "5 m ahead": [
-     1.12,
-     1.66
-    ],
-    "6 m ahead": [
-     0.96,
-     1.59
-    ]
-   },
-   "wall_front_face_distance_from_root_m": {
-    "door_1_5x2_4": [
-     3.6,
-     6.0
-    ],
-    "window_sill_1_0_top_2_2": [
-     3.6,
-     4.55
-    ],
-    "note": "stand the giant square to the opening, its root this far from the outside of the wall (0.4 m thick); its hands need at least 3.6 m"
-   },
-   "damage_test": "use a short sphere sweep along each worm bone chain, radius 0.12 m, not one cone",
    "hand_steps_frames_up_down": {
     "Hand_R": [
      [
@@ -132,7 +61,78 @@
      ]
     ]
    },
-   "feet": "hind feet planted throughout"
+   "feet": "hind feet planted throughout",
+   "hit_frames": [
+    86,
+    113
+   ],
+   "hit_seconds": [
+    1.433,
+    1.883
+   ],
+   "worms_back_in_by_frame": 132,
+   "best_damage_window_frames": [
+    86,
+    132
+   ],
+   "worm_tips_at_hit_x_forward_height": [
+    [
+     -0.06,
+     6.57,
+     1.56
+    ],
+    [
+     0.32,
+     6.1,
+     1.49
+    ],
+    [
+     0.55,
+     6.3,
+     1.13
+    ],
+    [
+     0.19,
+     6.21,
+     0.93
+    ],
+    [
+     -0.57,
+     6.04,
+     1.08
+    ]
+   ],
+   "reach_from_root_m": 6.57,
+   "height_band_m": {
+    "3 m ahead": [
+     1.44,
+     2.02
+    ],
+    "4 m ahead": [
+     1.27,
+     1.89
+    ],
+    "5 m ahead": [
+     1.12,
+     1.65
+    ],
+    "6 m ahead": [
+     0.96,
+     1.59
+    ]
+   },
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     3.6,
+     5.95
+    ],
+    "window_sill_1_0_top_2_2": [
+     3.6,
+     4.5
+    ],
+    "note": "stand the giant square to the opening, its root this far from the outside of the wall (0.4 m thick); its hands need at least 3.6 m"
+   },
+   "damage_test": "use a short sphere sweep along each worm bone chain, radius 0.12 m, not one cone"
   }
  ],
  "still_to_come": [
@@ -152,26 +152,26 @@
  "hitboxes": [
   {
    "name": "Boils side",
-   "bone": "Spine",
+   "bone": "Shoulder_R",
    "shape": "sphere",
    "centre": [
-    -0.72,
-    0.24,
-    3.62
+    -0.73,
+    0.36,
+    3.64
    ],
-   "radius": 0.36,
+   "radius": 0.42,
    "damage": 2.0
   },
   {
    "name": "Boils hip",
-   "bone": "Pelvis",
+   "bone": "Hip_L",
    "shape": "sphere",
    "centre": [
-    0.5,
-    0.98,
-    2.92
+    0.56,
+    0.96,
+    2.93
    ],
-   "radius": 0.24,
+   "radius": 0.28,
    "damage": 2.0
   },
   {
@@ -179,11 +179,11 @@
    "bone": "Spine",
    "shape": "sphere",
    "centre": [
-    0,
-    0.55,
-    2.4
+    0.01,
+    0.53,
+    2.36
    ],
-   "radius": 0.24,
+   "radius": 0.3,
    "damage": 2.0
   },
   {
@@ -208,24 +208,58 @@
     -1.7,
     2.72
    ],
-   "radius": 0.36,
+   "radius": 0.38,
    "damage": 0.5
   },
   {
-   "name": "Jaw",
+   "name": "Jaw left",
    "bone": "Jaw",
    "shape": "capsule",
    "start": [
-    -0.11,
-    -1.73,
-    2.83
+    -0.4,
+    -1.62,
+    3.02
    ],
    "end": [
-    -0.19,
-    -2.01,
-    2.08
+    -0.34,
+    -2.0,
+    2.11
    ],
-   "radius": 0.22,
+   "radius": 0.11,
+   "damage": 0.5
+  },
+  {
+   "name": "Jaw right",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    0.19,
+    -1.62,
+    2.96
+   ],
+   "end": [
+    0.02,
+    -1.95,
+    2.19
+   ],
+   "radius": 0.11,
+   "damage": 0.5
+  },
+  {
+   "name": "Chin",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    -0.34,
+    -2.0,
+    2.11
+   ],
+   "end": [
+    0.02,
+    -1.95,
+    2.19
+   ],
+   "radius": 0.12,
    "damage": 0.5
   },
   {
@@ -233,16 +267,33 @@
    "bone": "Chest",
    "shape": "capsule",
    "start": [
-    0,
-    -0.75,
+    0.0,
+    -0.7,
     3.35
    ],
    "end": [
-    0,
+    0.0,
     0.1,
     3.45
    ],
-   "radius": 0.85,
+   "radius": 0.88,
+   "damage": 1.0
+  },
+  {
+   "name": "Hump",
+   "bone": "Spine",
+   "shape": "capsule",
+   "start": [
+    0.12,
+    -0.1,
+    3.95
+   ],
+   "end": [
+    0.12,
+    0.6,
+    3.75
+   ],
+   "radius": 0.52,
    "damage": 1.0
   },
   {
@@ -250,12 +301,12 @@
    "bone": "Pelvis",
    "shape": "capsule",
    "start": [
-    0,
+    0.0,
     0.7,
     3.0
    ],
    "end": [
-    0,
+    0.0,
     1.5,
     2.95
    ],
@@ -276,7 +327,7 @@
     -0.28,
     4.72
    ],
-   "radius": 0.24,
+   "radius": 0.26,
    "damage": 0.7
   },
   {
@@ -293,7 +344,7 @@
     -1.62,
     0.98
    ],
-   "radius": 0.17,
+   "radius": 0.2,
    "damage": 0.7
   },
   {
@@ -310,7 +361,7 @@
     2.02,
     4.62
    ],
-   "radius": 0.2,
+   "radius": 0.23,
    "damage": 0.7
   },
   {
@@ -327,8 +378,280 @@
     2.62,
     0.72
    ],
-   "radius": 0.13,
+   "radius": 0.15,
    "damage": 0.7
+  },
+  {
+   "name": "Hand_L",
+   "bone": "Hand_L",
+   "shape": "capsule",
+   "start": [
+    1.38,
+    -1.62,
+    0.98
+   ],
+   "end": [
+    1.35,
+    -1.75,
+    0.62
+   ],
+   "radius": 0.17,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 1 upper",
+   "bone": "Hand_L_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    1.27,
+    -1.85,
+    0.62
+   ],
+   "end": [
+    1.06,
+    -2.12,
+    0.98
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 1 lower",
+   "bone": "Hand_L_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    1.06,
+    -2.12,
+    0.98
+   ],
+   "end": [
+    0.71,
+    -2.56,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 2 upper",
+   "bone": "Hand_L_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    1.33,
+    -1.88,
+    0.62
+   ],
+   "end": [
+    1.26,
+    -2.26,
+    1.04
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 2 lower",
+   "bone": "Hand_L_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    1.26,
+    -2.26,
+    1.04
+   ],
+   "end": [
+    1.15,
+    -2.91,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 3 upper",
+   "bone": "Hand_L_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    1.4,
+    -1.87,
+    0.62
+   ],
+   "end": [
+    1.54,
+    -2.18,
+    0.99
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 3 lower",
+   "bone": "Hand_L_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    1.54,
+    -2.18,
+    0.99
+   ],
+   "end": [
+    1.78,
+    -2.72,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 4 upper",
+   "bone": "Hand_L_Digit4_1",
+   "shape": "capsule",
+   "start": [
+    1.23,
+    -1.7,
+    0.62
+   ],
+   "end": [
+    0.99,
+    -1.61,
+    0.86
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 4 lower",
+   "bone": "Hand_L_Digit4_2",
+   "shape": "capsule",
+   "start": [
+    0.99,
+    -1.61,
+    0.86
+   ],
+   "end": [
+    0.59,
+    -1.44,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L",
+   "bone": "Foot_L",
+   "shape": "capsule",
+   "start": [
+    1.42,
+    2.62,
+    0.72
+   ],
+   "end": [
+    1.44,
+    2.64,
+    0.34
+   ],
+   "radius": 0.14,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 1 upper",
+   "bone": "Foot_L_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    1.5,
+    2.53,
+    0.34
+   ],
+   "end": [
+    1.61,
+    2.32,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 1 lower",
+   "bone": "Foot_L_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    1.61,
+    2.32,
+    0.44
+   ],
+   "end": [
+    1.79,
+    1.98,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 2 upper",
+   "bone": "Foot_L_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    1.36,
+    2.54,
+    0.34
+   ],
+   "end": [
+    1.24,
+    2.38,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 2 lower",
+   "bone": "Foot_L_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    1.24,
+    2.38,
+    0.44
+   ],
+   "end": [
+    1.03,
+    2.12,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 3 upper",
+   "bone": "Foot_L_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    1.48,
+    2.76,
+    0.34
+   ],
+   "end": [
+    1.54,
+    2.93,
+    0.42
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 3 lower",
+   "bone": "Foot_L_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    1.54,
+    2.93,
+    0.42
+   ],
+   "end": [
+    1.65,
+    3.21,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
   },
   {
    "name": "FrontUpper_R",
@@ -344,7 +667,7 @@
     -0.42,
     4.86
    ],
-   "radius": 0.24,
+   "radius": 0.26,
    "damage": 0.7
   },
   {
@@ -361,7 +684,7 @@
     -2.0,
     0.98
    ],
-   "radius": 0.17,
+   "radius": 0.2,
    "damage": 0.7
   },
   {
@@ -378,7 +701,7 @@
     1.75,
     4.74
    ],
-   "radius": 0.2,
+   "radius": 0.23,
    "damage": 0.7
   },
   {
@@ -395,10 +718,283 @@
     2.18,
     0.72
    ],
-   "radius": 0.13,
+   "radius": 0.15,
    "damage": 0.7
+  },
+  {
+   "name": "Hand_R",
+   "bone": "Hand_R",
+   "shape": "capsule",
+   "start": [
+    -1.3,
+    -2.0,
+    0.98
+   ],
+   "end": [
+    -1.27,
+    -2.13,
+    0.62
+   ],
+   "radius": 0.17,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 1 upper",
+   "bone": "Hand_R_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    -1.34,
+    -2.24,
+    0.62
+   ],
+   "end": [
+    -1.5,
+    -2.53,
+    0.98
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 1 lower",
+   "bone": "Hand_R_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    -1.5,
+    -2.53,
+    0.98
+   ],
+   "end": [
+    -1.79,
+    -3.02,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 2 upper",
+   "bone": "Hand_R_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    -1.27,
+    -2.26,
+    0.62
+   ],
+   "end": [
+    -1.25,
+    -2.65,
+    1.04
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 2 lower",
+   "bone": "Hand_R_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    -1.25,
+    -2.65,
+    1.04
+   ],
+   "end": [
+    -1.23,
+    -3.31,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 3 upper",
+   "bone": "Hand_R_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    -1.2,
+    -2.24,
+    0.62
+   ],
+   "end": [
+    -1.02,
+    -2.53,
+    0.99
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 3 lower",
+   "bone": "Hand_R_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    -1.02,
+    -2.53,
+    0.99
+   ],
+   "end": [
+    -0.71,
+    -3.03,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 4 upper",
+   "bone": "Hand_R_Digit4_1",
+   "shape": "capsule",
+   "start": [
+    -1.15,
+    -2.08,
+    0.62
+   ],
+   "end": [
+    -0.91,
+    -1.99,
+    0.86
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 4 lower",
+   "bone": "Hand_R_Digit4_2",
+   "shape": "capsule",
+   "start": [
+    -0.91,
+    -1.99,
+    0.86
+   ],
+   "end": [
+    -0.51,
+    -1.82,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R",
+   "bone": "Foot_R",
+   "shape": "capsule",
+   "start": [
+    -1.52,
+    2.18,
+    0.72
+   ],
+   "end": [
+    -1.54,
+    2.2,
+    0.34
+   ],
+   "radius": 0.14,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 1 upper",
+   "bone": "Foot_R_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    -1.6,
+    2.09,
+    0.34
+   ],
+   "end": [
+    -1.71,
+    1.88,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 1 lower",
+   "bone": "Foot_R_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    -1.71,
+    1.88,
+    0.44
+   ],
+   "end": [
+    -1.89,
+    1.54,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 2 upper",
+   "bone": "Foot_R_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    -1.46,
+    2.1,
+    0.34
+   ],
+   "end": [
+    -1.34,
+    1.94,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 2 lower",
+   "bone": "Foot_R_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    -1.34,
+    1.94,
+    0.44
+   ],
+   "end": [
+    -1.13,
+    1.68,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 3 upper",
+   "bone": "Foot_R_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    -1.58,
+    2.32,
+    0.34
+   ],
+   "end": [
+    -1.64,
+    2.49,
+    0.42
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 3 lower",
+   "bone": "Foot_R_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    -1.64,
+    2.49,
+    0.42
+   ],
+   "end": [
+    -1.75,
+    2.77,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
   }
  ],
+ "hitbox_rule": "a shot goes through all hitboxes on its line until 0.6 m behind the first one it touches, and counts once, with the highest damage among them. The boils sit half inside the body and thigh boxes, so taking only the first box would swallow most weak-spot hits",
  "spawn_notes": {
   "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
   "navmesh_radius_m": 2.2
