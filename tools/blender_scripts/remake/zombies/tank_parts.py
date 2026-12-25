@@ -107,16 +107,16 @@ LC = V(SX, surfy(SX, 1.590, -1) - .046, 1.590)
 def lamp_f(P): q = canon(P) - LC; d = cmax(cmax(np.abs(q[:, 0]) - .030, np.abs(q[:, 2]) - .050, .008), np.abs(q[:, 1]) - .018, .004); d = np.minimum(d, cyl(q, V(0, -.020, .014), V(0, 1, 0), .0225, .016, .003)); d = np.maximum(d, -cyl(q, V(0, -.031, .014), V(0, 1, 0), .0175, .010, .001)); d = np.minimum(d, cmax(np.abs(q[:, 0]) - .018, np.maximum(np.abs(q[:, 2] + .028) - .009, np.abs(q[:, 1] + .018) - .004), .002)); return np.minimum(d, capsule(q, V(.018, 0, .045), V(.018, .002, .088), .0040, .0032))
 def lamp_p(P): q = canon(P) - LC; s = np.full(len(P), LINING); s[(np.hypot(q[:, 0], q[:, 2] - .014) < .0172) & (q[:, 1] < -.020)] = IRIS; return s
 # ---------------------------------------------------------------- the fire hose wound round the right forearm, its brass coupling swinging from it
-_a, _b, _c = armframe("R"); D2 = nrm(_c - _b); _o = nrm(V(-1, 0, 0) - D2 * D2.dot(V(-1, 0, 0))); _f = np.cross(D2, _o); PIT = .064
-def wrapc(P): w = P - _b; t = w @ D2; a = np.arctan2(w @ _f, w @ _o); ph = t / PIT + a / (2 * np.pi); return t, a, ph
-WR0, WR1 = 1.15, 5.45; KP = _c - D2 * .085 - _o * .066
+WA_, WB_, WC_ = armframe("R"); D2 = nrm(WC_ - WB_); WO_ = nrm(V(-1, 0, 0) - D2 * D2.dot(V(-1, 0, 0))); WF_ = np.cross(D2, WO_); PIT = .064
+def wrapc(P): w = P - WB_; t = w @ D2; a = np.arctan2(w @ WF_, w @ WO_); ph = t / PIT + a / (2 * np.pi); return t, a, ph
+WR0, WR1 = 1.15, 5.45; KP = WC_ - D2 * .085 - WO_ * .066
 KA = KP + V(.004, .012, -.150); KX = nrm(V(.05, .06, -1))
 def wrap_f(P):
     t, a, ph = wrapc(P); u = ph - np.floor(ph); d0 = arm_f(P, "R"); hi = .0085 + .0090 * u + .0035 * np.sin(np.pi * u) + .0010 * noise(P, 40, 2); c = np.maximum(WR0 - ph, ph - WR1) * PIT; g = np.minimum(u, 1 - u) * PIT; hi = hi - .0070 * np.exp(-(g / .0030) ** 2); d = plate(d0, c, -.002, hi, .003)
-    q = P * 1.; tl = [KP + _o * .010, KP + V(.016, .004, -.020), KP + V(.014, .008, -.070), KA]; fl = np.full(len(P), 9., F)
-    for i in range(3): fl = smin(fl, np.maximum(capsule(P, tl[i], tl[i + 1], .024, .024), np.abs((P - tl[i]) @ _o_flat) - .0085), .006)
+    q = P * 1.; tl = [KP + WO_ * .010, KP + V(.016, .004, -.020), KP + V(.014, .008, -.070), KA]; fl = np.full(len(P), 9., F)
+    for i in range(3): fl = smin(fl, np.maximum(capsule(P, tl[i], tl[i + 1], .024, .024), np.abs((P - tl[i]) @ WFLAT) - .0085), .006)
     return smin(d, fl, .004)
-_o_flat = nrm(V(1, .25, 0))
+WFLAT = nrm(V(1, .25, 0))
 def coup_f(P):
     d = np.minimum(cyl(P, KA + KX * .030, KX, .0300, .050, .004), cyl(P, KA + KX * .070, KX, .0375, .034, .005)); w = P - KA; t = w @ KX; e = nrm(np.cross(KX, V(1, 0, 0))); g = np.cross(KX, e); a = np.arctan2(w @ e, w @ g); r = np.linalg.norm(w - t[:, None] * KX, axis=1); lug = np.maximum(np.maximum(np.abs((a / (np.pi / 2) + .5) % 1 - .5) * np.pi / 2 * r - .0070, r - .0460), np.abs(t - .070) - .012); d = np.minimum(d, np.maximum(lug, .02 - r)); return np.maximum(d, -np.maximum(r - .0245, .050 - t))
 # ---------------------------------------------------------------- glowing growths that have burst out of the hump, some on the neck and the torn shoulder
@@ -167,6 +167,6 @@ part("frame", frame_f, METAL, *bc((.055, .27, 1.475), (.20, .24, .34)), .0024, "
 part("mask", mask_f, mask_p, *bc(MC, .150), .0015, "Chest")
 part("hose", hose_f, CORD, (-.36, -.40, 1.12), (.06, .42, 1.60), .0018, None)
 part("lamp", lamp_f, lamp_p, *bc(LC, .100), .0013, "Chest")
-part("wrap", wrap_f, TEE, *bx(_b + D2 * .22, (.22, .20, .26)), .0021, "RightLowerArm")
+part("wrap", wrap_f, TEE, *bx(WB_ + D2 * .22, (.22, .20, .26)), .0021, "RightLowerArm")
 part("coupling", coup_f, METAL, *bx(KA + KX * .05, .085), .0013, "RightLowerArm")
 part("pus", pus_f, pus_p, (-.52, -.36, 1.62), (.12, .36, 2.10), .0021, None)

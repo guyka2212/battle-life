@@ -8,7 +8,7 @@ for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colos
 # (clip, label, seconds, camera(u) -> place, target, field of view, wall: 0 none / -1 arena / metres to a door wall, soldier (x, y, turn) or None, light yaw, clip speed)
 mx = lambda a, b, x: tuple(p + (q - p) * x for p, q in zip(a, b))
 V_SHOTS = [
-    ("Entrance", "Entrance", 6.8, lambda u: ((5.5, -15, 1.75), mx((.6, 8, 5.9), (.6, 0, 2.5), st(3.9, 5.0, u)), 52), -1, (2.2, -9.5, 180), -20, 1.),
+    ("Entrance", "Entrance", 6.8, lambda u: ((5.5, -15, 1.75), mx(mx((.6, 8, 5.9), (.6, 8, 8.4), st(2.3, 3.1, u)), (.6, 0, 2.5), st(3.9, 5.0, u)), 56), -1, (2.2, -9.5, 180), -20, 1.),
     ("Notice", "Sees the player", 1.8, lambda u: ((-3.4, -8.2, 1.9), (0, -1.4, 3.0), 42), -1, None, -30, 1.),
     ("Walk", "Walk", 5.6, lambda u: ((-10.5, -6.0 - 3.75 * u, 1.9), (0, -3.6 - 3.75 * u, 2.3), 60), 0, (1.0, -8.5, 180), -60, 1.25),
     ("Turn_L", "Turn", 2.4, lambda u: ((7.5, -10.5, 2.6), (0, 0, 2.3), 48), 0, None, 20, 1.),
