@@ -1,4 +1,4 @@
-# md remake: first-person left-hand pass on the long guns. Staging only (final/next_fp_hands), nothing is written to Assets.
+# md remake: first-person left-hand pass on the long guns. Staging only (final/next_fp_hands; since the slower pump: final/next_fp_pump), nothing is written to Assets.
 #   args: <SK_FP_Arms_v2.blend> <SK_FP_Arms_v2_full.blend> <out folder>      (both blends come from chr_fp_arms_v2.py; the full one holds the arms before the unseen faces were dropped)
 # A_FP_Shotgun_* and A_FP_Rifle_* (rifle, sniper, LMG, energy rifle): the wrist sits on the remade gun's Socket_Grip_L, fingers and thumb close onto the pump / handguard. A_FP_Shotgun_Fire works the pump and the
 # hand rides on it. Right hand, gun, camera, magazine, clip lengths and every other clip stay as they are. Pump travel per frame goes to SK_FP_Arms_Anims.json.
@@ -19,22 +19,36 @@ for k, (f, H, lib) in SETS.items():
     C = thumb(f, H, close(f, H, OLDC), DIRS); HOLD[k] = C; result[k] = {"before": gaps(f, np.array(GRIP_L[lib]), OLDC), "after": gaps(f, H, C), "curls": [round(C[n]) for n in SEGS[:12]], "thumb": C["_thumb"]}
 result["Rifle"]["after on the rifle"] = gaps(F_AR, SETS["Rifle"][1], HOLD["Rifle"]); result["Rifle"]["after on the sniper"] = gaps(F_SN, SETS["Rifle"][1], HOLD["Rifle"])
 FULL = {"Shotgun": field("shotgun_parts.py", ["pump", "barrel", "receiver", "lower"]) if {"receiver", "lower", "barrel"} <= set(F_SG.ns["PARTS"]) else F_SG, "Rifle": F_AR}
-def stroke(f, n):
-    """pump travel in metres at frame f: the shot at frame 0-2 on a closed action, back until 6, forward again by the last frame"""
-    return .045 * sm(2, 6, f) * (1 - sm(6.5, n, f))
-OPEN = {n: (v * .35 if "Proximal" in n else v * .45) for n, v in OLDC.items()}; PUMP = {}
+FIRE_N = 30      # A_FP_Shotgun_Fire is 0.5 s: the gun's kick keeps its 12 frames, then the gun rests while the pump finishes
+def stroke(f):
+    """pump travel in metres at frame f (60 fps): still while the gun kicks, back 0.08-0.22 s, hold to 0.26 s, forward by 0.46 s, settle"""
+    return .045 * sm(4.8, 13.2, f) * (1 - sm(15.6, 27.6, f))
+WHOLE = {"Shotgun": field("shotgun_parts.py", ["upper", "lower", "barrel", "tube", "pump"]), "Rifle": field("rifle_parts.py", ["upper", "lower", "hand", "barrel"])}
+def extend(act, n):
+    for c in act.layers[0].strips[0].channelbags[0].fcurves:
+        k = c.keyframe_points.insert(n, c.evaluate(act.frame_range[1] if act.frame_range[1] < n else n)); k.interpolation = 'LINEAR'
+SIDE = .5; OPEN = {n: (v * .35 if "Proximal" in n else v * .45) for n, v in OLDC.items()}; PUMP = {}
 def quat(M): return Matrix(M[:3, :3].tolist()).to_quaternion()
+def arch(d):
+    """one single arc instead of several dips: the upper concave envelope"""
+    if d.max() <= 0: return d
+    k = np.nonzero(d > 0)[0]; a, b = max(k[0] - 1, 0), min(k[-1] + 1, len(d) - 1); H = []
+    for i in range(a, b + 1):
+        while len(H) > 1 and (d[H[-1]] - d[H[-2]]) * (i - H[-2]) <= (d[i] - d[H[-2]]) * (H[-1] - H[-2]): H.pop()
+        H.append(i)
+    o = d.copy(); o[a:b + 1] = np.interp(np.arange(a, b + 1), H, d[H]); return o
 for nm, act in sorted((a.name, a) for a in bpy.data.actions):
     k = nm.split("_")[2]
     if k not in SETS or not nm.startswith("A_FP_"): continue
+    if nm == "A_FP_Shotgun_Fire": extend(act, FIRE_N)
     f_, H1, lib = SETS[k]; C1 = HOLD[k]; rig.animation_data_create(); rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; n = int(round(act.frame_range[1])); FR = []
     for f in range(n + 1): sc.frame_set(f); FR.append({b.name: (rig.matrix_world @ b.matrix).normalized() for b in rig.pose.bones})
-    rl = "Reload" in nm; pv = {}; pen = []; far = []; off = []
+    rl = "Reload" in nm; pv = {}; pen = []; whl = []; far = []; off = []
     POSE = []
     for f, P in enumerate(FR):
         G = P["RightHand"] @ GRIP_R.inverted(); Gi = np.array(G.inverted()); L0 = Gi @ np.array(P["LeftHand"]); x = 60 * f / n; off.append(float(np.linalg.norm(L0[:3, 3] - np.array(GRIP_L[lib])[:3, 3])) * 1000)
         w = 1 - sm(1.5, 13, x) * (1 - sm(47, 57, x)) if rl else 1.; wf = 1 - sm(0, 5, x) * (1 - sm(55, 60, x)) if rl else 1.                                      # reload: fingers open first and close last
-        tr = stroke(f, n) if nm == "A_FP_Shotgun_Fire" else 0
+        tr = stroke(f) if nm == "A_FP_Shotgun_Fire" else 0
         if nm == "A_FP_Shotgun_Fire": PUMP.setdefault(nm, []).append(round(tr * 1000, 2))
         D = np.linalg.inv(np.array(GRIP_L[lib])); T1 = H1.copy(); T1[1, 3] += tr; Hh = np.eye(4); q = quat(L0).slerp(quat(T1), w); Hh[:3, :3] = np.array(q.to_matrix()); Hh[:3, 3] = L0[:3, 3] * (1 - w) + T1[:3, 3] * w
         bas = {}
@@ -46,13 +60,14 @@ for nm, act in sorted((a.name, a) for a in bpy.data.actions):
         if rl and (x < 20 or x > 40):                                                                # on the way off and back on: just enough lower to clear the guard
             CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}
             while dip < .07:
-                Ht = Hh.copy(); Ht[2, 3] -= dip; Ht[0, 3] += dip * .25
-                if float((F_AR if k == "Rifle" else F_SG)(skin(Ht, CC)).min()) > -.0012: break
+                Ht = Hh.copy(); Ht[2, 3] -= dip; Ht[0, 3] += dip * SIDE; d_ = float(WHOLE[k](skin(Ht, CC)).min()); far.append((f, round(dip * 1000), round(d_ * 1000, 1))) if dip == 0 else None
+                if d_ > -.0022: break
                 dip += .002
+            dip *= (1 - sm(12.5, 14, x)) + sm(45, 46.5, x)                                          # the hand holds the magazine in between
         POSE.append((G, Hh, tr, bas, dip))
-    dp = np.array([p[4] for p in POSE]); dp = np.max([np.roll(dp, q) for q in (-1, 0, 1)], 0) if dp.max() > 0 else dp; dp[0] = dp[-1] = 0; ker = np.array([1, 3, 4, 3, 1]) / 12; dp = np.convolve(np.pad(dp, 2), ker, "valid"); dp[0] = dp[-1] = 0
+    dp = np.array([p[4] for p in POSE]); dp = np.max([np.roll(dp, q) for q in (-1, 0, 1)], 0) if dp.max() > 0 else dp; dp[0] = dp[-1] = 0; h2 = len(dp) // 2; dp = np.concatenate([arch(dp[:h2]), arch(dp[h2:])]); ker = np.array([1, 3, 4, 3, 1]) / 12; dp = np.convolve(np.pad(dp, 2), ker, "valid"); dp[0] = dp[-1] = 0
     for f, (P, (G, Hh, tr, bas, _)) in enumerate(zip(FR, POSE)):
-        Hh = Hh.copy(); Hh[2, 3] -= dp[f]; Hh[0, 3] += dp[f] * .25; Q = {"LeftHand": Matrix((np.array(G) @ Hh).tolist())}
+        Hh = Hh.copy(); Hh[2, 3] -= dp[f]; Hh[0, 3] += dp[f] * SIDE; Q = {"LeftHand": Matrix((np.array(G) @ Hh).tolist())}
         Um, Fm, _, el = solve_arm("Left", Q["LeftHand"]); Q["LeftUpperArm"], Q["LeftLowerArm"] = Um, Fm
         for b in LEFT:
             p = rig.pose.bones[b]; p.rotation_mode = 'QUATERNION'
@@ -62,9 +77,9 @@ for nm, act in sorted((a.name, a) for a in bpy.data.actions):
             if b in pv and q.dot(pv[b]) < 0: q.negate()
             pv[b] = q; p.rotation_quaternion = q; p.keyframe_insert("rotation_quaternion", frame=f, group=b)
             if b == "LeftUpperArm": p.location = l; p.keyframe_insert("location", frame=f, group=b)
-        CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(Hh, CC); V_[:, 1] -= tr; d = F_AR(V_) if k == "Rifle" else F_SG(V_); pen.append(round(float(d.min()) * 1000, 1))
+        CC = {s_: np.array(bas[s_].to_matrix()) for s_ in SEGS}; V_ = skin(Hh, CC); V_[:, 1] -= tr; d = F_AR(V_) if k == "Rifle" else F_SG(V_); pen.append(round(float(d.min()) * 1000, 1)); whl.append(round(float(WHOLE[k](V_).min()) * 1000, 1) if rl else 0)
     result[nm] = {"frames": n, "old wrist off the old hold mm": [round(min(off), 1), round(max(off), 1)], "deepest in the pump/handguard mm": min(pen)}
-    if rl: result[nm]["per frame"] = pen[:26] + ["..."] + pen[-26:]; result[nm]["largest dip mm"] = round(float(dp.max()) * 1000)
+    if rl: result[nm]["per frame"] = pen[:26] + ["..."] + pen[-26:]; result[nm]["into the whole gun, before mm"] = [q for q in far if q[2] < -1.5]; result[nm]["after, first 32"] = whl[:32]; result[nm]["after, last 34"] = whl[-34:]; result[nm]["dip per frame"] = [round(float(q) * 1000) for q in dp]; result[nm]["largest dip mm"] = round(float(dp.max()) * 1000)
 rig.animation_data.action = None
 for p in rig.pose.bones: p.matrix_basis = Matrix.Identity(4)
 vl.update(); ACTS = {a.name: a for a in bpy.data.actions if a.name.startswith("A_FP_")}; SECS = {nm: a.frame_range[1] / 60 for nm, a in ACTS.items()}

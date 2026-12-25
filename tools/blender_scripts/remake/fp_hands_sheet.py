@@ -27,7 +27,7 @@ if "hold" in JB:
     grid(rows, "fp_hands_old_new.png")
 if "stroke" in JB:
     a = act("new"); T_ = json.load(open(A0[2].rsplit(".", 1)[0] + ".json"))["clips"]["A_FP_Shotgun_Fire"]["pump_mm"]; r1, r2 = [], []
-    for f in (0, 2, 4, 6, 8, 10):
+    for f in ((0, 2, 4, 6, 8, 10) if len(T_) < 20 else (0, 4, 8, 14, 20, 28)):
         k_ = f // 2; a.col("Shotgun", "Fire:%d" % k_); GM = gmat(a, "Shotgun", "A_FP_Shotgun_Fire", k_); pu = next(o for o in a.guns["Shotgun"] if o.name.split(".")[0].endswith("_Pump")); pu.matrix_world = Matrix.Translation(GM.to_3x3() @ Vector((0, T_[f] / 1000, 0))) @ pu.matrix_world; bpy.context.view_layer.update(); c0 = cam.matrix_world.copy(); r1.append(render(TH, 1.6)); r2.append(cl(GM, (0, -.32, 0), (1, -.15, .1), .30))
     grid([[x for x in r1[:3]], [x for x in r1[3:]], r2[:3], r2[3:]], "fp_shotgun_pump_stroke.png")
 if "reload" in JB:

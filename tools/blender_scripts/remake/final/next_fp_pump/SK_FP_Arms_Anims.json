@@ -1,0 +1,42 @@
+{
+ "note": "pump travel of SM_Wpn_Shotgun_Pump along the gun's barrel axis toward the stock, millimetres at model scale 1, one value per frame; the left hand moves with it",
+ "fps": 60,
+ "clips": {
+  "A_FP_Shotgun_Fire": {
+   "seconds": 0.5,
+   "pump_mm": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.08,
+    2.49,
+    7.64,
+    14.62,
+    22.5,
+    30.38,
+    37.36,
+    42.51,
+    44.92,
+    45.0,
+    45.0,
+    44.85,
+    43.31,
+    40.32,
+    36.21,
+    31.29,
+    25.86,
+    20.25,
+    14.77,
+    9.72,
+    5.42,
+    2.19,
+    0.33,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}
