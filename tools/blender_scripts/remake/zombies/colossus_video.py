@@ -40,6 +40,8 @@ for f in range(F0, F1 + 1, STP):
     if os.path.exists(p_): continue
     t = f / 30; door = t >= 11.8
     for o in WALL: o.hide_render = not door
+    for o in new:
+        if o.type == 'MESH' and not ("LOD1" in o.name or "LOD2" in o.name): o.hide_render = door or t < 5.6
     if t < 5.6: K = idlek(t); K.update(loopk(t)); a = math.radians(-34 + 9 * t); look((3.1 * math.sin(a) - .05, -1.75 - 3.1 * math.cos(a), 3.0 + .1 * t), (-.05, -1.95, 3.2), 40); SOL.location = (9, 30, 0); yaw = -10
     elif t < 8.4: K = idlek(t); K.update(loopk(t)); a = math.radians(-42 + 5 * (t - 5.6)); look((13 * math.sin(a), -13 * math.cos(a), 1.75), (.2, -.3, 2.45), 40); SOL.location = (-2.7, -2.0, 0); yaw = -30
     elif t < 11.8: K = strike_layer(t - 8.5, 8.5); look((-10.2, -5.6, 2.0), (0, -3.1, 2.15), 54); SOL.location = (.05, -7.3, 0); SOL.rotation_euler = (0, 0, math.pi); yaw = -60
