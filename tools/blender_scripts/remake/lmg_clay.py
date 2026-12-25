@@ -1,0 +1,5 @@
+# md remake: quick clay previews of the LMG parts. args: cache out.png parts|all|none views res
+RD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"
+src = open(RD + "rifle_clay.py").read(); assert '"rifle_parts.py").replace' in src; src = src.replace('"rifle_parts.py").replace', '"lmg_parts.py").replace'); i = src.index("src = src[:i] + 'VW"); j = src.index("src = src.replace(\"(1.02")
+C = "(0, -.20, .0)"; VW = 'VW = {"L": (90, 0, %s, 6.6, .30), "R": (-90, 0, %s, 6.6, .30), "q": (52, 14, %s, 6.6, .42), "qR": (-52, 14, %s, 6.6, .42), "qb": (130, 16, %s, 6.6, .42), "rec": (62, 16, (0, -.10, .02), 2.6, .62), "recR": (-62, 14, (0, -.10, .02), 2.6, .62), "front": (45, 8, (0, -.58, .01), 2.2, .5), "fore": (60, -12, (0, -.34, .02), 2.2, .5), "stock": (112, 12, (0, .22, .03), 1.9, .6), "sight": (150, 18, (0, -.06, .10), 1.6, .6), "belt": (70, 24, (0, -.17, .0), 1.4, .6), "under": (60, -35, %s, 6.6, .42)}\n' % ((C,) * 6)
+src = src[:i] + "src = src[:i] + %r + src[j:]\n" % VW + src[j:]; exec(src)
