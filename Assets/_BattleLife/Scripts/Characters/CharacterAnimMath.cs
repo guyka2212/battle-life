@@ -156,6 +156,13 @@ namespace BattleLife.Characters
         public static float FireTarget(bool aiming, float secondsSinceShot) =>
             aiming || secondsSinceShot < FireHoldSeconds ? 1f : 0f;
 
+        /// How fast the fire layer moves (per second). A shot fired from the relaxed pose raises it at once (30/s, a
+        /// frame or two): at the old 8/s the barrel pointed up to 13 deg (pistol) / 27 deg (rifle) off the aim line for
+        /// the first ~0.1 s of the shot (measured). Raising for aim alone and lowering keep the slower 8/s.
+        public const float FireRaiseOnShotPerSecond = 30f, FireBlendPerSecond = 8f;
+        public static float FireWeightRate(float current, float target, float secondsSinceShot) =>
+            target > current && secondsSinceShot < FireHoldSeconds ? FireRaiseOnShotPerSecond : FireBlendPerSecond;
+
         /// One recoil kick of a set's fire clip (md's looping takes): A_Soldier_RifleFire is 0.6 s with a kick every
         /// 0.2 s (mt), A_Soldier_SmgFire 0.4 s with 6 (shot_frames 0,4,..,20), the pistol takes 0.4 s with one.
         /// A shot plays one kick and stops, so a slow gun (shotgun, sniper, energy rifle) no longer kicks 3 times.

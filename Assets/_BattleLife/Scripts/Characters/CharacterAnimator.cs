@@ -641,7 +641,8 @@ namespace BattleLife.Characters
             {
                 float since = Time.time - _lastShot;
                 bool aim = Aiming || (AimingSource != null && AimingSource());
-                FireWeight = CharacterAnimMath.Approach(FireWeight, CharacterAnimMath.FireTarget(aim, since), 8f, dt);
+                float fireTarget = CharacterAnimMath.FireTarget(aim, since);
+                FireWeight = CharacterAnimMath.Approach(FireWeight, fireTarget, CharacterAnimMath.FireWeightRate(FireWeight, fireTarget, since), dt);
                 _layers.SetInputWeight(1, FireWeight * (1f - RollWeight));
                 // one kick per shot; aiming alone holds the pose still
                 _fire.SetSpeed(CharacterAnimMath.FireClipRuns(since, FireKick) ? 1f : 0f);
@@ -673,7 +674,9 @@ namespace BattleLife.Characters
         /// Firing on the move: md's walk and run sway the spine, so the rifle pointed up to ~12 deg sideways and ~15 deg low
         /// at the walk / run peaks (measured in Play Mode). While the fire layer is up the spine turns the barrel back onto the
         /// aim line (Pitch). Visual only: shots come from the camera ray (local) and the server (remote).
-        public const float FireAimMaxDegrees = 25f;
+        /// 40 (was 25): at 60 deg camera pitch the barrel still sat 10-12.6 deg off the aim line (pistol and rifle,
+        /// measured 2026-12-25); 40 covers +-60, leaves ~4 deg at the +-70 extreme.
+        public const float FireAimMaxDegrees = 40f;
         Transform _aimMuzzle, _aimMuzzleOf;
 
         void AimWhileFiring(float weight)
