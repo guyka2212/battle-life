@@ -5,7 +5,7 @@ from mathutils import Vector
 COLL = None; PARTS_TRIS = {}
 def lin(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]); return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4).astype(F)
 SK, SKD, DIRT, RAW, RAWD, BONE_, BONED, AMB, CLOTH, DENIM, RUST, MOSS_, WORM, HAIR_, GUM_ = map(lin, ("8d8a76", "4c4a40", "2b261f", "8e2a1e", "3f100c", "d3c6a4", "6f5f45", "ffae2e", "7a2b22", "34435a", "6b3d22", "4c5f22", "b98a7c", "1d1916", "5c1c1c"))
-def mixc(a, b, t): return a + (b - a) * np.clip(t, 0, 1)[:, None]
+def mixc(a, b, t): t = np.clip(t, 0, 1); return a + (b - a) * (t[:, None] if np.ndim(t) else t)
 def seg(P, a, b):
     a, b = V(*a), V(*b); ab = b - a; t = np.clip((P - a) @ ab / ab.dot(ab), 0, 1); return np.linalg.norm(P - (a + t[:, None] * ab), axis=1), t
 def chain(P, pts, rad, k=.05):
