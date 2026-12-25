@@ -19,7 +19,8 @@ def strip_obj(name, items, coll):
         U = lambda i, j: (off + cu * j / sides, cv_ * ln[i] / ln[-1])
         for i in range(m - 1):
             for j in range(sides): q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = [b + x * sides + y % sides for x, y in q]; tr += [(k[0], k[1], k[2]), (k[0], k[2], k[3])]; uv += [U(*q[0]), U(*q[1]), U(*q[2]), U(*q[0]), U(*q[2]), U(*q[3])]
-        for j in range(1, sides - 1): tr += [(b, b + j + 1, b + j)]; uv += [U(0, 0)] * 3; e = b + (m - 1) * sides; tr += [(e, e + j, e + j + 1)]; uv += [U(m - 1, 0)] * 3
+        K_ = lambda j, o=0: (off + o * .1 + .5 + cu * .12 * math.cos(2 * math.pi * j / sides), 50 + cu * .12 * math.sin(2 * math.pi * j / sides))          # end caps get their own small patch (a point would leave them without a tangent = black)
+        for j in range(1, sides - 1): tr += [(b, b + j + 1, b + j)]; uv += [K_(0), K_(j + 1), K_(j)]; e = b + (m - 1) * sides; tr += [(e, e + j, e + j + 1)]; uv += [K_(0, 9), K_(j, 9), K_(j + 1, 9)]
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(x) for x in vs], [], tr); l = me.uv_layers.new(name="UVMap"); l.data.foreach_set("uv", np.array(uv, F).ravel()); me.polygons.foreach_set("use_smooth", np.ones(len(tr), bool)); me.update(); o = bpy.data.objects.new(name, me); coll.objects.link(o); CELLS[name] = [(it[5], 3 * (2 * it[2] * (len(it[0]) - 1) + 2 * (it[2] - 2))) for it in items]; return o
 def worm_items(i):
     u = np.linspace(0, 1, WRING); p = WB[i] + np.outer(u * WL[i], WD[i]); r = wrad(i, u) * (1 + .11 * np.cos(np.arange(WRING) * math.pi)); r[-1] *= .9; w = nrm(np.cross(WD[i], (0, 0, 1))); s = np.cross(w, WD[i]); it = [(p, r, 9, 1, w, 0)]; e = p[-1]; R = float(wrad(i, 1.))
@@ -75,7 +76,7 @@ def bake_all(R):
                 if mic:
                     for d in E4: G -= d[None] * (m(P + d * E) / (4 * E))[:, None]
                 nn = N - (G * -1 - N * (G * -1 * N).sum(1, keepdims=True)); nn /= np.linalg.norm(nn, axis=1, keepdims=True); ao = np.ones(len(P), F)
-            c, g = col(P, nn); c = c * (1 - .5 * (1 - ao) * (1 - np.clip(g, 0, 1)))[:, None]; red = np.clip(c[:, 0] / np.maximum(c.sum(1), 1e-4) - .45, 0, .4) / .4; rr = np.clip(rg - .22 * red + .14 * fbm(P, 20, 2, 8) + .08 * (1 - ao), .18, .95); M = np.stack([TA, BT, N], 1).astype(float); det = np.linalg.det(M); M[np.abs(det) < 1e-3] = np.eye(3); tn = np.linalg.solve(M.transpose(0, 2, 1), nn[:, :, None].astype(float))[:, :, 0]; tn[:, 2] = np.maximum(tn[:, 2], .05); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
+            c, g = col(P, nn); c = c * (1 - .5 * (1 - ao) * (1 - np.clip(g, 0, 1)))[:, None]; red = np.clip(c[:, 0] / np.maximum(c.sum(1), 1e-4) - .45, 0, .4) / .4; rr = np.clip(rg - .10 * red + .14 * fbm(P, 20, 2, 8) + .08 * (1 - ao), .18, .95); M = np.stack([TA, BT, N], 1).astype(float); det = np.linalg.det(M); M[np.abs(det) < 1e-3] = np.eye(3); tn = np.linalg.solve(M.transpose(0, 2, 1), nn[:, :, None].astype(float))[:, :, 0]; tn[:, 2] = np.maximum(tn[:, 2], .05); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
             y, x = yx[I, 0], yx[I, 1]; mask_[y, x] = True; ch["n"][y, x] = tn; ch["c"][y, x] = np.clip(c, 0, 1); ch["g"][y, x, 0] = np.clip(g, 0, 1); ch["r"][y, x, 0] = rr; ch["ao"][y, x, 0] = ao
         print("BAKED", n, len(yx), round(time.time() - t0, 1), "s", flush=True)
     return ch, mask_
