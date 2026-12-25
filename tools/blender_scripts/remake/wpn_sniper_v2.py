@@ -1,4 +1,4 @@
-# md remake: SM_Wpn_Sniper v2. Staging only (BL_ART_OUT / BL_LOG_OUT), nothing is written to Assets.
+# md remake: SM_Wpn_Sniper v2. Staging only (BL_ART_OUT / BL_LOG_OUT), nothing is written to Assets. After this script run sniper_bolt_fix.py on the saved .blend (the staged FBX = this bake + that cut).
 #   args: <cache> <out folder> [res=2048] [ss=2]
 # Same origin, muzzle, ADS, eject and grip sockets, magazine pivot and M_Wpn_* slots as the shipped sniper. New: the bolt is its own object, SM_Wpn_Sniper_Bolt. Scope: shipped inner wall, front lens and reticle.
 # UV0 = baked atlas (mirrored halves share texels), UV1 = the old 8-per-metre box projection (tiling skin patterns).

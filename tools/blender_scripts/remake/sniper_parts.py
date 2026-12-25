@@ -32,6 +32,7 @@ def action_f(P):
     f = np.minimum(f, cmax(cmax(np.abs(y + .2420) - .0085, cmax(a - .0225, np.abs(z - .0250) - .0330, .008), .002), roof(P, .0530), .001))      # barrel nut
     f = cut(f, bx(P, PORT, PS, .002)); f = cut(f, rod(P, (0, .010, XZ), .0128, .240)); f = np.minimum(f, bx(P, (.0236, -.044, .0195), (.0030, .080, .0036), .0008))
     f = cut(f, np.maximum(bx(P, (.020, .054, .0480), (.030, .092, .0110), .0015), 0 - x)); f = cut(f, np.maximum(bx(P, (.020, .0240, .0332), (.030, .0140, .0340), .0015), 0 - x))                                      # bolt raceway with its locking notch
+    f = cut(f, bx(P, (.0220, .06165, .0375), (.0360, .07610, .0130), .0004))                                    # room for the raised handle stem (same cut as sniper_bolt_fix.py)
     f = cut(f, cmax(poly(STRIP, y, z), .0227 - a, .0002))
     for y0, z0 in CELL if FINE else (): f = cut(f, cmax(np.maximum(np.abs(y - y0 + .35 * (z - z0)) - .0036, np.abs(z - z0) - .0046), .0226 - a, .0002))
     for k in range(5): f = cut(f, np.maximum(np.maximum(np.abs(y + .012 - k * .0110 + .35 * (z - .026)) - .0021, np.abs(z - .026) - .0085), np.where(x > 0, 9., .0218 - a)))                                           # slots on the plain side
@@ -107,7 +108,7 @@ WIN = [(.150, .0420), (.156, .0560), (.226, .0560), (.240, .0420)]
 def stock_f(P):
     x, y, z = ax3(P); a = np.abs(x); f = prof(P, [(.104, .0620), (.104, .0240), (.126, .0320), (.262, .0340), (.276, .0400), (.276, .0640), (.268, .0690), (.128, .0690)], .0140, .0035)
     f = np.minimum(f, cmax(poly([(.102, .0560), (.102, .0040), (.112, .0040), (.128, .0300), (.128, .0660), (.112, .0660)], y, z), a - .0175, .003)); f = cut(f, prof(P, WIN, .05, .0006)); f = cut(f, np.maximum(poly(WIN, y, z) - .0024, .0122 - a)); f = np.maximum(f, a * .75 + z * .66 - .0560)
-    f = cut(f, rod(P, (0, .10, XZ), .0135, .058)); f = np.minimum(f, rod(P, (0, .2540, .0440), .0068, .0330, 'X', .0012))                                     # hollow for the bolt shroud, clamp knob
+    f = cut(f, rod(P, (0, .1385, XZ), .0135, .079)); f = cut(f, bx(P, (0, .1385, .0220), (.0270, .079, .0160), .0002)); f = np.minimum(f, rod(P, (0, .2540, .0440), .0068, .0330, 'X', .0012))                                     # hollow for the bolt shroud, clamp knob
     for zz in (.0430, .0590): f = np.minimum(f, np.maximum(np.hypot(x, z - zz) - .0048, np.maximum(.262 - y, y - .3160)))
     f = seam(f, P, .0140, [(.2440, .080), (.2440, .020)]); return pin(f, P, .0140, [(.1380, .0500), (.2620, .0600)], .0028)
 def stock_p(P): x, y, z = ax3(P); s = full(P, BODY); s[(y < .1290) | (y > .2762)] = METAL; s[(np.abs(x) > .0145) & (np.hypot(y - .2540, z - .0440) < .0070)] = ACCENT; s[(poly(WIN, y, z) < .0008) & (np.abs(x) < .0127)] = ACCENT; return s

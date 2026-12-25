@@ -11,9 +11,9 @@ VC = [(62, 16, (0, -.03, .05), .32, 1.5), (-62, 14, (0, -.03, .05), .32, 1.5), (
 if "close" in JOB_: on(N_); a = [shot(*v) for v in VC]; grid([a[:2], a[2:4], a[4:]], "sniper_closeups.png")
 def nd(ob, e): return next(o for o in ob if o.name.split(".")[0].endswith(e))
 if "bolt" in JOB_:
-    on(N_); p = nd(N_, "_Bolt"); l0 = p.matrix_world.copy(); a = []; T0 = l0.translation.copy(); v_ = (66, 20, (0, .0, .045), .20, 1.5)
-    for deg, back in ((0, 0), (55, 0), (55, .060)): p.matrix_world = Matrix.Translation(T0 + Vector((0, back, 0))) @ Matrix.Rotation(math.radians(-deg), 4, 'Y') @ Matrix.Translation(-T0) @ l0; bpy.context.view_layer.update(); a.append(shot(*v_))
-    p.matrix_world = l0; bpy.context.view_layer.update(); grid([a], "sniper_bolt_closed_up_back.png")
+    on(N_); p = nd(N_, "_Bolt"); l0 = p.matrix_world.copy(); a = []; T0 = l0.translation.copy(); v_ = (66, 20, (0, .06, .040), .24, 1.5)
+    for deg, back in ((0, 0), (55, 0), (55, .060)): p.matrix_world = Matrix.Translation(T0 + Vector((0, back, 0))) @ Matrix.Rotation(math.radians(-deg), 4, 'Y') @ Matrix.Translation(-T0) @ l0; bpy.context.view_layer.update(); a.append(shot(*v_)); a2 = globals().setdefault("U_", []); a2.append(shot(60, -30, (0, .11, .035), .22, 1.5))
+    p.matrix_world = l0; bpy.context.view_layer.update(); grid([a, U_], "sniper_bolt_closed_up_back.png")
 if "skins" in JOB_:
     t = []; d = os.environ.get("BL_GUN_DIR", FRD + "final") + "/Textures/T_Wpn_Sniper"; on(N_)
     for k in WS:
