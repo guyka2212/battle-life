@@ -1,0 +1,58 @@
+{
+ "fps": 60,
+ "note": "speed = natural ground speed in m/s at playback rate 1 and model scale 1; contacts are clip phases 0..1 [down, up]; draft clips are not used by the game yet",
+ "clips": [
+  {
+   "clip": "A_Zombie_Walk",
+   "frames": 54,
+   "fps": 60,
+   "seconds": 0.9,
+   "loop": true,
+   "speed": 2.0,
+   "contacts": {
+    "left": [
+     0.5,
+     0.93
+    ],
+    "right": [
+     0.0,
+     0.54
+    ]
+   },
+   "left_foot": "drags on its toe between contacts, never leaves the floor"
+  },
+  {
+   "clip": "A_Zombie_Idle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true,
+   "draft": true
+  },
+  {
+   "clip": "A_Zombie_Attack",
+   "frames": 66,
+   "fps": 60,
+   "seconds": 1.1,
+   "loop": false,
+   "draft": true,
+   "hit_second": 0.35
+  },
+  {
+   "clip": "A_Zombie_Hit",
+   "frames": 30,
+   "fps": 60,
+   "seconds": 0.5,
+   "loop": false,
+   "draft": true
+  },
+  {
+   "clip": "A_Zombie_Death",
+   "frames": 96,
+   "fps": 60,
+   "seconds": 1.6,
+   "loop": false,
+   "settled_second": 1.25
+  }
+ ]
+}

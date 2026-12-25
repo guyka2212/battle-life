@@ -18,11 +18,25 @@ namespace BattleLife.Weapons
         public GameObject[] shotgunLods = Array.Empty<GameObject>();
         /// md's lighter snipers (SM_Wpn_Sniper_LOD1 / _LOD2), bolt included.
         public GameObject[] sniperLods = Array.Empty<GameObject>();
+        /// md's lighter LMGs, energy rifles and SMGs (SM_Wpn_<X>_LOD1 / _LOD2), moving parts included.
+        public GameObject[] lmgLods = Array.Empty<GameObject>(), energyLods = Array.Empty<GameObject>(), smgLods = Array.Empty<GameObject>();
         /// md's SK_FP_Arms_Anims.json (per-clip extras such as the shotgun's pump travel). Read at run time, so md can
         /// replace the file (longer clip, more frames) without a code change.
         public TextAsset armsAnimsJson;
         [NonSerialized] Dictionary<string, ViewModelMath.PumpCurve> _pumps;
         [NonSerialized] TextAsset _pumpsFrom;
+
+        [NonSerialized] Dictionary<string, ViewModelMath.PumpCurve> _covers;
+        [NonSerialized] TextAsset _coversFrom;
+
+        /// md's LMG feed-cover opening (reloads.<clip>.cover_deg, degrees per frame) for a reload clip, or null.
+        public ViewModelMath.PumpCurve CoverFor(string reloadClip)
+        {
+            if (!armsAnimsJson || string.IsNullOrEmpty(reloadClip)) return null;
+            if (_covers == null || _coversFrom != armsAnimsJson) { _covers = new Dictionary<string, ViewModelMath.PumpCurve>(); _coversFrom = armsAnimsJson; }
+            if (!_covers.TryGetValue(reloadClip, out var c)) _covers[reloadClip] = c = ViewModelMath.ParseSeries(armsAnimsJson.text, reloadClip, "cover_deg");
+            return c;
+        }
 
         /// The pump travel curve md gave a first-person clip, or null.
         public ViewModelMath.PumpCurve PumpFor(string clip)
@@ -41,6 +55,9 @@ namespace BattleLife.Weapons
             if (model == pistol && pistolLods != null) return pistolLods;
             if (model == shotgun && shotgunLods != null) return shotgunLods;
             if (model == sniper && sniperLods != null) return sniperLods;
+            if (model == lmg && lmgLods != null) return lmgLods;
+            if (model == energy && energyLods != null) return energyLods;
+            if (model == smg && smgLods != null) return smgLods;
             return Array.Empty<GameObject>();
         }
         /// Height (model space) of the first clear line over each gun: the solid optic blocks below it.
@@ -62,7 +79,29 @@ namespace BattleLife.Weapons
             /// md's draw (A_FP_<set>_Equip), aimed hold (A_FP_<set>_ADS, looped) and aimed shots (A_FP_<set>_ADSFire[_R|_L]).
             public AnimationClip equip, ads, adsFire, adsFireL;
             public int detach = 13, attach = 46, frames = 60;   // reload: mag leaves the gun / goes back in (FPArms.json frames; only the ratio is used)
+
+            /// The same set with another reload clip and its magazine frames (a weapon with its own reload).
+            public ArmsSet WithReload(AnimationClip clip, int detachFrame, int attachFrame, int totalFrames)
+            {
+                var c = (ArmsSet)MemberwiseClone();
+                c.reload = clip; c.detach = detachFrame; c.attach = attachFrame; c.frames = totalFrames;
+                return c;
+            }
         }
+
+        /// A weapon whose first-person reload is its own clip, not its set's (md's reload_clip_per_weapon: the LMG and the
+        /// energy rifle hold like the rifle but reload their box / cell). Frames from md's reloads.<clip>.
+        [Serializable]
+        public class WeaponReload
+        {
+            /// md's key in reload_clip_per_weapon: a catalog weapon id (wpn_lmg_bulwark), or a class key (ReloadKey).
+            public string weaponClass;
+            public AnimationClip clip;
+            public int detach, attach, frames;
+        }
+
+        public List<WeaponReload> weaponReloads = new();
+        [NonSerialized] Dictionary<string, (ArmsSet src, ArmsSet set)> _withReload;
 
         [Serializable]
         public class ArmsSkin
@@ -121,11 +160,27 @@ namespace BattleLife.Weapons
         /// the shotgun's pump grip (mt) - without it the thumb comes out through the pump.
         public static bool GripRotationAuthored(string weaponId) => ModelKey(weaponId) == "Shotgun";
 
+        /// The arms clip set for a weapon: its class's set (ArmsSetName), with the weapon's own reload clip when md gave one.
         public ArmsSet ArmsFor(string weaponId)
         {
             string n = ArmsSetName(weaponId);
-            return Array.Find(armsSets, s => s.set == n && s.idle) ?? Array.Find(armsSets, s => s.set == "Rifle" && s.idle);
+            var s = Array.Find(armsSets, x => x.set == n && x.idle) ?? Array.Find(armsSets, x => x.set == "Rifle" && x.idle);
+            string k = ReloadKey(weaponId);
+            var r = s != null && weaponReloads != null
+                ? weaponReloads.Find(x => x.clip && x.weaponClass == weaponId) ?? weaponReloads.Find(x => x.clip && x.weaponClass == k) : null;
+            if (r == null || (r.clip == s.reload && r.detach == s.detach && r.attach == s.attach && r.frames == s.frames)) return s;
+            _withReload ??= new Dictionary<string, (ArmsSet, ArmsSet)>();
+            if (!_withReload.TryGetValue(r.weaponClass, out var c) || c.src != s || c.set.reload != r.clip)
+                _withReload[r.weaponClass] = c = (s, s.WithReload(r.clip, r.detach, r.attach, r.frames));
+            return c.set;
         }
+
+        /// md's weapon class key in SK_FP_Arms_Anims.json (reload_clip_per_weapon) for a catalog weapon.
+        public static string ReloadKey(string weaponId) => ModelKey(weaponId) switch
+        {
+            "Pistol" => "pistol", "SMG" => "smg", "Shotgun" => "shotgun", "Sniper" => "sniper",
+            "LMG" => "lmg", "EnergyRifle" => "energy", _ => "ar",
+        };
 
         public Material ArmsMaterial(string skinItemId) =>
             (armsSkins.Find(s => s.itemId == skinItemId) ?? armsSkins.Find(s => s.itemId == "skin_char_recruit")

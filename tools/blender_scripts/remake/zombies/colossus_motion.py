@@ -28,6 +28,8 @@ def solve(p):
         if d < abs(l1 - l2) * 1.03: FOLD.append((h, round(d - abs(l1 - l2), 3))); d = max(d, abs(l1 - l2) * 1.001)
         v = v / np.linalg.norm(v); po = b - (a + (c - a) * (b - a).dot(c - a) / (c - a).dot(c - a)); po = D[base][:3, :3] @ po * .15 + po * .85; pv, pw = g("pole", {}).get(h, ((0, 0, 1), 0.)); po = po * (1 - pw) + A3(pv) * pw; po = po - v * po.dot(v); po /= np.linalg.norm(po); x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); K = J + v * x + po * math.sqrt(max(l1 * l1 - x * x, 1e-6)); W2 = J + v * d; n0_ = np.cross(b - a, c - b); n1 = np.cross(K - J, W2 - K); x_ = LEG[h][0]; sfx = "_" + h[-1]
         for nm, p0, p1, q0, q1 in ((x_ + "Upper" + sfx, a, b, J, K), (x_ + "Lower" + sfx, b, c, K, W2)): R = fr(q1 - q0, n1) @ fr(p1 - p0, n0_).T; D[nm] = about(p0, R, q0 - p0)
+        jn = ("Shoulder_" if kind == "Front" else "Hip_") + h[-1]
+        if jn in RM: q_ = Matrix((D[base][:3, :3].T @ D[x_ + "Upper" + sfx][:3, :3]).tolist()).to_quaternion(); D[jn] = D[base] @ about(a, np.array(Quaternion().slerp(q_, .5).to_matrix()))          # carries half the turn of the limb
         D[h] = about(c, Rh, W2 - c)
         for i, ch in enumerate(DIG[h]):
             u = A3(ch[1]) - A3(ch[0]); ax = np.cross(u, (0, 0, 1)); ax /= np.linalg.norm(ax); cu = g("digits", {}).get((h, i + 1), (0, 0, 0)); par = h; k = 1
@@ -43,11 +45,12 @@ def polyline(i, e, ang):
 WORMB = [n for n in NB if n.startswith('Worm')]; BODYB = [n for n in NB if not n.startswith('Worm')]
 RATE = [(2, 3, 5), (3, 4, 7), (2, 5, 7), (3, 5, 8), (4, 6, 9)]                                                         # whole turns per loop, different for every worm: never in step, yet the loop closes
 EXT = [(.72, .17), (.50, .13), (.58, .15), (.56, .14), (.46, .12)]; BIAS = [(-.55, .30), (.45, .55), (.75, -.05), (.25, -.55), (-.60, -.45)]
+XR = (0, 0, 0, 1, 0)      # worm 4 swings sideways at its own rate, so it is not in step with worm 2 (same pose at loop time 0)
 PH = np.random.default_rng(3).uniform(0, 6.283, (5, 8))
 def wiggle(i, t, amp=1.):
     n1, n2, n3 = RATE[i]; w = 2 * math.pi / TL * t; f = PH[i]
     def ang(o):
-        en = sstep(0, .30, o); g = np.minimum(o / .8, 1.4); x = BIAS[i][0] * .8 * en + amp * en * (.42 * np.sin(n1 * w - 3.0 * o + f[0]) + (.55 * np.sin(n2 * w - 5.2 * o + f[1]) + .28 * np.sin(n3 * w - 8. * o + f[2])) * g)
+        en = sstep(0, .30, o); g = np.minimum(o / .8, 1.4); x = BIAS[i][0] * .8 * en + amp * en * (.42 * np.sin((n1 + XR[i]) * w - 3.0 * o + f[0]) + (.55 * np.sin((n2 + XR[i]) * w - 5.2 * o + f[1]) + .28 * np.sin(n3 * w - 8. * o + f[2])) * g)
         y = BIAS[i][1] * .8 * en - .30 * g * g + amp * en * (.34 * np.sin(n1 * w - 2.6 * o + f[3]) + (.60 * np.sin(n2 * w - 5.0 * o + f[4]) + .28 * np.sin(n3 * w - 7.4 * o + f[5])) * g); return np.stack([x, y], 1)
     return ang
 def loop_line(i, t): n1, n2, n3 = RATE[i]; w = 2 * math.pi / TL * t; return polyline(i, EXT[i][0] + EXT[i][1] * (.7 * math.sin(n1 * w + PH[i][6]) + .3 * math.sin(n3 * w + PH[i][7])), wiggle(i, t))

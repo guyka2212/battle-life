@@ -78,6 +78,7 @@ namespace BattleLife.Weapons
         /// Fire layer: input 0 the hip shot, input 1 the aimed shot, blended by the aim.
         AnimationMixerPlayable _fireMix;
         Transform _pump; Vector3 _pumpRest;   // md's moving part (SM_Wpn_Shotgun_Pump), driven by the fire clip's pump_mm
+        Transform _cover; Quaternion _coverRest;   // md's LMG feed cover (SM_Wpn_LMG_Cover), opened by the reload's cover_deg
         float _equipT = 99f;
         WeaponViews.ArmsSet _set;
         // layer order of the arms graph
@@ -182,6 +183,13 @@ namespace BattleLife.Weapons
                 var curve = _fire.IsValid() ? WeaponViews.Load()?.PumpFor(_fire.GetAnimationClip().name) : null;
                 _pump.localPosition = ViewModelMath.PumpPosition(_pumpRest, curve, Mathf.Min(_fireT, fireLen), w.fire, _reloadW);
             }
+            if (_cover)
+            {
+                // closed the moment the reload ends or is cancelled (and when dead); a weapon switch rebuilds the gun at rest
+                bool reloading = _holder.IsReloading && !DeadCheck.IsDead(gameObject);
+                var cover = _set.reload ? WeaponViews.Load()?.CoverFor(_set.reload.name) : null;
+                _cover.localRotation = ViewModelMath.CoverRotation(_coverRest, cover, reloading ? _holder.ReloadProgress : -1f);
+            }
             if (_reload.IsValid())
             {
                 float p = _holder.IsReloading ? _holder.ReloadProgress : 1f;
@@ -263,7 +271,8 @@ namespace BattleLife.Weapons
                 }
             }
             if (!_mag || !_propMag || _set == null) return;
-            bool onHand = _holder.IsReloading && ViewModelMath.MagOnHand(_holder.ReloadProgress, _set.detach, _set.attach, _set.frames);
+            bool onHand = _holder.IsReloading && !DeadCheck.IsDead(gameObject)
+                          && ViewModelMath.MagOnHand(_holder.ReloadProgress, _set.detach, _set.attach, _set.frames);
             if (onHand == _magOnHand) return;
             _magOnHand = onHand;
             if (onHand) _mag.SetParent(_propMag, true);
@@ -284,7 +293,7 @@ namespace BattleLife.Weapons
             if (_pivot) Destroy(_pivot.gameObject);
             _pivot = _arms = _socketCam = _socketWpn = _propMag = null;
             _socketWpnL = _propMagL = _gunL = _muzzleL = _magL = null; _magLOnHand = false;
-            _gun = _ads = _muzzle = _dot = _sightT = _mag = _pump = null;
+            _gun = _ads = _muzzle = _dot = _sightT = _mag = _pump = _cover = null;
             _set = null; _magOnHand = false;
             var views = WeaponViews.Load();
             var prefab = views ? views.ModelFor(id) : null;
@@ -309,6 +318,7 @@ namespace BattleLife.Weapons
                 else if (t.name.StartsWith("Socket_Muzzle") || (t.name == "Muzzle" && !_muzzle)) _muzzle = t;
                 else if (t.name.EndsWith("_Mag") && t.parent == _gun) _mag = t;
                 else if (t.name.EndsWith("_Pump") && t.parent == _gun) { _pump = t; _pumpRest = t.localPosition; }
+                else if (t.name.EndsWith("_Cover") && t.parent == _gun) { _cover = t; _coverRest = t.localRotation; }
             }
             if (_mag) { _magPos = _mag.localPosition; _magRot = _mag.localRotation; }
             if (DualPistol.IsDualView(id) && _socketWpnL) BuildLeftGun(prefab, id);
@@ -529,17 +539,39 @@ namespace BattleLife.Weapons
                 int i = Mathf.Min((int)f, mm.Length - 1);
                 return i >= mm.Length - 1 ? mm[mm.Length - 1] : Mathf.Lerp(mm[i], mm[i + 1], f - i);
             }
+
+            /// Value at a fraction of the clip (0 = first frame, 1 = last), linear between frames: for clips stretched to
+            /// the weapon's real reload time.
+            public float AtFraction(float p)
+            {
+                if (mm == null || mm.Length == 0) return 0f;
+                float f = Mathf.Clamp01(p) * (mm.Length - 1);
+                int i = Mathf.Min((int)f, mm.Length - 1);
+                return i >= mm.Length - 1 ? mm[mm.Length - 1] : Mathf.Lerp(mm[i], mm[i + 1], f - i);
+            }
+        }
+
+        /// md's LMG feed cover: turned about its own pivot on the gun's left-right axis (rear edge up) by cover_deg at the
+        /// reload's progress. reloadProgress below 0 (no reload: ended, cancelled, weapon switch, death) = closed.
+        public static Quaternion CoverRotation(Quaternion rest, PumpCurve coverDeg, float reloadProgress)
+        {
+            if (coverDeg == null || reloadProgress < 0f) return rest;
+            return Quaternion.AngleAxis(coverDeg.AtFraction(reloadProgress), Vector3.right) * rest;
         }
 
         /// Reads clips.<clip>.pump_mm (and fps / seconds, the clip's own or the file's) from md's anims JSON. Frame count
         /// comes from the array, nothing is assumed about the length. Null when the clip has no pump travel.
-        public static PumpCurve ParsePump(string json, string clip)
+        public static PumpCurve ParsePump(string json, string clip) => ParseSeries(json, clip, "pump_mm");
+
+        /// One per-frame series (key: pump_mm, cover_deg, ...) inside the object md keys by the clip's name, wherever it
+        /// sits in the file (clips.<clip>, reloads.<clip>); a mention of the clip as a plain value is skipped. fps from the
+        /// clip's object, else the file's. Null when missing.
+        public static PumpCurve ParseSeries(string json, string clip, string key)
         {
-            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(clip)) return null;
-            int at = json.IndexOf("\"" + clip + "\"", System.StringComparison.Ordinal);
-            if (at < 0) return null;
-            int open = json.IndexOf('{', at);
-            if (open < 0) return null;
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(clip) || string.IsNullOrEmpty(key)) return null;
+            var head = System.Text.RegularExpressions.Regex.Match(json, "\"" + System.Text.RegularExpressions.Regex.Escape(clip) + "\"\\s*:\\s*\\{");
+            if (!head.Success) return null;
+            int open = head.Index + head.Length - 1;
             int depth = 0, close = -1;
             for (int i = open; i < json.Length && close < 0; i++)
             {
@@ -548,7 +580,7 @@ namespace BattleLife.Weapons
             }
             if (close < 0) return null;
             string block = json.Substring(open, close - open + 1);
-            var arr = System.Text.RegularExpressions.Regex.Match(block, "\"pump_mm\"\\s*:\\s*\\[([^\\]]*)\\]");
+            var arr = System.Text.RegularExpressions.Regex.Match(block, "\"" + System.Text.RegularExpressions.Regex.Escape(key) + "\"\\s*:\\s*\\[([^\\]]*)\\]");
             if (!arr.Success) return null;
             var parts = arr.Groups[1].Value.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries);
             var mm = new float[parts.Length];

@@ -122,6 +122,19 @@ namespace BattleLife.Characters
         Vector3 _lastPos, _vel;
         float _lean, _lastShot = -99f, _crouchW, _slideW, _bodyHeight;
         bool _dead, _hasLastPos, _lod0Only;
+        // zombie actions: md's attack swing and hit flinch on the upper body (layer 1, zombies have no fire layer)
+        AnimationMixerPlayable _actMix;
+        AnimationClipPlayable _attack, _hit;
+        float _attackT = 99f, _hitT = 99f, _attackHit;
+        Health _hurtFrom;
+        /// md's attack / hit clips are on this zombie.
+        public bool HasAttackClip => _attack.IsValid();
+        public bool HasHitClip => _hit.IsValid();
+        public bool HasIdleClip => _idle.IsValid();
+        public float AttackWeight { get; private set; }
+        public float HitWeight { get; private set; }
+        /// Seconds from the start of the swing to the claw landing (md's hit_second); 0 without an attack clip.
+        public float AttackHitSeconds => _attack.IsValid() ? _attackHit : 0f;
 
         // ------------------------------------------------------------------ build
 
@@ -179,10 +192,13 @@ namespace BattleLife.Characters
             var mat = a.ZombieMaterial(i, ca.Variant);
             if (mat)
                 foreach (var r in ca.Renderers) r.sharedMaterial = mat;
-            ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f);
+            ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f,
+                type == ZombieType.Walker ? a.ZombieHead(i) : Vector4.zero);   // md's remade Walker: the sphere on its skull
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            ca.BuildGraph(a.ZombieWalk(i), null, null, a.ZombieDeath(i));
+            // md's idle (only types that have one; the others keep the slow walk sway), attack swing and hit flinch
+            ca.BuildGraph(a.ZombieWalk(i), a.ZombieIdle(i), null, a.ZombieDeath(i));
+            ca.AddZombieActions(a.ZombieAttack(i), a.ZombieHit(i), a.ZombieAttackHit(i));
             return ca;
         }
 
@@ -438,7 +454,9 @@ namespace BattleLife.Characters
         }
 
         /// A capsule from the floor to the neck and a sphere on the head bone, named for WeaponFire's head shot check.
-        void AddHitboxes(float bodyRadius, float headRadius)
+        /// headFit: the head sphere measured from the model (centre in the head bone's space, radius; LobbyAssets.zombieHeads),
+        /// or zero for the generic placement (sphere centre 0.8 radius above the head bone).
+        void AddHitboxes(float bodyRadius, float headRadius, Vector4 headFit = default)
         {
             var headBone = _anim.GetBoneTransform(HumanBodyBones.Head);
             float neckY = headBone ? transform.InverseTransformPoint(headBone.position).y : 1.6f;
@@ -455,6 +473,12 @@ namespace BattleLife.Characters
             head.transform.position = (headBone ? headBone.position : transform.position + Vector3.up * neckY) + transform.up * headRadius * 0.8f;
             HeadHitbox = head.AddComponent<SphereCollider>();
             HeadHitbox.radius = headRadius / Mathf.Max(0.01f, parent.lossyScale.x);
+            if (headBone && headFit.w > 0f)
+            {
+                head.transform.localPosition = headFit;   // bone space: follows the hunched, nodding head
+                head.transform.localRotation = Quaternion.identity;
+                HeadHitbox.radius = headFit.w;
+            }
         }
 
         void SetBodyHeight(float h)
@@ -533,12 +557,75 @@ namespace BattleLife.Characters
         }
 
         // Builders may add the Health after the model (ZombieAI.Build), so look again once everything exists.
-        void Start() { if (!_health) _health = GetComponentInParent<Health>(); }
+        void Start()
+        {
+            if (!_health) _health = GetComponentInParent<Health>();
+            if (_health && _hit.IsValid()) { _hurtFrom = _health; _hurtFrom.Damaged += OnHurt; }   // host and network copies alike
+        }
+
+        void OnHurt(float amount) => PlayHit();
+
+        /// md's attack swing and hit flinch on the upper body, over the walk / idle.
+        void AddZombieActions(AnimationClip attack, AnimationClip hit, float hitSecond)
+        {
+            if (!_graph.IsValid() || (!attack && !hit)) return;
+            _actMix = AnimationMixerPlayable.Create(_graph, 2);
+            if (attack)
+            {
+                _attack = AnimationClipPlayable.Create(_graph, attack);
+                _attack.SetSpeed(0);   // time set by hand
+                _graph.Connect(_attack, 0, _actMix, 0);
+                _attackHit = Mathf.Clamp(hitSecond, 0f, attack.length);
+            }
+            if (hit)
+            {
+                _hit = AnimationClipPlayable.Create(_graph, hit);
+                _hit.SetSpeed(0);
+                _graph.Connect(_hit, 0, _actMix, 1);
+            }
+            _graph.Connect(_actMix, 0, _layers, 1);
+            _layers.SetLayerMaskFromAvatarMask(1, CharacterRig.UpperBodyMask());
+            _layers.SetInputWeight(1, 0f);
+        }
+
+        /// The swing starts now (the AI on the host, the network on clients).
+        public void PlayAttack() { if (_attack.IsValid() && !_dead) _attackT = 0f; }
+
+        /// The flinch, unless one just started.
+        public void PlayHit() { if (_hit.IsValid() && !_dead && _hitT >= CharacterAnimMath.HitRestartSeconds) _hitT = 0f; }
+
+        /// A zombie root's swing, when it has md's model.
+        public static void PlayZombieAttack(GameObject root)
+        {
+            if (root && root.TryGetComponent<CharacterAnimator>(out var ca)) ca.PlayAttack();
+        }
+
+        void TickActions(float dt)
+        {
+            if (!_actMix.IsValid()) return;
+            if (_dead) { _layers.SetInputWeight(1, 0f); return; }
+            _attackT += dt; _hitT += dt;
+            float aLen = _attack.IsValid() ? _attack.GetAnimationClip().length : 0f;
+            float hLen = _hit.IsValid() ? _hit.GetAnimationClip().length : 0f;
+            AttackWeight = CharacterAnimMath.ActionWeight(_attackT, aLen);
+            HitWeight = CharacterAnimMath.ActionWeight(_hitT, hLen);
+            if (_attack.IsValid()) _attack.SetTime(Mathf.Min(_attackT, aLen));
+            if (_hit.IsValid()) _hit.SetTime(Mathf.Min(_hitT, hLen));
+            float sum = AttackWeight + HitWeight;
+            float hitShare = sum > 0f ? HitWeight / sum : 0f;
+            _actMix.SetInputWeight(0, 1f - hitShare);
+            _actMix.SetInputWeight(1, hitShare);
+            _layers.SetInputWeight(1, Mathf.Max(AttackWeight, HitWeight));
+        }
 
         void OnEnable() => WeaponFire.Shot += OnShot;
         void OnDisable() => WeaponFire.Shot -= OnShot;
 
-        void OnDestroy() => ReleaseGraph();
+        void OnDestroy()
+        {
+            if (_hurtFrom) _hurtFrom.Damaged -= OnHurt;
+            ReleaseGraph();
+        }
 
         /// Frees the playable graph and pose handler (OnDestroy does this; EditMode code calls it directly).
         public void ReleaseGraph()
@@ -617,7 +704,7 @@ namespace BattleLife.Characters
             // No run clip: lean into the over-speed walk instead.
             _lean = soldier && !_run.IsValid() ? CharacterAnimMath.OverspeedLean(speed, _clipSpeed, SoldierMaxRate) * WalkWeight : 0f;
             if (soldier && Time.frameCount % 30 == 0) RefreshTeamTint();
-            if (!soldier && speed < CharacterAnimMath.IdleSpeed) WalkRate = 0.35f;   // no zombie idle: a slow sway
+            if (!soldier && speed < CharacterAnimMath.IdleSpeed && !_idle.IsValid()) WalkRate = 0.35f;   // no zombie idle: a slow sway
             // One shared normalized phase: walk and run stay on the same foot through the crossfade.
             float runLen = _runClip ? _runClip.length : 1f;
             float crouchLen = _crouchWalkClip ? _crouchWalkClip.length : 1f;
@@ -648,6 +735,7 @@ namespace BattleLife.Characters
                 _fire.SetSpeed(CharacterAnimMath.FireClipRuns(since, FireKick) ? 1f : 0f);
             }
             if (BodyHitbox) SetBodyHeight(_bodyHeight * (1f - 0.35f * _crouchW - 0.45f * _slideW));
+            TickActions(dt);
         }
 
         void LateUpdate()

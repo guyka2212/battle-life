@@ -54,6 +54,7 @@ namespace BattleLife.Tests
                 Assert.IsTrue(s.idle.isLooping && s.walk.isLooping, set + " idle/walk loop");
                 Assert.IsFalse(s.reload.isLooping, set + " reload plays once");
                 if (set == "Pistol") { Assert.AreEqual(12, s.detach); Assert.AreEqual(41, s.attach); Assert.AreEqual(54, s.frames); }
+                else if (set == "SMG") { Assert.AreEqual(21, s.detach); Assert.AreEqual(73, s.attach); Assert.AreEqual(108, s.frames); }   // md's SMG reload
                 else { Assert.AreEqual(13, s.detach); Assert.AreEqual(46, s.attach); Assert.AreEqual(60, s.frames); }
             }
             Assert.AreEqual(6, v.armsSkins.Count);
@@ -115,7 +116,7 @@ namespace BattleLife.Tests
 
         [Test] public void ZombieClipSpeeds_ArePerType()
         {
-            Assert.AreEqual(0.85f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker));
+            Assert.AreEqual(2.0f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker), "md's remade Walker walk (json speed 2.0)");
             Assert.AreEqual(2.4f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Runner));
             Assert.AreEqual(0.7f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Tank));
             Assert.AreEqual(1.35f, CharacterAnimator.SoldierClipSpeed, "md's walk v2 natural speed");
@@ -133,6 +134,9 @@ namespace BattleLife.Tests
                 int type = a.zombies[i].name.Contains("Runner") ? 1 : a.zombies[i].name.Contains("Tank") ? 2 : 0;
                 Assert.AreEqual(CharacterAnimMath.ZombieNaturalSpeed(type), a.zombieWalkSpeeds[i], 0.1f * CharacterAnimMath.ZombieNaturalSpeed(type), a.zombies[i].name);
             }
+            // md's remade Walker walks at rate 1 at the AI's 2 m/s: its measured walk must say so
+            int w = System.Array.FindIndex(a.zombies, z => z.name == "SK_Zombie_Walker");
+            Assert.AreEqual(ZombieAI.MoveSpeed(ZombieType.Walker), a.zombieWalkSpeeds[w], 0.2f, "Walker plays at rate ~1");
             Assert.AreEqual(1.35f, a.soldierWalkSpeed, 0.15f, "soldier walk");
         }
 
@@ -143,7 +147,8 @@ namespace BattleLife.Tests
             {
                 float rate = ZombieAI.MoveSpeed(t) / CharacterAnimMath.ZombieNaturalSpeed((int)t);
                 Assert.LessOrEqual(rate, CharacterAnimator.ZombieMaxRate, t + " rate");
-                Assert.Greater(rate, 1.5f, t + " still a threat");
+                Assert.GreaterOrEqual(rate, CharacterAnimator.ZombieMinRate, t + " rate");
+                Assert.GreaterOrEqual(ZombieAI.MoveSpeed(t), 1.5f, t + " still a threat");
             }
         }
 

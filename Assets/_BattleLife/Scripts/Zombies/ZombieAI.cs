@@ -15,6 +15,11 @@ namespace BattleLife.Zombies
         public float attackDamage = 12f;
         public float attackInterval = 1.1f;
         public int moneyReward = 60;
+        /// Seconds from the start of the swing to the claw landing (md's attack clip hit_second); 0 = at once (types
+        /// without an attack clip). Same damage and interval: only when it lands moves.
+        public float hitDelay;
+        Swing _swing;
+        Transform _swingTarget;
 
         NavMeshAgent _agent;
         Health _health;
@@ -79,6 +84,7 @@ namespace BattleLife.Zombies
 
             var z = root.AddComponent<ZombieAI>();
             z.type = type;
+            z.hitDelay = root.TryGetComponent<CharacterAnimator>(out var ca) ? ca.AttackHitSeconds : 0f;
             agent.speed = MoveSpeed(type);
             switch (type)
             {
@@ -89,8 +95,9 @@ namespace BattleLife.Zombies
             return z;
         }
 
-        /// Move speed (m/s) per type: about 2.2-2.4x each type's natural walk speed (md: Walker 0.85, Runner 2.4,
-        /// Tank 0.7 m/s), inside CharacterAnimator.ZombieMaxRate, so the walk clip runs exactly in step and the feet never skate.
+        /// Move speed (m/s) per type, inside CharacterAnimator.ZombieMinRate..ZombieMaxRate of each type's natural walk speed
+        /// (md: Walker 2.0 since the 2026-12-25 remake, so it plays at rate 1; Runner 2.4, Tank 0.7 m/s): the walk clip runs
+        /// exactly in step and the feet never skate.
         public static float MoveSpeed(ZombieType type) => type switch
         {
             ZombieType.Runner => 5.2f,
@@ -114,6 +121,7 @@ namespace BattleLife.Zombies
         void Update()
         {
             if (_health.IsDead) return;
+            if (_swing.Due(Time.time)) Land(_swingTarget);
             if (!_target || Time.time > _nextRepath)
             {
                 _target = FindClosestPlayer(transform.position);
@@ -127,7 +135,41 @@ namespace BattleLife.Zombies
             {
                 _nextAttack = Time.time + attackInterval;
                 Attacked?.Invoke(this);
-                _target.GetComponent<IDamageable>()?.TakeDamage(attackDamage, gameObject);
+                CharacterAnimator.PlayZombieAttack(gameObject);
+                // The target picked at the start of the swing takes it when the claw lands (a zombie killed during the
+                // wind-up deals nothing); without an attack clip it lands at once, as before.
+                if (hitDelay <= 0f) Land(_target);
+                else { _swingTarget = _target; _swing.Start(Time.time, hitDelay); }
+            }
+        }
+
+        /// A player who gets this far out of reach (or behind cover) during the wind-up dodges the claw.
+        public const float SwingReachGrace = 0.6f;
+
+        void Land(Transform target)
+        {
+            if (!LandsOn(target, transform.position, attackRange)) return;
+            if (!ClearLine(transform.position, target.position, transform, target)) return;
+            target.GetComponent<IDamageable>()?.TakeDamage(attackDamage, gameObject);
+        }
+
+        /// The claw still reaches: target alive and within the attack range plus SwingReachGrace.
+        public static bool LandsOn(Transform target, Vector3 self, float range) =>
+            target && !DeadCheck.IsDead(target.gameObject) && AttackDistance(self, target.position) <= range + SwingReachGrace;
+
+        /// One swing in the air: starts now, lands `delay` later, once.
+        public struct Swing
+        {
+            public float landAt;
+            public bool pending;
+            public void Start(float now, float delay) { landAt = now + delay; pending = true; }
+            public void Cancel() => pending = false;
+            /// True once, on the first call at or after the landing time.
+            public bool Due(float now)
+            {
+                if (!pending || now < landAt) return false;
+                pending = false;
+                return true;
             }
         }
 
@@ -183,6 +225,7 @@ namespace BattleLife.Zombies
 
         void OnDied(GameObject killer)
         {
+            _swing.Cancel();
             _agent.isStopped = true;
             ZombiesMode.Instance?.OnZombieKilled(this, killer);
             PlayDeath(gameObject);

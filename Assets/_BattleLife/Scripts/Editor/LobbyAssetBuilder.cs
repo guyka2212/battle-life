@@ -62,6 +62,9 @@ namespace BattleLife.EditorTools
             v.pistolLods = new[] { W("Pistol_LOD1"), W("Pistol_LOD2") }.Where(g => g).ToArray();
             v.shotgunLods = new[] { W("Shotgun_LOD1"), W("Shotgun_LOD2") }.Where(g => g).ToArray();
             v.sniperLods = new[] { W("Sniper_LOD1"), W("Sniper_LOD2") }.Where(g => g).ToArray();
+            v.lmgLods = new[] { W("LMG_LOD1"), W("LMG_LOD2") }.Where(g => g).ToArray();
+            v.energyLods = new[] { W("EnergyRifle_LOD1"), W("EnergyRifle_LOD2") }.Where(g => g).ToArray();
+            v.smgLods = new[] { W("SMG_LOD1"), W("SMG_LOD2") }.Where(g => g).ToArray();
             ArtIntegrationBuilder.BuildArms(v);
             v.pistolClear = ClearLine(v.pistol); v.smgClear = ClearLine(v.smg);
             v.shotgunClear = ClearLine(v.shotgun); v.rifleClear = ClearLine(v.rifle);
@@ -109,6 +112,11 @@ namespace BattleLife.EditorTools
             a.soldierIdle = a.soldierWalk = a.soldierFire = a.zombieWalk = a.zombieDeath = null;
             a.zombieWalks = new AnimationClip[a.zombies.Length];
             a.zombieDeaths = new AnimationClip[a.zombies.Length];
+            // md's Idle / Attack / Hit, per type only: a type without them keeps its sway and instant swing (no borrowing)
+            a.zombieIdles = new AnimationClip[a.zombies.Length];
+            a.zombieAttacks = new AnimationClip[a.zombies.Length];
+            a.zombieHits = new AnimationClip[a.zombies.Length];
+            a.zombieAttackHits = new float[a.zombies.Length];
             if (Directory.Exists(AnimDir))
                 foreach (var fbx in Directory.GetFiles(AnimDir, "*.fbx"))
                 {
@@ -134,6 +142,13 @@ namespace BattleLife.EditorTools
                             if (zi >= 0) a.zombieDeaths[zi] = clip;
                             if (!a.zombieDeath) a.zombieDeath = clip;
                         }
+                        else if (zi >= 0 && n.EndsWith("Zombie_Idle")) a.zombieIdles[zi] = clip;
+                        else if (zi >= 0 && n.EndsWith("Zombie_Attack"))
+                        {
+                            a.zombieAttacks[zi] = clip;
+                            a.zombieAttackHits[zi] = ArtIntegrationBuilder.AttackHitSecond(p.Replace(".fbx", ".json"), clip.name);
+                        }
+                        else if (zi >= 0 && n.EndsWith("Zombie_Hit")) a.zombieHits[zi] = clip;
                     }
                 }
             // Weapon holds and natural walk speeds (feet planted at rate 1), measured from the clips themselves.
@@ -161,6 +176,8 @@ namespace BattleLife.EditorTools
             Debug.Log("[Lobby] clip speeds " + string.Join("; ", a.soldierSets.Select(x => $"{x.set} walk {x.walkSpeed:F2} run {x.runSpeed:F2} crouch {x.crouchWalkSpeed:F2}")));
             Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
             a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();
+            a.zombieHeads = a.zombies.Select(ArtIntegrationBuilder.MeasureHead).ToArray();
+            Debug.Log($"[Lobby] zombie heads (head-bone space, centre / radius): {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {(Vector3)a.zombieHeads[i]:F3}/{a.zombieHeads[i].w:F3}"))}");
             Debug.Log($"[Lobby] walk speeds: soldier {a.soldierWalkSpeed:F2} m/s, zombies {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {a.zombieWalkSpeeds[i]:F2}"))}; soldier sets {string.Join(",", a.soldierSets.Select(x => x.set))}");
             ArtIntegrationBuilder.BuildWeaponSkins();
             ArtIntegrationBuilder.BuildShopIcons();
@@ -236,7 +253,7 @@ namespace BattleLife.EditorTools
         static Material ZombieMaterial(string type)
         {
             string t(string k) => $"{Chars}/Textures/T_Zombie_{type}_{k}.png";
-            return Lit($"M_Zombie_{type}", t("BaseColor"), t("MaskMap"), t("Normal"), t("Emission"), 8f);
+            return Lit($"M_Zombie_{type}", t("BaseColor"), t("MaskMap"), t("Normal"), t("Emission"), ArtIntegrationBuilder.ZombieEmission(type));
         }
 
         /// HDRP Lit material from md's texture set. Emission is in nits, scaled for the lobby's night exposure.

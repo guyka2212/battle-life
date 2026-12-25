@@ -18,7 +18,7 @@ namespace BattleLife.Tests
         [Test] public void ArmsAnims_Has22ClipsAt60Fps_IncludingThePairsClips()
         {
             var clips = AssetDatabase.LoadAllAssetsAtPath(Anims).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToList();
-            Assert.AreEqual(22, clips.Count);
+            Assert.AreEqual(24, clips.Count, "22 + md's own LMG and energy rifle reloads (2026-12-25)");
             foreach (var c in clips) Assert.AreEqual(60f, c.frameRate, 0.01f, c.name);
             foreach (var n in new[] { "Fire_R", "Fire_L", "Equip", "ADS", "ADSFire_R", "ADSFire_L" })
                 Assert.IsTrue(clips.Exists(c => c.name == "A_FP_Pistol_" + n), n);

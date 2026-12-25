@@ -49,7 +49,11 @@ namespace BattleLife.Network
 
         /// Host -> clients: the swipe (no payload; everything else about a zombie is already synced).
         [Rpc(SendTo.NotServer)]
-        void AttackRpc() { if (TryGetComponent<Audio.ZombieAudio>(out var a)) a.Swipe(); }
+        void AttackRpc()
+        {
+            if (TryGetComponent<Audio.ZombieAudio>(out var a)) a.Swipe();
+            Characters.CharacterAnimator.PlayZombieAttack(gameObject);
+        }
 
         public override void OnNetworkDespawn()
         {

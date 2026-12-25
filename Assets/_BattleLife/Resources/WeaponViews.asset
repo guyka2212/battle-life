@@ -31,11 +31,36 @@ MonoBehaviour:
   sniperLods:
   - {fileID: 919132149155446097, guid: eb0e9cc4fccbde14b9132573be447efd, type: 3}
   - {fileID: 919132149155446097, guid: a9e428d718d6a2f48ab33c746140533e, type: 3}
+  lmgLods:
+  - {fileID: 919132149155446097, guid: 2a208c6c9d2f1184d882e6b6ba9589df, type: 3}
+  - {fileID: 919132149155446097, guid: 824433c47fcf0784c8e81b10eca2a946, type: 3}
+  energyLods:
+  - {fileID: 919132149155446097, guid: 96bda4adc26937946907855ddf4cf8f4, type: 3}
+  - {fileID: 919132149155446097, guid: 21408bee068cefe458b4d4b1f070cf62, type: 3}
+  smgLods:
+  - {fileID: 919132149155446097, guid: 0f248963d6d421c44aec949726ea0f10, type: 3}
+  - {fileID: 919132149155446097, guid: 2255c426ee88b0744abf779ac346dadd, type: 3}
   armsAnimsJson: {fileID: 4900000, guid: 85630adc770eb5549b5a4a642257b9b9, type: 3}
   pistolClear: 0.07000023
-  smgClear: 0.13250017
+  smgClear: 0.13000017
   shotgunClear: 0.12500018
   rifleClear: 0.15000015
+  weaponReloads:
+  - weaponClass: wpn_lmg_bulwark
+    clip: {fileID: 9093540955608126425, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 93
+    attach: 172
+    frames: 252
+  - weaponClass: wpn_energy_arc
+    clip: {fileID: -3713021409830354488, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 28
+    attach: 98
+    frames: 144
+  - weaponClass: wpn_smg_wasp
+    clip: {fileID: -4386491818848614760, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
+    detach: 21
+    attach: 73
+    frames: 108
   arms: {fileID: 919132149155446097, guid: 5b2c192e39cf34f49a69b98f5f09ae1e, type: 3}
   armsSets:
   - set: Rifle
@@ -63,9 +88,9 @@ MonoBehaviour:
     ads: {fileID: 0}
     adsFire: {fileID: 0}
     adsFireL: {fileID: 0}
-    detach: 13
-    attach: 46
-    frames: 60
+    detach: 21
+    attach: 73
+    frames: 108
   - set: Shotgun
     idle: {fileID: 2458028359798620072, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}
     walk: {fileID: 1062399768337092772, guid: 8d6bfc0214b0e3042a033579c29b2d3d, type: 3}

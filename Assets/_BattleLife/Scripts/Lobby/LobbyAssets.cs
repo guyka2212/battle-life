@@ -31,6 +31,15 @@ namespace BattleLife.Lobby
         public AnimationClip soldierIdle, soldierWalk, soldierFire, zombieWalk, zombieDeath;
         /// Each zombie type's own clips (same order as zombies[]): md's shamble differs per type.
         public AnimationClip[] zombieWalks = new AnimationClip[0], zombieDeaths = new AnimationClip[0];
+        /// md's idle, attack swing and hit flinch per type (same order as zombies[]); null where md made none. Never shared
+        /// between types: a type without them keeps its walk-sway idle and instant swing.
+        public AnimationClip[] zombieIdles = new AnimationClip[0], zombieAttacks = new AnimationClip[0], zombieHits = new AnimationClip[0];
+        /// Seconds into each type's attack clip where the claw lands (md's hit_second), 0 = none.
+        public float[] zombieAttackHits = new float[0];
+        /// Each type's skull measured from its mesh (vertices skinned to the head bone): xyz the centre and w the radius,
+        /// both in the head bone's own space. Zero when not measured.
+        public Vector4[] zombieHeads = new Vector4[0];
+        public Vector4 ZombieHead(int i) => zombieHeads != null && i >= 0 && i < zombieHeads.Length ? zombieHeads[i] : Vector4.zero;
 
         /// md's soldier clips per weapon hold (A_Soldier_<set>Idle/Walk/Fire, set = Rifle, Smg, Pistol).
         [Serializable]
@@ -97,6 +106,11 @@ namespace BattleLife.Lobby
 
         public AnimationClip ZombieWalk(int i) => i >= 0 && i < zombieWalks.Length && zombieWalks[i] ? zombieWalks[i] : zombieWalk;
         public AnimationClip ZombieDeath(int i) => i >= 0 && i < zombieDeaths.Length && zombieDeaths[i] ? zombieDeaths[i] : zombieDeath;
+        static AnimationClip Own(AnimationClip[] a, int i) => a != null && i >= 0 && i < a.Length ? a[i] : null;
+        public AnimationClip ZombieIdle(int i) => Own(zombieIdles, i);
+        public AnimationClip ZombieAttack(int i) => Own(zombieAttacks, i);
+        public AnimationClip ZombieHit(int i) => Own(zombieHits, i);
+        public float ZombieAttackHit(int i) => zombieAttackHits != null && i >= 0 && i < zombieAttackHits.Length && ZombieAttack(i) ? zombieAttackHits[i] : 0f;
 
         static LobbyAssets _loaded;
         public static LobbyAssets Load() => _loaded ? _loaded : _loaded = Resources.Load<LobbyAssets>("LobbyAssets");

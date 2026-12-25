@@ -146,9 +146,9 @@
       "frames": 60
     },
     "SMG": {
-      "detach": 13,
-      "attach": 46,
-      "frames": 60
+      "detach": 21,
+      "attach": 73,
+      "frames": 108
     },
     "Shotgun": {
       "detach": 13,

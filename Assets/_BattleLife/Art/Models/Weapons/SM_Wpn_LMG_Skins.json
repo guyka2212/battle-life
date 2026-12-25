@@ -1,0 +1,52 @@
+{
+ "note": "One texture set per skin for ALL M_Wpn_Body/Metal/Grip/Accent/Glow slots of SM_Wpn_LMG: UV0, tiling 1, base colour white, metallic and smoothness from the mask map. The shop patterns are already baked in. Glass keeps its own material.",
+ "normalMap": "T_Wpn_LMG_Normal.png",
+ "maskMap": "T_Wpn_LMG_MaskMap.png",
+ "skins": {
+  "Gunmetal": {
+   "baseColor": "T_Wpn_LMG_Gunmetal_BaseColor.png",
+   "emission": "T_Wpn_LMG_Gunmetal_Emission.png",
+   "emissionIntensity": 6.0
+  },
+  "Spartan": {
+   "baseColor": "T_Wpn_LMG_Spartan_BaseColor.png",
+   "emission": "T_Wpn_LMG_Spartan_Emission.png",
+   "emissionIntensity": 6.0
+  },
+  "NeonCyan": {
+   "baseColor": "T_Wpn_LMG_NeonCyan_BaseColor.png",
+   "emission": "T_Wpn_LMG_NeonCyan_Emission.png",
+   "emissionIntensity": 10.0
+  },
+  "CarbonWeave": {
+   "baseColor": "T_Wpn_LMG_CarbonWeave_BaseColor.png",
+   "emission": "T_Wpn_LMG_CarbonWeave_Emission.png",
+   "emissionIntensity": 6.0
+  },
+  "TigerStripe": {
+   "baseColor": "T_Wpn_LMG_TigerStripe_BaseColor.png",
+   "emission": "T_Wpn_LMG_TigerStripe_Emission.png",
+   "emissionIntensity": 6.0
+  },
+  "NeonPulse": {
+   "baseColor": "T_Wpn_LMG_NeonPulse_BaseColor.png",
+   "emission": "T_Wpn_LMG_NeonPulse_Emission.png",
+   "emissionIntensity": 10.0
+  },
+  "ArcticCamo": {
+   "baseColor": "T_Wpn_LMG_ArcticCamo_BaseColor.png",
+   "emission": "T_Wpn_LMG_ArcticCamo_Emission.png",
+   "emissionIntensity": 6.0
+  },
+  "Riftline": {
+   "baseColor": "T_Wpn_LMG_Riftline_BaseColor.png",
+   "emission": "T_Wpn_LMG_Riftline_Emission.png",
+   "emissionIntensity": 10.0
+  },
+  "EmberWasp": {
+   "baseColor": "T_Wpn_LMG_EmberWasp_BaseColor.png",
+   "emission": "T_Wpn_LMG_EmberWasp_Emission.png",
+   "emissionIntensity": 10.0
+  }
+ }
+}

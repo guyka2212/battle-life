@@ -55,6 +55,7 @@ namespace BattleLife.EditorTools
                 if (s.idle) sets.Add(s);
             }
             v.armsSets = sets.ToArray();
+            v.weaponReloads = WeaponReloads(v.armsAnimsJson ? v.armsAnimsJson.text : null, clips);
 
             // Same skin ids and emission as the soldier (CharacterSkins.json), md's T_FP_Arms_<Skin>_* textures.
             var skins = JObject.Parse(File.ReadAllText(Chars + "/CharacterSkins.json"))["skins"] as JArray;
@@ -70,6 +71,43 @@ namespace BattleLife.EditorTools
             }
             Debug.Log($"[Arms] {sets.Count} clip sets ({string.Join(",", sets.Select(x => x.set))}), {v.armsSkins.Count} skins");
         }
+
+        /// md's reload_clip_per_weapon + reloads.<clip> (detach_frame, attach_frame, frames) from SK_FP_Arms_Anims.json:
+        /// each weapon's own reload clip and magazine frames. Weapons whose clip is missing from the file are left out.
+        public static List<WeaponViews.WeaponReload> WeaponReloads(string animsJson, IReadOnlyList<AnimationClip> clips)
+        {
+            var list = new List<WeaponViews.WeaponReload>();
+            if (string.IsNullOrEmpty(animsJson)) return list;
+            var root = JObject.Parse(animsJson);
+            if (root["reload_clip_per_weapon"] is not JObject per) return list;
+            foreach (var p in per.Properties())
+            {
+                string clipName = (string)p.Value;
+                var clip = clips.FirstOrDefault(c => c && c.name == clipName);
+                if (!clip) { Debug.LogWarning($"[Arms] {p.Name}: reload clip {clipName} not in the anims file"); continue; }
+                var r = root["reloads"]?[clipName] as JObject;
+                if (r == null) continue;   // its set's own reload (FPArms.json frames) stays
+                list.Add(new WeaponViews.WeaponReload
+                {
+                    weaponClass = p.Name, clip = clip, detach = (int)r["detach_frame"], attach = (int)r["attach_frame"], frames = (int)r["frames"],
+                });
+            }
+            return list;
+        }
+
+        /// Seconds into md's attack clip where the claw lands (hit_second in SK_Zombie_<Type>_Anims.json), 0 when not given.
+        public static float AttackHitSecond(string animsJsonPath, string clipName)
+        {
+            if (!File.Exists(animsJsonPath)) return 0f;
+            foreach (var c in JObject.Parse(File.ReadAllText(animsJsonPath))["clips"] as JArray ?? new JArray())
+                if (c is JObject o && (string)o["clip"] == clipName && o["hit_second"] is { } h) return (float)h;
+            return 0f;
+        }
+
+        /// Emission (nits) of a zombie type's eyes, boils and wounds. md's remade Walker glows like his renders at 4;
+        /// Runner and Tank keep their 8.
+        public static float ZombieEmission(string type) => type == "Walker" ? WalkerEmission : 8f;
+        public const float WalkerEmission = 4f;
 
         /// Arms takes that loop: idle, walk and the aimed hold (A_FP_*_ADS); shots, reloads and the draw play once.
         public static bool ArmsClipLoops(string clip) => clip.EndsWith("_Idle") || clip.EndsWith("_Walk") || clip.EndsWith("_ADS");
@@ -233,7 +271,8 @@ namespace BattleLife.EditorTools
         public static bool SetClipImport(ModelImporterClipAnimation c, bool soldier)
         {
             bool roll = c.name.EndsWith("Roll"), death = c.name.Contains("Death");
-            bool loop = !death && !roll, lockXZ = !roll;
+            bool once = c.name.EndsWith("_Attack") || c.name.EndsWith("_Hit");   // md's zombie swing and flinch play once
+            bool loop = !death && !roll && !once, lockXZ = !roll;
             bool changed = c.loopTime != loop || !c.lockRootRotation || !c.lockRootHeightY || c.lockRootPositionXZ != lockXZ
                            || (soldier && (!c.keepOriginalOrientation || !c.keepOriginalPositionXZ));
             c.loopTime = loop;
@@ -262,7 +301,7 @@ namespace BattleLife.EditorTools
                     if (p.Name == "base") continue;
                     string tex(string k) => $"{charsDir}/Textures/T_Zombie_{v.type}_{k}.png";
                     var m = LobbyAssetBuilder.Lit($"M_Zombie_{v.type}_{p.Name}", (string)p.Value["baseColor"], tex("MaskMap"), tex("Normal"),
-                        (string)p.Value["emission"], 8f);
+                        (string)p.Value["emission"], ZombieEmission(v.type));
                     names.Add(p.Name); mats.Add(m);
                 }
                 v.names = names.ToArray(); v.materials = mats.ToArray();
@@ -273,6 +312,40 @@ namespace BattleLife.EditorTools
         /// Ground speed (m/s, model at scale 1) of an in-place walk clip: how fast the planted foot slides back.
         /// Samples the clip on the model; median foot speed while it is near its lowest.
         /// 0 when it can't tell.
+        /// The skull of a humanoid model as a sphere in its head bone's space: the bounds of the LOD0 vertices skinned mostly
+        /// to the head bone (bind pose); radius 0.85 of the largest half extent so the jaw and ears don't widen it much.
+        /// Zero when the model has no head bone or no such vertices.
+        public static Vector4 MeasureHead(GameObject model)
+        {
+            if (!model) return Vector4.zero;
+            var anim = model.GetComponentInChildren<Animator>();
+            var headBone = anim && anim.avatar && anim.avatar.isHuman ? FindBone(model.transform, anim.avatar, "Head") : null;
+            if (!headBone) return Vector4.zero;
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => BattleLife.Characters.CharacterRig.LodLevel(r.name) <= 0))
+            {
+                int hi = System.Array.IndexOf(smr.bones, headBone);
+                var mesh = smr.sharedMesh;
+                if (hi < 0 || !mesh) continue;
+                var bind = mesh.bindposes[hi]; var w = mesh.boneWeights; var v = mesh.vertices;
+                bool any = false; var b = new Bounds();
+                for (int k = 0; k < v.Length && k < w.Length; k++)
+                {
+                    if (w[k].boneIndex0 != hi || w[k].weight0 < 0.5f) continue;
+                    var p = bind.MultiplyPoint3x4(v[k]);
+                    if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p);
+                }
+                if (any) return new Vector4(b.center.x, b.center.y, b.center.z, 0.85f * Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z)));
+            }
+            return Vector4.zero;
+        }
+
+        static Transform FindBone(Transform root, Avatar avatar, string human)
+        {
+            var hb = avatar.humanDescription.human.FirstOrDefault(h => h.humanName == human);
+            if (string.IsNullOrEmpty(hb.boneName)) return null;
+            return root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == hb.boneName);
+        }
+
         public static float MeasureWalkSpeed(GameObject model, AnimationClip clip)
         {
             if (!model || !clip || clip.length <= 0f) return 0f;

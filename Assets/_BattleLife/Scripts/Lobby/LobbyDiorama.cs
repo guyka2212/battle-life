@@ -297,13 +297,17 @@ namespace BattleLife.Lobby
             go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
             var look = -go.transform.position; look.y = 0;
             go.transform.rotation = Quaternion.LookRotation(look);
-            // Each type's own walk at rate 1 and its natural ground speed (Walker 0.85, Runner 2.4, Tank 0.7 m/s), so the feet stick.
+            // Each type's own walk at rate 1 and its natural ground speed (Walker 2.0, Runner 2.4, Tank 0.7 m/s), so the feet stick.
             int zt = go.name.Contains("Runner") ? 1 : go.name.Contains("Tank") ? 2 : 0;
-            float speed = CharacterAnimMath.ClipSpeedOr(_a.ZombieWalkSpeed(type), CharacterAnimMath.ZombieNaturalSpeed(zt));
+            float natural = CharacterAnimMath.ClipSpeedOr(_a.ZombieWalkSpeed(type), CharacterAnimMath.ZombieNaturalSpeed(zt));
+            // md's remade Walker walks 2 m/s at rate 1: here it drags slowly (owner), its walk played slower to match
+            float rate = DioramaWalkRate(zt, natural);
+            var actor = new Actor(go, _a.ZombieWalk(type), _a.ZombieDeath(type), false) { phase = (float)_rng.NextDouble() * 6f };
+            actor.SetLoopRate(rate);
             _zombies.Add(new Zombie
             {
-                actor = new Actor(go, _a.ZombieWalk(type), _a.ZombieDeath(type), false) { phase = (float)_rng.NextDouble() * 6f },
-                speed = speed,
+                actor = actor,
+                speed = natural * rate,
                 hp = go.name.Contains("Tank") ? 4 : 2,
                 chest = FindDeep(go.transform, "Chest") ?? go.transform,
             });
@@ -476,6 +480,14 @@ namespace BattleLife.Lobby
             return m;
         }
 
+        /// The lobby Walker's slow drag (m/s): its walk at DioramaWalkerSpeed / natural speed, so the feet still stick.
+        public const float DioramaWalkerSpeed = 1.0f;
+
+        /// Playback rate of a diorama zombie's walk: the Walker slowed to DioramaWalkerSpeed (never sped up); Runner and
+        /// Tank at rate 1 as before.
+        public static float DioramaWalkRate(int zombieType, float naturalSpeed) =>
+            zombieType == 0 && naturalSpeed > DioramaWalkerSpeed ? DioramaWalkerSpeed / naturalSpeed : 1f;
+
         class Zombie
         {
             public Actor actor;
@@ -561,6 +573,14 @@ namespace BattleLife.Lobby
             }
 
             public void Kick() => kick = 1f;
+
+            /// Speed of the looping clip (layer 0); the death clip that replaces it plays at 1.
+            public void SetLoopRate(float rate)
+            {
+                if (!clipDriven || !_mixer.IsValid()) return;
+                var loop = _mixer.GetInput(0);
+                if (loop.IsValid()) loop.SetSpeed(rate);
+            }
 
             public void Die()
             {

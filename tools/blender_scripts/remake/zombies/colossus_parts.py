@@ -24,10 +24,25 @@ def body(P):
     d = body0(P); side = sstep(.18, .45, np.abs(P[:, 0])) * sstep(-.5, -.1, P[:, 1]) * sstep(1.3, .9, P[:, 1]) * sstep(3.75, 3.35, P[:, 2]); rb = np.cos((P[:, 1] + (P[:, 2] - 3) * .35) * 2 * math.pi / .23)
     d = d - .042 * side * rb - .035 * fbm(P, 3.2, 3) - .012 * np.abs(noise(P, 17, 4)) - .024 * np.abs(np.sin(P[:, 2] * 15 + P[:, 1] * 9 + 4 * noise(P, 2.5, 8))) * (1 - side) - .016 * sstep(.06, .0, np.abs(noise(P, 4, 21))) - .05 * sstep(.09, .0, np.abs(boils(P, BO) - .02))
     return smin(d, boils(P, BO), .05)
+def along(P, a, b):                                          # local frame of a limb: across, across, along (m)
+    ax, f_, s_ = frame(V(*b) - V(*a), (0.13, -1, .21)); q = P - V(*a); return q @ s_, q @ f_, q @ ax
+def strands(P, a, b, sd=0): x, y, t = along(P, a, b); L = np.stack([x, y, t * .10], 1); return noise(L, 42, 60 + sd) + .55 * noise(L, 95, 61 + sd)        # fine muscle strands, the same sharpness on every side of the limb
+def armskin(P):
+    """1 = grey skin still on, 0 = raw arm. One function for the body and both front arms, so the torn edge runs across the joint of the two meshes"""
+    o = np.ones(len(P), F)
+    for s in (1, -1):
+        x, y, t = along(P, SH[s], EL[s]); L = np.stack([x, y, t * .22], 1); e = t - .62 - .95 * fbm(L, 5.5, 2, 70 + s) - .30 * noise(L, 17, 72) - .10 * noise(P, 26, 73); o = np.minimum(o, np.where((np.hypot(x, y) < .62) & (P[:, 0] * s > .2), sstep(.035, -.02, e), 1.))
+    return o
+def rawc(P, a, b, sd=0):
+    w = fibres(P, a, b, 7, sd); f_ = strands(P, a, b, sd); q = mixc(tl(RAW * 1.05, P), RAWD * .75, .46 - .34 * w - 1.15 * f_ + .5 * fbm(P, 4, 3, 3)); q = mixc(q, lin('b98f78'), sstep(.30, .52, f_) * sstep(-.15, .15, fbm(P, 3, 2, 8)) * .55); return mixc(q, RAWD * .30, sstep(-.28, -.52, f_) * .8)
 def bodyc(P, N):
-    c = skinc(P, .72); c = mixc(c, DIRT, sstep(3.0, 2.3, P[:, 2]) * .5); c = mixc(c, MOSS_ * (1 + .8 * fbm(P, 30, 2, 5))[:, None], sstep(.40, .80, N[:, 2]) * sstep(-.02, .14, fbm(P, 3, 4, 5) + .10 * noise(P, 26, 2)))
+    c = skinc(P, .72); k_ = armskin(P); m_ = k_ < .999
+    for s in (1, -1):
+        i = m_ & (P[:, 0] * s > 0)
+        if i.any(): c[i] = mixc(rawc(P[i], SH[s], EL[s]), c[i], k_[i])
+    c = mixc(c, RAWD * .35, 4 * k_ * (1 - k_) * .8); c = mixc(c, DIRT, sstep(3.0, 2.3, P[:, 2]) * .5); c = mixc(c, MOSS_ * (1 + .8 * fbm(P, 30, 2, 5))[:, None], sstep(.40, .80, N[:, 2]) * sstep(-.02, .14, fbm(P, 3, 4, 5) + .10 * noise(P, 26, 2)))
     q = boils(P, BO); c = mixc(c, RAW * .6, sstep(.13, .03, q)); g = sstep(.012, -.004, q) * sstep(.78, .25, np.clip(fbm(P, 22, 3, 3) + .45, 0, 1)); return mixc(c, AMB * V(1, .62, .4), sstep(.02, 0, q)), g * .8
-part("Body", body, bodyc, (-1.35, -1.75, 2.0), (1.35, 2.0, 4.7), .015, 7400, skin_m)
+part("Body", body, bodyc, (-1.35, -1.75, 2.0), (1.35, 2.0, 4.7), .015, 7000, lambda P: skin_m(P) + .004 * armskin(P))
 def spine(P):
     d = None
     for i, p in enumerate(SPN):
@@ -46,18 +61,22 @@ def limb(name, a, b, c, k, red, tris):
         for p, r in belly: d2 = smin(d2, chain(P, p, r, .08)[0], .05)
         return d1, d2
     def fld(P):
-        d1, d2 = raw(P); d = smin(d1, d2, .06); w = np.where(d1 < d2, fibres(P, a, b, 7), fibres(P, b, c, 7, 3))
+        d1, d2 = raw(P); r_ = np.linalg.norm(P - V(*b), axis=1); d = smax(smin(d1, d2, .06), (.065 + .04 * sstep(.35, 1.0, r_) - .6 * sstep(.33, .23, r_) - np.abs(d1 - d2)) * .5, .015);        # upper and lower half are two separate surfaces from 0.35 m below the elbow on, so opening the arm pulls no web of skin
+        w = np.where(d1 < d2, fibres(P, a, b, 7), fibres(P, b, c, 7, 3))
         for s in (.55, -.55): d = smin(d, ellipsoid(tuple(j + sd * s * k), (k * .46, k * .50, k * .46))(P), .05)                      # the two knuckles of the joint
         d = smin(d, chain(P, [tuple(j), tuple(j + (up * (1.45 if red else 1.05) + bk * (.75 if red else -.1)) * k)], [k * .50, k * .13])[0], .07)          # elbow hook / knee cap
         return d - (.012 if red else .007) * w - .010 * fbm(P, 7, 3)
-    def mic(P): d1, d2 = raw(P); w = np.where(d1 < d2, fibres(P, a, b, 31, 5), fibres(P, b, c, 31, 6)); return (.0040 * np.abs(w) + .0012 * fbm(P, 40, 2)) if red else skin_m(P) + .001 * w
+    def mic(P): d1, d2 = raw(P); w = np.where(d1 < d2, fibres(P, a, b, 31, 5), fibres(P, b, c, 31, 6)); return (.0022 * np.abs(w) + .0055 * np.where(d1 < d2, strands(P, a, b), strands(P, b, c, 3)) + .0045 * np.maximum(armskin(P), islands(P)) ) if red else skin_m(P) + .001 * w
     def colr(P, N):
         d1, d2 = raw(P); w = np.where(d1 < d2, fibres(P, a, b, 7), fibres(P, b, c, 7, 3)); w2 = np.where(d1 < d2, fibres(P, a, b, 31, 5), fibres(P, b, c, 31, 6)); n = fbm(P, 4, 4, 3)
-        if red: q = mixc(mixc(tl(RAW * .72, P), RAWD, .52 - .50 * w - .28 * w2 + .7 * n + .4 * fbm(P, 18, 2, 6)), lin('a8806a'), sstep(.55, .98, np.abs(w2)) * sstep(-.1, .2, n) * .42); q = mixc(q, skinc(P, .7), sstep(.10, .24, n + .75 * sstep(1.7, .1, np.linalg.norm(P - a, axis=1)) - .12)); q = mixc(q, BONE_ * .8, sstep(.88, .99, w) * sstep(.0, .2, n) * .45)
+        if red:
+            q = np.where((d1 < d2)[:, None], rawc(P, a, b), rawc(P, b, c, 3)); k_ = np.maximum(armskin(P), islands(P)); q = mixc(q, skinc(P, .7), k_); q = mixc(q, RAWD * .35, 4 * k_ * (1 - k_) * .8); q = mixc(q, BONE_ * .8, sstep(.90, .99, w) * sstep(.05, .25, n) * .4 * (1 - k_)); q = mixc(q, DIRT, sstep(1.9, .9, P[:, 2]) * .35)
+            q = mixc(q, MOSS_ * (1 + .8 * fbm(P, 30, 2, 5))[:, None], sstep(.05, .5, N[:, 2]) * sstep(.02, .14, fbm(P, 5, 3, 15) + .10 * noise(P, 28, 2)) * .85)
         else: q = skinc(P, .72, 4); q = mixc(q, DIRT, sstep(1.8, .4, P[:, 2]) * .6)
         jb = np.minimum(np.linalg.norm(P - (j + (up * 1.0 + bk * (.5 if red else -.1)) * k), axis=1), np.linalg.norm(P - (j + up * k * .4), axis=1)); return mixc(q, bonec(P, .35), sstep(k * .80, k * .50, jb + .04 * noise(P, 14))), n0(P)
+    islands = lambda P: sstep(.13, .17, fbm(P * V(1, 1, .45), 4.5, 3, 23) + .05 * noise(P, 30, 24))                  # patches of grey-green skin left on the forearm
     X = np.array([a, b, c]); part(name, fld, colr, X.min(0) - .34, X.max(0) + .34, .012, tris, mic, .66); PARTS[name]["raw"] = raw
-for s in (1, -1): limb("FrontArm_" + LR[s], SH[s], EL[s], WR[s], .205, True, 2250); limb("HindLeg_" + LR[s], HP[s], KN[s], AN[s], .165, False, 1900)
+for s in (1, -1): limb("FrontArm_" + LR[s], SH[s], EL[s], WR[s], .205, True, 2250); limb("HindLeg_" + LR[s], HP[s], KN[s], AN[s], .165, False, 1750)
 # ---------------------------------------------------------------- hands and feet
 DIG = {}; PALM = {}
 def hand(n, wr, palm, digs_, r, red, h, tris):
@@ -77,7 +96,7 @@ def hand(n, wr, palm, digs_, r, red, h, tris):
         w = fibres(P, wr, palm, 9); w2 = fibres(P, wr, palm, 31, 6); base = mixc(tl(RAW * .72, P), RAWD, .52 - .5 * w - .28 * w2) if red else mixc(skinc(P, .75, 4), DIRT, .45); q = mixc(base, bonec(P, .30) if red else mixc(bonec(P, .9), SKD, .55), tt(P)); return mixc(q, DIRT, sstep(.16, .0, P[:, 2]) * .75), n0(P)
     A = np.array(ch).reshape(-1, 3); part(n, f, cl, np.minimum(A.min(0), wr) - .15, np.maximum(A.max(0), wr) + .15, h, tris, bone_m if red else skin_m)
 for s in (1, -1):
-    w = np.array(WR[s]); hand("Hand_" + LR[s], WR[s], w + (-s * .03, -.13, -.36), [(-34 - s * 4, 1.05, .36), (-4 - s * 6, 1.22, .42), (28 - s * 4, 1.08, .37), (s * -112, .80, .24)], .105, True, .0085, 2500)
+    w = np.array(WR[s]); hand("Hand_" + LR[s], WR[s], w + (-s * .03, -.13, -.36), [(-34 - s * 4, 1.05, .36), (-4 - s * 6, 1.22, .42), (28 - s * 4, 1.08, .37), (s * -112, .80, .24)], .105, True, .0085, 2350)
     w = np.array(AN[s]); hand("Foot_" + LR[s], AN[s], w + (s * .02, .02, -.38), [(s * 28, .72, .10), (s * -38, .62, .10), (s * 160, .55, .08)], .085, False, .0095, 1100)
 # ---------------------------------------------------------------- head
 H0, AXH = V(0, -1.40, 3.98), nrm((-.10, -.24, -1)); FH = nrm(V(0, -1, 0) - AXH * V(0, -1, 0).dot(AXH)); XH = np.cross(FH, AXH) * -1.0
@@ -125,16 +144,24 @@ for i_, (a, u, sd_) in enumerate(ARMS):
     X = np.array([a - u * .4, a, e, w, w + (0, -.1, .25 if sd_ != 3 else -.25)]); part("Reach_%d" % (i_ + 1), folk, lambda P, N: (skinc(P, .5, 5), n0(P)), X.min(0) - .16, X.max(0) + .16, .0075, 620, skin_m)
 # ---------------------------------------------------------------- hanging strips (tubes with their own simple UVs; the same uv cell = shared texture space)
 rng = np.random.default_rng(5); I = []
+def sink(a, f=None, deep=.055):
+    """moves the top of a strip into the skin, so its open-looking end is never in the air"""
+    a = np.array(a, float); f = f or body
+    for _ in range(25):
+        d = float(f(V(*a)[None])[0])
+        if d < -deep: break
+        g = np.array([float(f(V(*(a + e))[None])[0] - f(V(*(a - e))[None])[0]) for e in np.eye(3) * .02]); a = a - g / max(np.linalg.norm(g), 1e-6) * min(max(d + deep, .01), .15)
+    return tuple(a)
 def rag2(a, d, L, w, wob, n, fd, flat, cell, sides=4): p, r, _, f_, f2 = rag(rng, a, d, L, w, wob, n, fd, flat); r = np.array(r); r[0] *= .30; r[1] *= .85; return p, r, sides, f_, f2, cell
 for i in range(78): a = rng.uniform(-1, 1); a = math.copysign(abs(a) ** .55, a); t = rng.uniform(-.02, .22); x = a * .42; I.append(rag2(HW(x * .80, -.12 - .16 * (1 - a * a) + rng.uniform(-.05, .05), t), (a * .22, -.02 + .05 * abs(a), .02), rng.uniform(.7, 1.75) * (.55 + .45 * abs(a)), rng.uniform(.010, .022), .07, 7, (1, 0, 0), .5, 0, 3))
 strips("Hair", I, lambda P, N: (mixc(tl(HAIR_, P), DIRT, .4 + noise(P, 9)), n0(P))); I = []
 for i in range(30): a = -1 + 2 * i / 29; an = a * 2.0; x, y = .45 * math.sin(an), .10 - .10 * math.cos(an); I.append(rag2(HW(x * 1.02, -.10 - .06 * math.cos(an), .06 + .24 * abs(a)), (x * .12, .0, 0), rng.uniform(.55, 1.35) * (.45 + .6 * abs(a)), rng.uniform(.055, .12), .06, 8, (1, .4 * a, 0), .14, i % 6))
 RAGC = lambda P, N: (mixc(mixc(skinc(P, .7, 6), RAWD, sstep(.0, .3, fbm(P, 4, 3, 6))), DIRT, .3), n0(P)); strips("RagsHead", I, RAGC, skin_m); I = []
-for i in range(38): y = rng.uniform(-1.1, 1.4); s = rng.choice((-1, 1)); I.append(rag2((s * rng.uniform(.45, .72), y, 2.98 + rng.uniform(-.1, .15) - .1 * abs(y)), (s * .05, 0, -.05), rng.uniform(.4, 1.15), rng.uniform(.055, .13), .09, 7, (0, 1, 0), .14, i % 6))
+for i in range(38): y = rng.uniform(-1.1, 1.4); s = rng.choice((-1, 1)); I.append(rag2(sink((s * rng.uniform(.45, .72), y, 2.98 + rng.uniform(-.1, .15) - .1 * abs(y))), (s * .05, 0, -.05), rng.uniform(.4, 1.15), rng.uniform(.055, .13), .09, 7, (0, 1, 0), .14, i % 6))
 strips("RagsBelly", I, RAGC, skin_m); I = []
 for i in range(10): x = rng.uniform(-.24, .24); I.append((bez([HW(x, .04, 1.32), HW(x * 1.05, .02, 1.6), HW(x * .8, .11, 1.9)], 6), [.020, .009, .006, .006, .009, .018], 4, 1, (1, 0, 0), 0))
 strips("JawStrings", I, lambda P, N: (tl(RAWD * 1.6, P) * (1 + .8 * noise(P, 30))[:, None], n0(P)), None, .35); I = []
-for i in range(16): y = rng.uniform(-.55, 1.25); s = 1 if i % 3 else -1; I.append(rag2((s * (.70 - .24 * max(0, y - .3)), y, 3.18 + rng.uniform(-.1, .2)), (s * .20, 0, -.05), rng.uniform(.6, 1.2), rng.uniform(.09, .17), .06, 9, (0, 1, 0), .07, i))
+for i in range(16): y = rng.uniform(-.55, 1.25); s = 1 if i % 3 else -1; I.append(rag2(sink((s * (.70 - .24 * max(0, y - .3)), y, 3.18 + rng.uniform(-.1, .2))), (s * .20, 0, -.05), rng.uniform(.6, 1.2), rng.uniform(.09, .17), .06, 9, (0, 1, 0), .07, i))
 def plaid(P, N): j = .02 * noise(P, 9); u, v = np.abs((((P[:, 1] + j) * 8) % 1) - .5), np.abs((((P[:, 2] + j) * 8) % 1) - .5); f = fbm(P, 9, 3, 2); c = mixc(tl(CLOTH, P), DIRT, .25 + .45 * (u < .16) + .45 * (v < .16) + .7 * f); c = mixc(c, tl(lin("b9a98a"), P), .4 * (np.abs(u - .33) < .03) + .4 * (np.abs(v - .33) < .03)); return np.where((P[:, 1] > .55)[:, None], mixc(mixc(tl(DENIM, P), DIRT, .25 + f), tl(SK, P), .3 * sstep(.1, .4, fbm(P, 14, 2, 4))), c), n0(P)
 strips("ClothScraps", I, plaid, cloth_m, .85); a_, b_ = np.array((-.35, .62, 3.25)), np.array((.62, .98, 4.78)); up_ = nrm(b_ - a_); sx_ = nrm(np.cross(up_, (.3, 1, .2))); fw_ = np.cross(up_, sx_); c_ = b_ - up_ * .16
 def signf(P): q = P - V(*c_); u, v, w_ = q @ sx_, q @ up_, q @ fw_; bend = .05 * sstep(.05, .25, u) ; d = np.maximum(poly([(-.2, -.2), (.2, -.2), (.2, .145), (.11, .2), (-.2, .2)], u, v), np.abs(w_ - bend) - .008); return np.minimum(d, chain(P, [tuple(a_), tuple(a_ * .5 + b_ * .5 + (.03, 0, -.04)), tuple(b_)], [.030] * 3, .05)[0])
@@ -143,3 +170,16 @@ part("Sign", signf, signc, np.minimum(a_, b_) - .35, np.maximum(a_, b_) + .30, .
 # ---------------------------------------------------------------- worms: straight in the rest pose, along the way out of each hole. 10 bones each, evenly spaced over WL
 WL = [2.0, 1.7, 1.8, 1.7, 1.6]; WR0 = [r * k for (_, _, r), k in zip(HOLES, (.62, .70, .66, .70, .72))]; WB = [HW(hx * .88, -.17, ht) for hx, ht, r in HOLES]; WD = [nrm(HW(hx, face_y(hx, ht), ht) - WB[i]) for i, (hx, ht, r) in enumerate(HOLES)]; NW = 10; WRING = 33
 def wrad(i, u): return WR0[i] * (1 - .42 * np.asarray(u) ** 1.3)                                                       # centre-line radius, u = 0..1 along the worm
+# ---------------------------------------------------------------- what makes the raw arms ours: strips of skin that still hang on, cloth wrapped round, rusty wire
+rn2 = np.random.default_rng(11); ASK, AWR, AWI = [], [], []
+def onlimb(s, half, t, an, out=0.):
+    a, b = (np.array(SH[s]), np.array(EL[s])) if half == 0 else (np.array(EL[s]), np.array(WR[s])); ax, f1, s1 = frame(V(*b) - V(*a), (0.13, -1, .21)); c = a + (b - a) * t; d = np.array(f1 * math.cos(an) + s1 * math.sin(an), float); rr = np.arange(.02, .50, .008); v = PARTS["FrontArm_" + LR[s]]["raw"]((c + rr[:, None] * d).astype(F))[half]; i = np.nonzero(v < 0)[0]; r = rr[i[-1]] if len(i) else .1; return c, d, r + out, np.array(ax, float)
+def wrapped(s, half, t0, t1, turns, w, flat, sides, cell, out, npt=9, wob=.0):
+    n = int(turns * npt) + 1; u = np.linspace(0, 1, n); an = u * turns * 2 * math.pi + s; Q = [onlimb(s, half, t0 + (t1 - t0) * x + wob * math.sin(a * 1.0 + 1), a, out) for x, a in zip(u, an)]; r = np.array([q[2] for q in Q]); r = np.maximum(r, np.convolve(np.pad(r, 1, mode="edge"), [.25, .5, .25], "valid")); return np.array([q[0] + q[1] * x for q, x in zip(Q, r)]), np.full(n, w) * (1 + .15 * np.sin(u * 40)), sides, flat, Q[0][3], cell
+AWR += [wrapped(1, 1, .40, .50, 2.6, .075, .12, 4, 0, .012), wrapped(-1, 0, .36, .47, 2.3, .065, .12, 4, 1, .012), wrapped(-1, 1, .66, .74, 2.4, .070, .12, 4, 2, .012)]; AWI += [wrapped(-1, 1, .28, .36, 3.2, .011, 1, 3, 0, .010, 10, .012), wrapped(1, 0, .40, .47, 2.2, .011, 1, 3, 1, .010, 10, .012)]
+def peel(s, half, t, an, L, w, cell, tgt, lean=.10): c, d, r, ax = onlimb(s, half, t, an); p = c + d * (r - .03); q = rag(rn2, p, d * lean, L, w, .10, 6, ax if half == 0 else np.cross(ax, d), .10); rad = np.array(q[1]); rad[0] *= .8; tgt.append((q[0], rad, 4, q[3], q[4], cell))
+for k_, (s, half, t, an) in enumerate([(1, 0, .42, 2.6), (1, 0, .60, .4), (1, 0, .80, 3.4), (1, 1, .12, 5.2), (1, 1, .24, 1.4), (1, 1, .62, 3.0), (1, 1, .74, .3), (-1, 0, .36, 3.6), (-1, 0, .52, .2), (-1, 0, .84, 2.4), (-1, 1, .14, .9), (-1, 1, .22, 4.2), (-1, 1, .48, 2.0), (-1, 1, .56, 5.4)]): peel(s, half, t, an, rn2.uniform(.28, .58), rn2.uniform(.05, .09), k_ % 6, ASK)
+for s, half, t, an, c_id in ((1, 1, .50, .8, 3), (-1, 0, .46, 2.9, 4), (-1, 1, .74, 5.0, 5)): peel(s, half, t, an, rn2.uniform(.40, .6), .06, c_id, AWR, .06)
+strips("ArmSkin", ASK, lambda P, N: (mixc(mixc(skinc(P, .55, 6), RAWD, sstep(.05, .3, fbm(P, 7, 3, 6)) * .8), DIRT, .15), n0(P)), skin_m)
+def wrapc(P, N): n = fbm(P, 7, 3, 12); c = mixc(tl(lin("7d7258"), P), DIRT, .30 + 1.1 * n + .25 * noise(P, 60, 4)); c = mixc(c, RAWD * 1.2, sstep(.08, .22, fbm(P, 4, 3, 31)) * .75); return mixc(c, MOSS_, sstep(.14, .24, fbm(P, 6, 3, 35)) * .6), n0(P)
+strips("ArmWrap", AWR, wrapc, cloth_m, .88); strips("ArmWire", AWI, lambda P, N: (mixc(tl(RUST * 1.3, P), lin("2a1c14"), .35 + 1.2 * noise(P, 30, 5)), n0(P)), None, .8)

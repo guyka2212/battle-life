@@ -61,7 +61,21 @@ namespace BattleLife.Characters
         public const float SoldierWalkV2Speed = 1.35f;
         /// md's A_Soldier_RifleCrouchWalk natural speed (m/s, scale 1; SK_Player_Soldier_Anims.json).
         public const float SoldierCrouchWalkSpeed = 2.0f;
-        public static readonly float[] ZombieNaturalSpeeds = { 0.85f, 2.4f, 0.7f };   // Walker, Runner, Tank
+        /// Walker 2.0: md's remade dragging walk (SK_Zombie_Walker_Anims.json speed 2.0, 2026-12-24), played at rate 1 by the
+        /// 2 m/s AI. Runner 2.4 and Tank 0.7 unchanged.
+        public static readonly float[] ZombieNaturalSpeeds = { 2.0f, 2.4f, 0.7f };   // Walker, Runner, Tank
+
+        /// Weight of a one-shot zombie action (md's attack swing, hit flinch) t seconds in: up over ActionIn, down over the
+        /// last ActionOut, 0 before it starts and after it ends.
+        public const float ActionIn = 0.08f, ActionOut = 0.2f;
+        public static float ActionWeight(float t, float length)
+        {
+            if (length <= 0f || t < 0f || t >= length) return 0f;
+            return Mathf.Clamp01(Mathf.Min(t / ActionIn, (length - t) / ActionOut));
+        }
+
+        /// A new hit restarts the flinch only once the last one is this far in (SMG fire would otherwise freeze it on frame 0).
+        public const float HitRestartSeconds = 0.25f;
 
         public static float ZombieNaturalSpeed(int zombieType) =>
             zombieType >= 0 && zombieType < ZombieNaturalSpeeds.Length ? ZombieNaturalSpeeds[zombieType] : ZombieNaturalSpeeds[0];

@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix
 D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/zombies/"
 for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colossus_rig.py"): exec(open(D + f_, encoding="utf-8").read())
 WORK, OUTD, STAGE = SCRIPT_ARGS[:3]; assert "Assets" not in OUTD; RES = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 4096; NAME = "SK_Zombie_Colossus"; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); os.makedirs(WORK, exist_ok=True); result = {}; T0 = time.time(); LOW = WORK + "/low.blend"
-DENS = {"Mask": 1.7, "Jaw": 1.4, "Hand_L": 1.25, "Hand_R": 1.25, "Hair": .5, "HindLeg_L": .85, "HindLeg_R": .85, "Foot_L": .8, "Foot_R": .8, "Reach_1": 1.1, "Reach_2": 1.1, "Reach_3": 1.1, "Reach_4": 1.1, "Worm_1": 1.5, "Worm_2": 1.5, "Worm_3": 1.5, "Worm_4": 1.5, "Worm_5": 1.5, "JawStrings": .6, "Body": .95}
+DENS = {"Mask": 1.7, "Jaw": 1.4, "Hand_L": 1.25, "Hand_R": 1.25, "Hair": .5, "HindLeg_L": .85, "HindLeg_R": .85, "Foot_L": .8, "Foot_R": .8, "Reach_1": 1.1, "Reach_2": 1.1, "Reach_3": 1.1, "Reach_4": 1.1, "Worm_1": 1.5, "Worm_2": 1.5, "Worm_3": 1.5, "Worm_4": 1.5, "Worm_5": 1.5, "JawStrings": .6, "Body": .95, "FrontArm_L": 1.15, "FrontArm_R": 1.15, "ArmWire": .7}
 CELLS = {}; FIRST = {}
 def strip_obj(name, items, coll):
     """swept tubes with a plain grid UV each (seam along one side); same cell = same place in the texture"""
