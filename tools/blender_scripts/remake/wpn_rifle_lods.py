@@ -13,7 +13,7 @@ def slots(o):
     return d
 def only(o): [x.select_set(False) for x in vl.objects]; o.select_set(True); vl.objects.active = o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; PU = BD + ("_Bolt" if "Sniper" in BD else "_Pump"); TK = .28 if "Pistol" in BD else 1; MS = (BD, MG) + ((PU,) if PU in L0 else ()); RX = Matrix.Rotation(math.radians(90), 4, 'X'); result["LOD0"] = {n: slots(L0[n]) for n in MS}
+L0 = imp(SRC); REF = nodes(L0); BD = os.path.basename(SRC)[:-4]; MG = BD + "_Mag"; PU = BD + ("_Bolt" if "Sniper" in BD else "_Cover" if "LMG" in BD else "_Pump"); TK = .28 if "Pistol" in BD else 1; MS = (BD, MG) + ((PU,) if PU in L0 else ()); RX = Matrix.Rotation(math.radians(90), 4, 'X'); result["LOD0"] = {n: slots(L0[n]) for n in MS}
 for n in MS: L0[n].name = "L0_" + n
 def decim(src, target, small):
     """src: LOD0 object -> new object in Blender axes, local to its pivot"""
@@ -37,9 +37,10 @@ def decim(src, target, small):
         else: lo = m.ratio
     m.ratio = lo; only(o); bpy.ops.object.modifier_apply(modifier="d"); [p.__setattr__("use_smooth", True) for p in o.data.polygons]
     bpy.ops.mesh.customdata_custom_splitnormals_clear(); o.data.set_sharp_from_angle(angle=math.radians(32)); d = o.modifiers.new("n", 'WEIGHTED_NORMAL'); d.keep_sharp = True; d.weight = 100; bpy.ops.object.modifier_apply(modifier="n"); o.vertex_groups.clear(); return o
+exec(open(TD + "remake/lod_low.py", encoding="utf-8").read()); LOWF = {"SM_Wpn_LMG": lmg_low}.get(BD)      # guns with pieces that need their own low version
 SHOW = [tuple(L0[n] for n in MS)]
 for k, tot in enumerate(TG, 1):
-    tm = round(tot * (.09 if TK == 1 else .12)); tp = round(tot * (.10 if PU.endswith("_Pump") else .05)) if PU in MS else 0; b = decim(L0[BD], tot - tm - tp, (.006, .016)[k - 1] * TK); pu = decim(L0[PU], tp, (.006, .012)[k - 1]) if tp else None; g = decim(L0[MG], tm, (.006, .012)[k - 1] * TK); keepn = {}
+    LB, LM = LOWF(L0, BD, k) if LOWF else (None, None); tm = round(tot * (.21 if LOWF else .09 if TK == 1 else .12)); tp = round(tot * (.10 if PU.endswith("_Pump") else .05)) if PU in MS else 0; b = decim(LB.stripped(L0[BD]) if LB else L0[BD], tot - tm - tp - (LB.tris() if LB else 0), (.006, .016)[k - 1] * TK); pu = decim(L0[PU], tp, (.006, .012)[k - 1]) if tp else None; g = decim(LM.stripped(L0[MG]) if LM else L0[MG], tm - (LM.tris() if LM else 0), (.006, .012)[k - 1] * TK); [q.add(o, L0[n].matrix_world.translation) for q, o, n in ((LB, b, BD), (LM, g, MG)) if q]; keepn = {}
     for n in MS + tuple(x for x in L0 if x not in MS):
         x = bpy.data.objects.get(n)
         if x: x.name = "hold_" + n; keepn[n] = x
