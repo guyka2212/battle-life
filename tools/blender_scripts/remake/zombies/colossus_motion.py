@@ -26,7 +26,7 @@ def solve(p):
         a, b, c = [A3(x[s]) for x in ((SH, EL, WR) if kind == "Front" else (HP, KN, AN))]; off, Rh = g("feet", {}).get(h, ((0, 0, 0), np.eye(3))); J, W = ap(D[base], a), c + A3(off); l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c - b); v = W - J; d = np.linalg.norm(v)
         if d > (l1 + l2) * .999: OVER.append((h, round(d - l1 - l2, 3))); d = (l1 + l2) * .999
         if d < abs(l1 - l2) * 1.03: FOLD.append((h, round(d - abs(l1 - l2), 3))); d = max(d, abs(l1 - l2) * 1.001)
-        v = v / np.linalg.norm(v); po = b - (a + (c - a) * (b - a).dot(c - a) / (c - a).dot(c - a)); po = D[base][:3, :3] @ po * .15 + po * .85; po = po - v * po.dot(v); po /= np.linalg.norm(po); x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); K = J + v * x + po * math.sqrt(max(l1 * l1 - x * x, 1e-6)); W2 = J + v * d; n0_ = np.cross(b - a, c - b); n1 = np.cross(K - J, W2 - K); x_ = LEG[h][0]; sfx = "_" + h[-1]
+        v = v / np.linalg.norm(v); po = b - (a + (c - a) * (b - a).dot(c - a) / (c - a).dot(c - a)); po = D[base][:3, :3] @ po * .15 + po * .85; pv, pw = g("pole", {}).get(h, ((0, 0, 1), 0.)); po = po * (1 - pw) + A3(pv) * pw; po = po - v * po.dot(v); po /= np.linalg.norm(po); x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); K = J + v * x + po * math.sqrt(max(l1 * l1 - x * x, 1e-6)); W2 = J + v * d; n0_ = np.cross(b - a, c - b); n1 = np.cross(K - J, W2 - K); x_ = LEG[h][0]; sfx = "_" + h[-1]
         for nm, p0, p1, q0, q1 in ((x_ + "Upper" + sfx, a, b, J, K), (x_ + "Lower" + sfx, b, c, K, W2)): R = fr(q1 - q0, n1) @ fr(p1 - p0, n0_).T; D[nm] = about(p0, R, q0 - p0)
         D[h] = about(c, Rh, W2 - c)
         for i, ch in enumerate(DIG[h]):
