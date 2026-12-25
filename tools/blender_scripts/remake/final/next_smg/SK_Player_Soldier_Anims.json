@@ -1,0 +1,372 @@
+{
+ "fps": 60,
+ "note": "speeds are m/s at model scale 1 (the game shows the soldier at 0.9); contacts are clip phases 0..1 [down, up], except in Roll where they are frames",
+ "clips": [
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleFire",
+   "frames": 36,
+   "fps": 60,
+   "seconds": 0.6,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleWalk",
+   "frames": 60,
+   "fps": 60,
+   "seconds": 1.0,
+   "loop": true,
+   "speed": 1.5,
+   "contacts": {
+    "left": [
+     0,
+     0.6
+    ],
+    "right": [
+     0.5,
+     0.1
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleRun",
+   "frames": 38,
+   "fps": 60,
+   "seconds": 0.6333,
+   "loop": true,
+   "speed": 5.6,
+   "contacts": {
+    "left": [
+     0,
+     0.26
+    ],
+    "right": [
+     0.5,
+     0.76
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleCrouchIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleCrouchWalk",
+   "frames": 48,
+   "fps": 60,
+   "seconds": 0.8,
+   "loop": true,
+   "speed": 2.0,
+   "contacts": {
+    "left": [
+     0,
+     0.58
+    ],
+    "right": [
+     0.5,
+     0.08
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_RifleRoll",
+   "frames": 45,
+   "fps": 60,
+   "seconds": 0.75,
+   "loop": false,
+   "travel_frames": 27,
+   "travel_seconds": 0.45,
+   "distance_world_m": 4.95,
+   "speed_world_mps": 11,
+   "contacts": {
+    "push_off": [
+     0,
+     3
+    ],
+    "right_shoulder": 9,
+    "back": 13,
+    "hips": 17,
+    "left": [
+     20,
+     23
+    ],
+    "right": [
+     24,
+     45
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolFire",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "right"
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolFire_R",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "right"
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolFire_L",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0
+   ],
+   "hand": "left"
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolWalk",
+   "frames": 60,
+   "fps": 60,
+   "seconds": 1.0,
+   "loop": true,
+   "speed": 1.5,
+   "contacts": {
+    "left": [
+     0,
+     0.6
+    ],
+    "right": [
+     0.5,
+     0.1
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolRun",
+   "frames": 38,
+   "fps": 60,
+   "seconds": 0.6333,
+   "loop": true,
+   "speed": 5.6,
+   "contacts": {
+    "left": [
+     0,
+     0.26
+    ],
+    "right": [
+     0.5,
+     0.76
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolCrouchIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolCrouchWalk",
+   "frames": 48,
+   "fps": 60,
+   "seconds": 0.8,
+   "loop": true,
+   "speed": 2.0,
+   "contacts": {
+    "left": [
+     0,
+     0.58
+    ],
+    "right": [
+     0.5,
+     0.08
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_PistolRoll",
+   "frames": 45,
+   "fps": 60,
+   "seconds": 0.75,
+   "loop": false,
+   "travel_frames": 27,
+   "travel_seconds": 0.45,
+   "distance_world_m": 4.95,
+   "speed_world_mps": 11,
+   "contacts": {
+    "push_off": [
+     0,
+     3
+    ],
+    "right_shoulder": 9,
+    "back": 13,
+    "hips": 17,
+    "left": [
+     20,
+     23
+    ],
+    "right": [
+     24,
+     45
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgFire",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": true,
+   "shot_frames": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20
+   ]
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgWalk",
+   "frames": 60,
+   "fps": 60,
+   "seconds": 1.0,
+   "loop": true,
+   "speed": 1.5,
+   "contacts": {
+    "left": [
+     0,
+     0.6
+    ],
+    "right": [
+     0.5,
+     0.1
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgRun",
+   "frames": 38,
+   "fps": 60,
+   "seconds": 0.6333,
+   "loop": true,
+   "speed": 5.6,
+   "contacts": {
+    "left": [
+     0,
+     0.26
+    ],
+    "right": [
+     0.5,
+     0.76
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgCrouchIdle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgCrouchWalk",
+   "frames": 48,
+   "fps": 60,
+   "seconds": 0.8,
+   "loop": true,
+   "speed": 2.0,
+   "contacts": {
+    "left": [
+     0,
+     0.58
+    ],
+    "right": [
+     0.5,
+     0.08
+    ]
+   }
+  },
+  {
+   "remade": true,
+   "clip": "A_Soldier_SmgRoll",
+   "frames": 45,
+   "fps": 60,
+   "seconds": 0.75,
+   "loop": false,
+   "travel_frames": 27,
+   "travel_seconds": 0.45,
+   "distance_world_m": 4.95,
+   "speed_world_mps": 11,
+   "contacts": {
+    "push_off": [
+     0,
+     3
+    ],
+    "right_shoulder": 9,
+    "back": 13,
+    "hips": 17,
+    "left": [
+     20,
+     23
+    ],
+    "right": [
+     24,
+     45
+    ]
+   }
+  }
+ ]
+}
