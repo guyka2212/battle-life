@@ -15,3 +15,4 @@ def stage(samples=16):
         try: sc.render.engine = e; break
         except TypeError: pass
     sc.eevee.taa_render_samples = samples; sc.eevee.use_raytracing = False; sc.view_settings.view_transform = 'AgX'; return o
+def arena_wall(y=8.): C_ = mat("wall", (.20, .20, .19), .9); return [box("wA", (-14, y, 0), (14, y + 1, 8), C_)]

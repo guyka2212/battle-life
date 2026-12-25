@@ -4,7 +4,7 @@ from mathutils import Matrix, Vector
 R_ = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; BL, OUT, WHAT, VW = SCRIPT_ARGS[:4]; WD_ = int(SCRIPT_ARGS[4]) if len(SCRIPT_ARGS) > 4 else 420; WALLY = float(SCRIPT_ARGS[5]) if len(SCRIPT_ARGS) > 5 else 0
 bpy.ops.wm.open_mainfile(filepath=BL); sc = bpy.context.scene; bpy.data.objects["SK_Zombie_Colossus_Rig"].animation_data_clear()
 for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colossus_rig.py", "colossus_motion.py", "colossus_clips.py", "colossus_stage.py"): exec(open(R_ + "zombies/" + f_, encoding="utf-8").read())
-stage(); door_wall(WALLY) if WALLY else None; sc.render.resolution_x = WD_; sc.render.resolution_y = int(WD_ * .72); rows = []; T_ = OUT + "_t.png"; sc.render.image_settings.file_format = 'PNG'; 
+stage(); (door_wall(WALLY) if WALLY > 0 else arena_wall()) if WALLY else None; sc.render.resolution_x = WD_; sc.render.resolution_y = int(WD_ * .72); rows = []; T_ = OUT + "_t.png"; sc.render.image_settings.file_format = 'PNG'; 
 def frames(n):                                                 # any clip: the fight set, or Idle / Worm_Strike of the first delivery
     if n in FIGHT: return build(n)[2]
     if n == "Idle": 

@@ -3,7 +3,7 @@ import bpy, math, os, json, time, numpy as np
 from mathutils import Matrix, Vector
 R_ = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; OUTD = SCRIPT_ARGS[0]; N_ = "SK_Zombie_Colossus"; assert "Assets" not in OUTD; T0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=OUTD + "/" + N_ + ".blend"); sc = bpy.context.scene; vl = bpy.context.view_layer; rig = bpy.data.objects[N_ + "_Rig"]
-for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colossus_rig.py", "colossus_motion.py", "../fbx_takes.py"): exec(open(R_ + "zombies/" + f_, encoding="utf-8").read())
+for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colossus_rig.py", "colossus_motion.py", "colossus_clips.py", "../fbx_takes.py"): exec(open(R_ + "zombies/" + f_, encoding="utf-8").read())
 result = {}; bad = []; nl = [loop_line(i, 0.) for i in range(5)]; NEU = worm_keys(nl); CL = {}
 def clip(name, secs, f, meta): CL[name] = dict(n=round(secs * FPS), keys=[f(k / FPS) for k in range(round(secs * FPS) + 1)], meta=meta)
 # ---- the clips
@@ -14,6 +14,19 @@ def f_strike(t): p = strike(t); D = solve(p); ls = strike_lines(t, D); [ride(i, 
 OVER.clear(); FOLD.clear(); clip("Worm_Loop", TL, f_loop, {}); clip("Idle", IDLE_T, f_idle, {}); clip("Worm_Strike", STRIKE_T, f_strike, {}); result["legs over-reached, over-folded"] = [len(OVER), len(FOLD)]
 def diff(A, B): return max(float(np.linalg.norm(A[n][0] - B[n][0])) for n in A), max(2 * math.degrees(math.acos(min(1, abs(float(A[n][1].dot(B[n][1])))))) for n in A)
 result["loop closes (m, deg)"] = {n: [round(x, 5) for x in diff(CL[n]["keys"][0], CL[n]["keys"][-1])] for n in ("Worm_Loop", "Idle")}; result["strike starts/ends on idle frame 0"] = [[round(x, 5) for x in diff(CL["Worm_Strike"]["keys"][k], CL["Idle"]["keys"][0])] for k in (0, -1)]
+OWNW = {}
+def contacts(C, n):
+    o = {}
+    for h in ALLF:
+        on = [h in C["plant"](k / FPS) for k in range(n + 1)]; r = []; a = None
+        for k, v in enumerate(on + [False]):
+            if v and a is None: a = k
+            if not v and a is not None: r.append([a, k - 1]); a = None
+        o[h] = r
+    return o
+for n in FIGHT:
+    C = FIGHT[n]; ts, ps, DS = build(n); m = dict(loop=bool(C.get("loop")), worm_layer="fade out, the clip moves the worms itself" + (" (use 0.08 s for this one)" if n == "Hit" else "") + ("; stays off" if n == "Death" else "") if "worms" in C else "stays on"); m.update(C["meta"]); m["on_the_ground_frames"] = contacts(C, len(DS) - 1)
+    CL[n] = dict(n=len(DS) - 1, keys=[trs(D) for D in DS], meta=m); print("BUILT", n, flush=True)
 # ---- worms against skull, jaw, each other - every frame
 def gaps(seq): g = np.array(seq); return dict(skull_cm=round(100 * float(g[:, 0].min()), 1), jaw_cm=round(100 * float(g[:, 1].min()), 1), other_worm_cm=round(100 * float(g[:, 2].min()), 1), hole_wall_cm=round(100 * float(g[:, 3].min()), 1))
 def gap(ls, jaw=14.): return (*worm_clear(ls, jaw), min(rim_gap(l, i) for i, l in enumerate(ls)))
@@ -69,5 +82,5 @@ for n, C in CL.items():
 mesh_ = bpy.data.objects[N_ + "_LOD0"]; sc.frame_set(0); bpy.ops.object.select_all(action='DESELECT'); mesh_.select_set(True); rig.select_set(True); vl.objects.active = rig; fps_for_export(FPS); P_ = OUTD + "/" + N_ + "_Anims.fbx"
 bpy.ops.export_scene.fbx(filepath=P_, use_selection=True, object_types={'ARMATURE', 'MESH'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=False, mesh_smooth_type='OFF', use_mesh_modifiers=False, add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', armature_nodetype='NULL', use_armature_deform_only=True, path_mode='STRIP', bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=True, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1., bake_anim_simplify_factor=0.)
 result["take times"] = check_takes(P_, {n: C["n"] / FPS for n, C in CL.items()}); result["fbx MB"] = round(os.path.getsize(P_) / 1e6, 2)
-json.dump(dict(fps=FPS, axes="metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox centres are in the rest pose: x left, y backwards (front is negative), z up", bones=dict(total=len(NB), worms=len(WORMB), naming="Worm1_01..Worm5_10 under Head, _01 inside the skull, _10 at the tip"), clips=[dict(clip=n, frames=C["n"], fps=FPS, seconds=round(C["n"] / FPS, 4), **C["meta"]) for n, C in CL.items()], still_to_come=["Entrance", "Walk", "Turn_L", "Turn_R", "Notice", "Hand_Slam", "Sweep", "Body_Drop", "Roar", "Hit", "Stagger", "Death"], hitboxes=HITB, hitbox_rule=HIT_RULE, spawn_notes=dict(waves="10, 20, 30 ...; about half the usual zombies in a boss wave", navmesh_radius_m=2.2)), open(OUTD + "/" + N_ + "_Anims.json", "w"), indent=1)
+json.dump(dict(fps=FPS, axes="metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox centres are in the rest pose: x left, y backwards (front is negative), z up", bones=dict(total=len(NB), worms=len(WORMB), naming="Worm1_01..Worm5_10 under Head, _01 inside the skull, _10 at the tip"), clips=[dict(clip=n, frames=C["n"], fps=FPS, seconds=round(C["n"] / FPS, 4), **C["meta"]) for n, C in CL.items()], hitboxes=HITB, hitbox_rule=HIT_RULE, spawn_notes=dict(waves="10, 20, 30 ...; about half the usual zombies in a boss wave", navmesh_radius_m=2.2)), open(OUTD + "/" + N_ + "_Anims.json", "w"), indent=1)
 ad.nla_tracks[0].mute = False; bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=OUTD + "/" + N_ + ".blend", compress=True, relative_remap=True); result["seconds"] = round(time.time() - T0)
