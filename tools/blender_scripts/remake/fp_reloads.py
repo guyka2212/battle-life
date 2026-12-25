@@ -55,15 +55,15 @@ def build(nm, secs, smap, kick, hold_t, Dkeys, tilt, holdk, parts, script, cover
     segs = []      # (from, to, function): holds and the free moves between them
     dwn = lambda z, x=8: tr4((x / 1000, 0, -z / 1000)) @ H0
     side_ = lambda H, C: (tr4((.075, .010, .030)) @ off(H, 16), {**ease(C, .45), **WIDE})      # off the open cover to the side: the carry handle is in front of it
-    lift = lambda H, C: (off(H, 19), {**ease(C, .85), **{n: C[n] for n in SEGS if "Thumb" in n}})      # straight up off the cover, the thumb does not swing yet
+    lift = lambda H, C: (tr4((0, -.020, 0)) @ off(H, 18), {**ease(C, .5), **{n: C[n] for n in SEGS if "Thumb" in n}})      # up and forward off the cover, the fingers open, the thumb does not swing yet: 2 mm clear in every frame
     pre = lambda H, C, q=38: (off(H, q), {**ease(C, .35), **WIDE})
     if coverk:
         (o0, o1), (c0, c1) = coverk[1]; Hc, Cc, _, _ = HOLDS["cover"]; K = lambda t: cov(float(th(t)[0])) @ Hc
         W1 = frame((-.55, -.75, .10), (.35, .10, .9), (.175, -.190, .085)); W2 = frame((-.35, -.9, .05), (.75, -.15, .5), (.190, -.200, -.020)); W3 = frame((-.2, -.95, .0), (.6, .0, -.6), (.150, -.260, -.030)); ho = OPENC
-        segs = [(0, o0, hand_path([(0, H0, C0), (.07, dwn(9), OPENC), (.14, dwn(42), OPENC), (.22, dwn(75, 60), OPENC), (.37, W1, ho), (o0 - .11, *pre(K(o0), Cc, 45)), (o0 - .035, *lift(K(o0), Cc)), (o0, K(o0), Cc)])), (o0, o1, lambda t: (K(t), None, Cc)),
+        segs = [(0, o0, hand_path([(0, H0, C0), (.07, dwn(9), OPENC), (.14, dwn(42), OPENC), (.22, dwn(75, 60), OPENC), (.37, W1, ho), (o0 - .05, *lift(K(o0), Cc)), (o0, K(o0), Cc)])), (o0, o1, lambda t: (K(t), None, Cc)),
                 (o1, tg, hand_path([(o1, K(o1), Cc), (o1 + .035, *pre(K(o1), Cc, 9)), (o1 + .11, *side_(K(o1), Cc)), ((o1 + tg) / 2, W2, ho), (tg - .10, *pre(Hm, Cm, 55)), (tg, Hm, Cm)])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)),
                 (tl, c0, hand_path([(tl, Hm, Cm), (tl + .09, *pre(Hm, Cm, 55)), ((tl + c0) / 2, W2, ho), (c0 - .11, *side_(K(c0), Cc)), (c0 - .04, *pre(K(c0), Cc, 7)), (c0, K(c0), Cc)])), (c0, c1, lambda t: (K(t), None, Cc)),
-                (c1, secs, hand_path([(c1, K(c1), Cc), (c1 + .035, *lift(K(c1), Cc)), (c1 + .08, *pre(K(c1), Cc, 45)), (c1 + .18, W1, ho), (secs - .15, dwn(75, 60), OPENC), (secs - .10, dwn(42), OPENC), (secs - .055, dwn(9), OPENC), (secs, H0, C0)]))]      # up off the cover first, then back
+                (c1, secs, hand_path([(c1, K(c1), Cc), (c1 + .05, *lift(K(c1), Cc)), (c1 + .18, W1, ho), (secs - .15, dwn(75, 60), OPENC), (secs - .10, dwn(42), OPENC), (secs - .055, dwn(9), OPENC), (secs, H0, C0)]))]      # up off the cover first, then back
     elif free_: segs = [(0, tg, hand_path(free_[0])), (tg, tl, lambda t: (D(t) @ Hm, None, Cm)), (tl, secs, hand_path(free_[1]))]
     else:
         W4 = frame((-.45, -.85, .1), (.75, -.2, -.45), (.130, -.190, -.105))
