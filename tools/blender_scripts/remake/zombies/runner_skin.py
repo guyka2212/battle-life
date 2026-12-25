@@ -74,8 +74,8 @@ def hd(P): return (P - HO) @ HR
 def hw(*a): return HO + HR @ V(*a)
 def neck_f(P):
     a, b = uncanon((0, -.006, 1.40))[0], hw(0, .018, -.052); d = capsule(P, a, b, .051, .045)
-    for s in (-1, 1): d = smin(d, chain(P, [hw(s * .056, .022, -.040), hw(s * .046, -.004, -.085), uncanon((s * .017, -.064, 1.420))[0]], [.0110, .0105, .0085], .01), .012)           # neck straps
-    d = smin(d, chain(P, [hw(0, -.026, -.092), uncanon((0, -.050, 1.462))[0], uncanon((0, -.052, 1.415))[0]], [.0125, .0120, .0110], .01), .012); d = smin(d, ellipsoid(hw(0, -.034, -.114), (.011, .012, .013))(P), .010)            # windpipe, Adam's apple
+    for s in (-1, 1): d = smin(d, chain(P, [hw(s * .056, .022, -.040), hw(s * .046, -.004, -.085), uncanon((s * .017, -.052, 1.418))[0]], [.0110, .0100, .0075], .01), .012)           # neck straps
+    d = smin(d, chain(P, [hw(0, -.026, -.092), uncanon((0, -.046, 1.462))[0], uncanon((0, -.036, 1.415))[0]], [.0125, .0115, .0090], .01), .012); d = smin(d, ellipsoid(hw(0, -.034, -.114), (.011, .012, .013))(P), .010)            # windpipe, Adam's apple
     for s in (-1, 1): d = smin(d, capsule(P, hw(s * .030, .062, -.030), uncanon((s * .034, .036, 1.45))[0], .017, .022), .022)
     return d
 # ---------------------------------------------------------------- limbs

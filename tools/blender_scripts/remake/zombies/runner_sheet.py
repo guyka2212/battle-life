@@ -73,12 +73,14 @@ if "variants" in JOBS:
 if "beside" in JOBS:
     r = zed(1); w_ = walker(); s = soldier(); shift(w_, -1.05); shift(s, 1.05); grid([[shot(-10, 4, (0, -.05, .95), 2.10, 1.7), shot(14, 4, (0, -.05, .95), 2.10, 1.7)]], "runner_next_to_walker_and_soldier.png"); [kill(x) for x in (r, w_, s)]
 if "far" in JOBS:                                                                        # Walker and Runner in motion as seen from 15 and 30 m through the game's 60 degree view, 1080p pixels, enlarged 3x
-    act = runact(); r = zed(1); w_ = walker(); A = [x for x in bpy.data.actions]; a0 = set(A); ob = imp(ROOT + "tools/blender_scripts/remake/draft_zombies/SK_Zombie_Walker_Anims.fbx", True); [bpy.data.objects.remove(o, do_unlink=True) for o in ob]; wa = next(x for x in bpy.data.actions if x not in a0 and "Walk" in x.name); shift(w_, -.75); shift(r, .55); play(w_["rig"], wa, 12); sc.frame_set(12); P_ = [pb.matrix_basis.copy() for pb in w_["rig"].pose.bones]; w_["rig"].animation_data.action = None
+    act = runact(); r = zed(1); w_ = walker(); A = [x for x in bpy.data.actions]; a0 = set(A); ob = imp(ROOT + "tools/blender_scripts/remake/draft_zombies/SK_Zombie_Walker_Anims.fbx", True); [bpy.data.objects.remove(o, do_unlink=True) for o in ob]; wa = next(x for x in bpy.data.actions if x not in a0 and "Walk" in x.name); play(w_["rig"], wa, 12); sc.frame_set(12); P_ = [pb.matrix_basis.copy() for pb in w_["rig"].pose.bones]; w_["rig"].animation_data.action = None
     for pb, M in zip(w_["rig"].pose.bones, P_): pb.matrix_basis = M
-    play(r["rig"], act, act.frame_range[0] + 8); row = []
+    play(r["rig"], act, act.frame_range[0] + 8); P_ = [pb.matrix_basis.copy() for pb in r["rig"].pose.bones]; r["rig"].animation_data.action = None
+    for pb, M in zip(r["rig"].pose.bones, P_): pb.matrix_basis = M
+    w_["rig"].location = (-.62, 0, 0); r["rig"].location = (.62, 0, 0); row = []
     for d in (15, 30):
         h = 2.3; px = int(1080 * h / (2 * d * math.tan(math.radians(30)))); k = 3 if d == 15 else 6
-        for y in (-25, 25): x = shot(y, 3, (-.1, 0, .92), h, 1.25, dist=d, th=px); row.append(np.repeat(np.repeat(x, k, 0), k, 1))
+        for y in (-25, 25): x = shot(y, 3, (0, 0, .92), h, 1.25, dist=d, th=px); row.append(np.repeat(np.repeat(x, k, 0), k, 1))
     H_ = min(x.shape[0] for x in row); grid([[x[:H_] for x in row]], "runner_far_15m_and_30m.png"); kill(r); kill(w_)
 if "cull" in JOBS:
     r = zed(1, cull=True); act = runact(); rows = [[shot(y, 5, FULL, SZ, .62) for y in (-32, 148)] + [shot(0, -25, (0, -.1, .7), 1.4, .8)]]; play(r["rig"], act, act.frame_range[0] + 5); rows[0] += [shot(y, 5, (0, -.15, .86), SZ, .8) for y in (-50, 60, 160)]; grid(rows, "runner_culled.png"); kill(r)

@@ -19,17 +19,17 @@ def gaps(seq): g = np.array(seq); return dict(skull_cm=round(100 * float(g[:, 0]
 def gap(ls, jaw=14.): return (*worm_clear(ls, jaw), min(rim_gap(l, i) for i, l in enumerate(ls)))
 result["gaps loop"] = gaps([gap(lines_of(k)) for k in CL["Worm_Loop"]["keys"][::2]]); result["gaps strike"] = gaps([gap(lines_of({n: k[n] for n in WORMB}), s[1].get("jaw", 0)) for k, s in zip(CL["Worm_Strike"]["keys"], STR)]); result["gaps handover (20 loop moments x 4 weights)"] = gaps([gap(lines_of(fade(CL["Worm_Loop"]["keys"][k], NEU, w))) for k in range(0, 600, 30) for w in (.2, .4, .6, .8)])
 # ---- handover in and out as the game does it: soft 0.25 s in, 0.30 s out, from 20 loop moments, against the old straight 0.15 s
-sm = lambda x: x * x * (3 - 2 * x); SK_, LO = CL["Worm_Strike"]["keys"], CL["Worm_Loop"]["keys"]; NS = len(SK_) - 1; ho = {}
-for nm, fr, wt in (("in 0.25 s soft", range(0, 18), lambda k: 1 - sm(min(1, k / 15))), ("in 0.15 s straight (old)", range(0, 12), lambda k: max(0, 1 - k / 9)), ("out 0.30 s soft", range(NS - 20, NS + 1), lambda k: sm(max(0, (k - NS + 18) / 18)))):
-    gp_, sp = [], []
-    for m0 in range(0, 600, 30):
-        last = None
-        for k in fr:
-            ls = lines_of(fade({n: SK_[k][n] for n in WORMB}, LO[(m0 + k) % (len(LO) - 1)], wt(k))); gp_.append(gap(ls, STR[k][1].get("jaw", 0))); tip_ = np.array([l[-1] for l in ls])
-            if last is not None: sp.append(float(np.linalg.norm(tip_ - last, axis=1).max()))
-            last = tip_
-    ho[nm] = dict(gaps(gp_), fastest_tip_mm_per_frame=round(1000 * max(sp)))
-result["handover"] = ho
+h_sm = lambda x: x * x * (3 - 2 * x); h_SK, h_LO = CL["Worm_Strike"]["keys"], CL["Worm_Loop"]["keys"]; h_NS = len(h_SK) - 1; h_out = {}
+for h_nm, h_fr, h_wt in (("in 0.25 s soft", range(0, 18), lambda h_k: 1 - h_sm(min(1, h_k / 15))), ("in 0.15 s straight (old)", range(0, 12), lambda h_k: max(0, 1 - h_k / 9)), ("out 0.30 s soft", range(h_NS - 20, h_NS + 1), lambda h_k: h_sm(max(0, (h_k - h_NS + 18) / 18)))):
+    h_gp, h_sp = [], []
+    for h_m0 in range(0, 600, 30):
+        h_last = None
+        for h_k in h_fr:
+            h_ls = lines_of(fade({n: h_SK[h_k][n] for n in WORMB}, h_LO[(h_m0 + h_k) % (len(h_LO) - 1)], h_wt(h_k))); h_gp.append(gap(h_ls, STR[h_k][1].get("jaw", 0))); tip_ = np.array([l[-1] for l in h_ls])
+            if h_last is not None: h_sp.append(float(np.linalg.norm(tip_ - h_last, axis=1).max()))
+            h_last = tip_
+    h_out[h_nm] = dict(gaps(h_gp), fastest_tip_mm_per_frame=round(1000 * max(h_sp)))
+result["handover"] = h_out
 # ---- never in step: how alike two worms' tip paths are
 tips = np.array([[l[-1] for l in lines_of(k)] for k in CL["Worm_Loop"]["keys"][:-1:5]]); v = np.linalg.norm(np.diff(tips, axis=0), axis=2); c = np.corrcoef(v.T); result["highest speed correlation of two worms"] = round(float((c - np.eye(5)).max()), 2); result["tip speed m/s mean, max"] = [round(float(v.mean() * 12), 2), round(float(v.max() * 12), 2)]
 # ---- strike: reach, and which wall distances let all five worms through a door and a window

@@ -11,7 +11,7 @@ for f in ("zsdf.py", "runner_skin.py", "runner_head.py", "runner_garments.py", "
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Runner_v2"); bpy.context.scene.collection.children.link(scol)
 CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in [*GARMENTS, "bib"]}; CB = {"singlet": (1650, .9), "shorts": (1000, .9), "tights": (900, .5), "bib": (170, .5)}; CSLOT = {"singlet": JACKET, "shorts": PANTS, "tights": TEE, "bib": MOSS}; THICK = {"singlet": .0018, "shorts": .0020, "tights": .0016, "bib": .0009}
-BUD = dict(head=3700, teeth=640, gums=240, eyes=80, jawbone=130, masseter=220, cap=700, band=240, tie=90, body=2050, handL=1080, handR=1080, lowlegL=640, lowlegR=520, toesR=240, ribs=300, spine=420, spur=130, tibia=110, nailL=140, nailR=140, tnailR=60, upperL=620, soleL=330, laceL=200, sockL=150, upperR=620, soleR=330, laceR=200, sockR=150, waist=200, wband=140, aband=70, phone=180, cable=70, pus=420)
+BUD = dict(head=3700, teeth=640, gums=240, eyes=80, jawbone=130, masseter=220, cap=700, band=240, tie=90, body=2900, handL=1080, handR=1080, lowlegL=640, lowlegR=520, toesR=240, ribs=300, spine=420, spur=130, tibia=110, nailL=140, nailR=140, tnailR=60, upperL=620, soleL=330, laceL=200, sockL=150, upperR=620, soleR=330, laceR=200, sockR=150, waist=200, wband=140, aband=70, phone=180, cable=70, pus=420)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -36,6 +36,26 @@ def visible(c, n, tree, margin, cell=.012, eps=.0022, need=4):
 cl = [(CL[n]["v"], CL[n]["t"]) for n in CL]; TREE_C = bvh(cl)
 def quadn(v, q): n = np.cross(v[q[:, 2]] - v[q[:, 0]], v[q[:, 3]] - v[q[:, 1]]); return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 src, INFO = {}, {}
+def turn_edges(o, f):
+    """turn the edges that left slivers or folds across the limbs; the field's own normals decide"""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); P = np.array([v.co for v in bm.verts], F); e = .0015
+    G = np.stack([f(P + e * np.eye(3, dtype=F)[k]) - f(P - e * np.eye(3, dtype=F)[k]) for k in range(3)], 1); G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9); P, G = P.astype(float), G.astype(float); cnt = 0
+    def cost(a, b, c):
+        u, v, w = P[b] - P[a], P[c] - P[a], P[c] - P[b]; n = np.array((u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])); l = math.sqrt(n @ n); g = [n @ G[k] / max(l, 1e-12) for k in (a, b, c)]
+        return sum(1 - x for x in g) + (4 if min(g) < .15 else 0) + .25 * (1 - 6.93 * l / 2 / (u @ u + v @ v + w @ w))
+    for _ in range(6):
+        k = 0
+        for ed in list(bm.edges):
+            if not ed.is_valid or len(ed.link_faces) != 2: continue
+            l1, l2 = ed.link_loops; a, b = l1.vert, l1.link_loop_next.vert; c, d = l1.link_loop_prev.vert, l2.link_loop_prev.vert
+            if l2.vert is a or c is d or bm.edges.get((c, d)): continue
+            a, b, c, d = a.index, b.index, c.index, d.index
+            if cost(a, d, c) + cost(d, b, c) < cost(a, b, c) + cost(b, a, d) - .02:
+                try: k += bool(bmesh.utils.edge_rotate(ed, True))
+                except Exception: pass
+        cnt += k
+        if not k: break
+    bm.to_mesh(o.data); bm.free(); return cnt
 def biggest(v, q):
     """drop crumbs that float free"""
     lab = np.arange(len(v)); e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]]])
@@ -46,9 +66,10 @@ def biggest(v, q):
     return q[lab[q[:, 0]] == np.bincount(lab).argmax()]
 for n, (v, q) in MS.items():
     if n in ("body", "lowlegL", "sockL", "sockR", "waist", "head"):
-        occ = TREE_C if n[:4] != "sock" else bvh([(MS["upper" + n[4]][0], np.concatenate([MS["upper" + n[4]][1][:, :3], MS["upper" + n[4]][1][:, [0, 2, 3]]]))]); k = visible(v[q].mean(1), quadn(v, q), occ, {"body": .032, "lowlegL": .02, "head": .02, "sockL": .012, "sockR": .012}.get(n, .02)); k |= (n == "body") & (np.linalg.norm(v[q].mean(1) - JNT["LKne"], axis=1) < .06); INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
+        occ = TREE_C if n[:4] != "sock" else bvh([(MS["upper" + n[4]][0], np.concatenate([MS["upper" + n[4]][1][:, :3], MS["upper" + n[4]][1][:, [0, 2, 3]]]))]); k = visible(v[q].mean(1), quadn(v, q), occ, {"body": .032, "lowlegL": .02, "head": .02, "sockL": .012, "sockR": .012}.get(n, .02)); k |= (n == "body") & (np.linalg.norm(v[q].mean(1) - JNT["LKne"], axis=1) < .06); k |= (n == "body") & (v[q].mean(1)[:, 2] > 1.33) & (np.abs(v[q].mean(1)[:, 0]) < .115); INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
     if n == "head": q = biggest(v, q)
     src[n] = low_part(n, v, q, BUD[n], False, scol)
+    if n in ("body", "handL", "handR", "lowlegL", "lowlegR", "head"): INFO["turned_" + n] = turn_edges(src[n], PARTS[n]["f"])
 tick("low")
 # ---------------------------------------------------------------- cloth: outer sheet now, inner side and rim after the bake (they share its texture)
 def near_rest(v, hv, ht, hr, tree=None):
