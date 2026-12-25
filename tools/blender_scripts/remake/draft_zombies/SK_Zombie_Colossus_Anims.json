@@ -1,0 +1,406 @@
+{
+ "fps": 60,
+ "axes": "metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox centres are in the rest pose: x left, y backwards (front is negative), z up",
+ "bones": {
+  "total": 113,
+  "worms": 50,
+  "naming": "Worm1_01..Worm5_10 under Head, _01 inside the skull, _10 at the tip"
+ },
+ "clips": [
+  {
+   "clip": "Worm_Loop",
+   "frames": 600,
+   "fps": 60,
+   "seconds": 10.0,
+   "loop": true,
+   "layer": "separate layer, mask = every bone whose name starts with Worm (50 bones), Override",
+   "handover": {
+    "neutral": "frame 0 = last frame = neutral pose; Idle and every other body clip keep the worms in this same pose, and one-shot clips start and end in it",
+    "one_shot_in": "fade the worm layer weight 1 -> 0 over 0.15 s from the first frame of strike / notice / hit / stagger / death; the clips keep the worms near neutral during that time",
+    "one_shot_out": "fade 0 -> 1 over the last 0.30 s of the clip (not after death). Do not restart the loop: any moment of it can be joined, tested at 20 moments",
+    "death": "weight stays 0"
+   },
+   "aiming": "turn Head first (safe, the worms ride on it), then after the animation bend only bones _06 to _10 of each worm towards the player, at most 6 degrees per bone (30 in total). Never turn _01 to _05: they sit in the hole and would cut the skull. Measured over the whole loop: target up to 25 degrees off the face direction keeps 5 cm between worms, 45 degrees keeps 1 cm"
+  },
+  {
+   "clip": "Idle",
+   "frames": 360,
+   "fps": 60,
+   "seconds": 6.0,
+   "loop": true,
+   "note": "hands and feet stay planted; worms neutral, the Worm_Loop layer moves them"
+  },
+  {
+   "clip": "Worm_Strike",
+   "frames": 192,
+   "fps": 60,
+   "seconds": 3.2,
+   "loop": false,
+   "warning_seconds": 1.3,
+   "warning": "head drops, body lowers, hands step wider, worms pull into the skull, head shakes; frames 0-78",
+   "sound_and_glow_from_frame": 33,
+   "hit_frames": [
+    86,
+    113
+   ],
+   "hit_seconds": [
+    1.433,
+    1.883
+   ],
+   "worms_back_in_by_frame": 131,
+   "best_damage_window_frames": [
+    86,
+    131
+   ],
+   "worm_tips_at_hit_x_forward_height": [
+    [
+     -0.03,
+     6.76,
+     1.53
+    ],
+    [
+     0.35,
+     6.35,
+     1.48
+    ],
+    [
+     0.52,
+     6.54,
+     1.07
+    ],
+    [
+     0.2,
+     6.46,
+     0.84
+    ],
+    [
+     -0.55,
+     6.31,
+     1.07
+    ]
+   ],
+   "reach_from_root_m": 6.76,
+   "height_band_m": {
+    "3 m ahead": [
+     1.44,
+     2.03
+    ],
+    "4 m ahead": [
+     1.26,
+     1.89
+    ],
+    "5 m ahead": [
+     1.12,
+     1.66
+    ],
+    "6 m ahead": [
+     0.96,
+     1.59
+    ]
+   },
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     3.6,
+     6.0
+    ],
+    "window_sill_1_0_top_2_2": [
+     3.6,
+     4.55
+    ],
+    "note": "stand the giant square to the opening, its root this far from the outside of the wall (0.4 m thick); its hands need at least 3.6 m"
+   },
+   "damage_test": "use a short sphere sweep along each worm bone chain, radius 0.12 m, not one cone",
+   "hand_steps_frames_up_down": {
+    "Hand_R": [
+     [
+      6,
+      27
+     ],
+     [
+      141,
+      165
+     ]
+    ],
+    "Hand_L": [
+     [
+      25,
+      48
+     ],
+     [
+      162,
+      186
+     ]
+    ]
+   },
+   "feet": "hind feet planted throughout"
+  }
+ ],
+ "still_to_come": [
+  "Entrance",
+  "Walk",
+  "Turn_L",
+  "Turn_R",
+  "Notice",
+  "Hand_Slam",
+  "Sweep",
+  "Body_Drop",
+  "Roar",
+  "Hit",
+  "Stagger",
+  "Death"
+ ],
+ "hitboxes": [
+  {
+   "name": "Boils side",
+   "bone": "Spine",
+   "shape": "sphere",
+   "centre": [
+    -0.72,
+    0.24,
+    3.62
+   ],
+   "radius": 0.36,
+   "damage": 2.0
+  },
+  {
+   "name": "Boils hip",
+   "bone": "Pelvis",
+   "shape": "sphere",
+   "centre": [
+    0.5,
+    0.98,
+    2.92
+   ],
+   "radius": 0.24,
+   "damage": 2.0
+  },
+  {
+   "name": "Boils belly",
+   "bone": "Spine",
+   "shape": "sphere",
+   "centre": [
+    0,
+    0.55,
+    2.4
+   ],
+   "radius": 0.24,
+   "damage": 2.0
+  },
+  {
+   "name": "Worms",
+   "bone": "Worm1_01..Worm5_10",
+   "shape": "capsule per 2 bones",
+   "radius": 0.1,
+   "damage": 1.5,
+   "note": "only the part outside the skull"
+  },
+  {
+   "name": "Mask",
+   "bone": "Head",
+   "shape": "capsule",
+   "start": [
+    -0.01,
+    -1.43,
+    3.83
+   ],
+   "end": [
+    -0.13,
+    -1.7,
+    2.72
+   ],
+   "radius": 0.36,
+   "damage": 0.5
+  },
+  {
+   "name": "Jaw",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    -0.11,
+    -1.73,
+    2.83
+   ],
+   "end": [
+    -0.19,
+    -2.01,
+    2.08
+   ],
+   "radius": 0.22,
+   "damage": 0.5
+  },
+  {
+   "name": "Body",
+   "bone": "Chest",
+   "shape": "capsule",
+   "start": [
+    0,
+    -0.75,
+    3.35
+   ],
+   "end": [
+    0,
+    0.1,
+    3.45
+   ],
+   "radius": 0.85,
+   "damage": 1.0
+  },
+  {
+   "name": "Hips",
+   "bone": "Pelvis",
+   "shape": "capsule",
+   "start": [
+    0,
+    0.7,
+    3.0
+   ],
+   "end": [
+    0,
+    1.5,
+    2.95
+   ],
+   "radius": 0.48,
+   "damage": 1.0
+  },
+  {
+   "name": "FrontUpper_L",
+   "bone": "FrontUpper_L",
+   "shape": "capsule",
+   "start": [
+    0.62,
+    -0.55,
+    3.05
+   ],
+   "end": [
+    1.72,
+    -0.28,
+    4.72
+   ],
+   "radius": 0.24,
+   "damage": 0.7
+  },
+  {
+   "name": "FrontLower_L",
+   "bone": "FrontLower_L",
+   "shape": "capsule",
+   "start": [
+    1.72,
+    -0.28,
+    4.72
+   ],
+   "end": [
+    1.38,
+    -1.62,
+    0.98
+   ],
+   "radius": 0.17,
+   "damage": 0.7
+  },
+  {
+   "name": "HindUpper_L",
+   "bone": "HindUpper_L",
+   "shape": "capsule",
+   "start": [
+    0.42,
+    1.42,
+    2.85
+   ],
+   "end": [
+    1.3,
+    2.02,
+    4.62
+   ],
+   "radius": 0.2,
+   "damage": 0.7
+  },
+  {
+   "name": "HindLower_L",
+   "bone": "HindLower_L",
+   "shape": "capsule",
+   "start": [
+    1.3,
+    2.02,
+    4.62
+   ],
+   "end": [
+    1.42,
+    2.62,
+    0.72
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "FrontUpper_R",
+   "bone": "FrontUpper_R",
+   "shape": "capsule",
+   "start": [
+    -0.62,
+    -0.55,
+    3.05
+   ],
+   "end": [
+    -1.62,
+    -0.42,
+    4.86
+   ],
+   "radius": 0.24,
+   "damage": 0.7
+  },
+  {
+   "name": "FrontLower_R",
+   "bone": "FrontLower_R",
+   "shape": "capsule",
+   "start": [
+    -1.62,
+    -0.42,
+    4.86
+   ],
+   "end": [
+    -1.3,
+    -2.0,
+    0.98
+   ],
+   "radius": 0.17,
+   "damage": 0.7
+  },
+  {
+   "name": "HindUpper_R",
+   "bone": "HindUpper_R",
+   "shape": "capsule",
+   "start": [
+    -0.42,
+    1.42,
+    2.85
+   ],
+   "end": [
+    -1.38,
+    1.75,
+    4.74
+   ],
+   "radius": 0.2,
+   "damage": 0.7
+  },
+  {
+   "name": "HindLower_R",
+   "bone": "HindLower_R",
+   "shape": "capsule",
+   "start": [
+    -1.38,
+    1.75,
+    4.74
+   ],
+   "end": [
+    -1.52,
+    2.18,
+    0.72
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  }
+ ],
+ "spawn_notes": {
+  "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
+  "navmesh_radius_m": 2.2
+ }
+}
