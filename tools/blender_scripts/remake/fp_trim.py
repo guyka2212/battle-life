@@ -2,7 +2,8 @@
 # Every clip is sampled from the game's cameras (hip with HipNudge, aiming, and halfway between), with a wider view than the game allows and some tolerance on
 # grazing faces; a face stays when one of its points is in view, turned to the camera and not behind another part of the arms. Guns are ignored (they may change). Two rings of neighbours stay as well.
 from mathutils.bvhtree import BVHTree
-TR_NUDGE = {"Pistol": (0, .055, -.03), "Rifle": (0, .03, .10)}; TR_FOV = 108.; TR_ASP = 21 / 9
+TR_NUDGE = {"Pistol": [(0, .055, -.03)], "Rifle": [(0, .03, .10), (0, .02, .05)], "Shotgun": [(0, 0, 0), (0, .02, .05)], "SMG": [(0, 0, 0)]}; TR_NEAR = .01      # every HipNudge in use or proposed (long guns: 0, 0.02, 0.05); PlayerCameraRig.NearClip
+TR_FOV = 108.; TR_ASP = 21 / 9
 TR_EYE = {"Pistol": [(0, .13, .115)], "Rifle": [(0, .13, .165), (0, .13, .13), (0, .05, .15)], "SMG": [(0, .13, .165), (0, .05, .14)], "Shotgun": [(0, .13, .12), (0, .2, .16)]}      # eye while aiming in gun space (0.13 m behind the sights of the guns that use the set)
 def trim_unseen(me_ob, steps=9):
     me = me_ob.data; me.calc_loop_triangles(); nv = len(me.vertices); T = np.array([t.vertices[:] for t in me.loop_triangles]); TP = np.array([t.polygon_index for t in me.loop_triangles]); names = [b.name for b in rig.data.bones]; ix = {me_ob.vertex_groups[n].index: k for k, n in enumerate(names) if n in me_ob.vertex_groups}; Wt = np.zeros((nv, len(names)), np.float32)
@@ -13,14 +14,13 @@ def trim_unseen(me_ob, steps=9):
     for nm, act in ACTS.items():
         rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; f0, f1 = act.frame_range; st = nm.split("_")[2]; n = 4 if "Idle" in nm or "Fire" in nm or nm.endswith("ADS") else steps if "Walk" in nm else 25
         for i in range(n):
-            f = f0 + (f1 - f0) * i / max(1, n - 1); sc.frame_set(int(f)); A = np.array([np.array(rig.pose.bones[b].matrix @ RESTM[b].inverted()) for b in names]); P = np.einsum('vb,bij,vj->vi', Wt, A[:, :3], co); bv = BVHTree.FromPolygons(P.tolist(), T.tolist()); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; N = np.cross(b - a, c - a); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); G = rig.pose.bones["RightHand"].matrix @ GRIP_R.inverted(); nu = TR_NUDGE.get(st, (0, 0, 0))
-            hip = Matrix.Translation(Vector((-nu[0], nu[2], -nu[1]))); cams = [hip]
+            f = f0 + (f1 - f0) * i / max(1, n - 1); sc.frame_set(int(f)); A = np.array([np.array(rig.pose.bones[b].matrix @ RESTM[b].inverted()) for b in names]); P = np.einsum('vb,bij,vj->vi', Wt, A[:, :3], co); bv = BVHTree.FromPolygons(P.tolist(), T.tolist()); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; N = np.cross(b - a, c - a); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); G = rig.pose.bones["RightHand"].matrix @ GRIP_R.inverted(); hips = [Matrix.Translation(Vector((-nu[0], nu[2], -nu[1]))) for nu in TR_NUDGE[st]]; cams = list(hips)
             if "Reload" not in nm and "Equip" not in nm:
-                for e in TR_EYE[st]: C = G.copy(); C.translation = G @ Vector(e); cams += [C, mlerp(hip, C, .5)]
+                for e in TR_EYE[st]: C = G.copy(); C.translation = G @ Vector(e); cams += [C] + [mlerp(hip, C, .5) for hip in hips]
             for C in cams:                                                            # camera frame here: front -Y, up +Z
                 views += 1; Ci = np.array(C.inverted()); eye = np.array(C.translation); Q = (a + b + c) / 3
                 for X in (Q, a * .8 + Q * .2, b * .8 + Q * .2, c * .8 + Q * .2):
-                    L_ = X @ Ci[:3, :3].T + Ci[:3, 3]; d = np.maximum(-L_[:, 1], 1e-4); V_ = eye - X; dist = np.linalg.norm(V_, axis=1); k = ~seen & (L_[:, 1] < -.03) & (np.abs(L_[:, 0]) < d * th) & (np.abs(L_[:, 2]) < d * tv) & ((N * V_).sum(1) > -.12 * dist)
+                    L_ = X @ Ci[:3, :3].T + Ci[:3, 3]; d = np.maximum(-L_[:, 1], 1e-4); V_ = eye - X; dist = np.linalg.norm(V_, axis=1); k = ~seen & (L_[:, 1] < -TR_NEAR) & (np.abs(L_[:, 0]) < d * th) & (np.abs(L_[:, 2]) < d * tv) & ((N * V_).sum(1) > -.12 * dist)
                     for j in np.nonzero(k)[0]:
                         r = Vector(V_[j] / dist[j]); h = bv.ray_cast(Vector(X[j]) + r * .0015, r, dist[j] - .03)
                         if h[0] is None: seen[j] = True

@@ -41,7 +41,7 @@ class FP:
         s.ob = imp(folder + "/SK_FP_Arms.fbx"); s.rig = next(o for o in s.ob if o.type == 'ARMATURE'); s.me = next(o for o in s.ob if o.type == 'MESH'); s.sw = next(o for o in s.ob if o.name.split(".")[0] == "Socket_Weapon"); s.swl = next((o for o in s.ob if o.name.startswith("Socket_Weapon_L")), None); s.sc = next(o for o in s.ob if o.name.startswith("Socket_Camera")); s.guns = {}; s.rest = {}
         s.folder = folder; s.skin(skin)
     def skin(s, sid):
-        d = s.folder + "/Textures/T_FP_Arms"; ap = d + "_ApexWarden_MaskMap.png"; m = pbr("fpa_" + sid, d + "_%s_BaseColor.png" % sid, ap if sid == "ApexWarden" and os.path.exists(ap) else d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % sid); s.me.data.materials.clear(); s.me.data.materials.append(m)
+        d = (s.folder if os.path.isdir(s.folder + "/Textures") else FRD + "final") + "/Textures/T_FP_Arms"; ap = d + "_ApexWarden_MaskMap.png"; m = pbr("fpa_" + sid, d + "_%s_BaseColor.png" % sid, ap if sid == "ApexWarden" and os.path.exists(ap) else d + "_MaskMap.png", d + "_Normal.png", d + "_%s_Emission.png" % sid); s.me.data.materials.clear(); s.me.data.materials.append(m)
     def pose(s, clip, fr):
         play(s.rig, s.acts[clip], int(s.acts[clip].frame_range[0]) + int(round(fr * s.k))); bpy.context.view_layer.update()
     def gun(s, g, clip="", fr=0):
