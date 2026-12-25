@@ -1,0 +1,5 @@
+# md remake: quick clay previews of the shotgun parts. args: cache out.png parts|all|none views res
+RD = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"
+src = open(RD + "rifle_clay.py").read(); assert '"rifle_parts.py").replace' in src; src = src.replace('"rifle_parts.py").replace', '"shotgun_parts.py").replace'); i = src.index("src = src[:i] + 'VW"); j = src.index("src = src.replace(\"(1.02")
+C = "(0, -.133, 0)"; VW = 'VW = {"L": (90, 0, %s, 5.7, .36), "R": (-90, 0, %s, 5.7, .36), "q": (52, 14, %s, 5.7, .48), "qR": (-52, 14, %s, 5.7, .48), "qb": (130, 16, %s, 5.7, .48), "rec": (62, 16, (0, -.04, .01), 2.1, .62), "recR": (-62, 14, (0, -.04, .01), 2.1, .62), "front": (45, 8, (0, -.46, .03), 2., .62), "stock": (112, 12, (0, .22, .02), 1.9, .6), "sight": (165, 14, (0, .02, .09), 1.2, .6), "mag": (70, -8, (0, -.12, -.06), 1.8, .7), "under": (60, -35, %s, 5.7, .48)}\n' % ((C,) * 6)
+src = src[:i] + "src = src[:i] + %r + src[j:]\n" % VW + src[j:]; exec(src)
