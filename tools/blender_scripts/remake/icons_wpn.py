@@ -1,5 +1,5 @@
 # md remake: Shop icons of the remade guns, 512 x 256, transparent, barrel to the right like every weapon icon, 16 px free above and below. Pistol = the dual pair (the second one behind, higher and tilted).
-#   args: <out folder> <Pistol|Shotgun|Sniper|LMG|EnergyRifle|SMG> [skin,skin] [samples]     <shop id>.png (base look = Gunmetal) and <shop id>__<skin>.png for all nine skins. BL_GUN_DIR = folder of the gun (default remake/final)
+#   args: <out folder> <Pistol|Shotgun|Sniper|LMG|EnergyRifle|SMG> [skin,skin] [samples]     <shop id>.png (base look = the item's skin in WeaponSkins.json: NeonCyan for the energy rifle, Gunmetal for the others) and <shop id>__<skin>.png for all nine skins. BL_GUN_DIR = folder of the gun (default remake/final)
 O_ = SCRIPT_ARGS[0]; assert "Assets" not in O_; G_ = SCRIPT_ARGS[1]; ID = {"Pistol": "wpn_pistol_m9", "Shotgun": "wpn_shotgun_breach", "Sniper": "wpn_sniper_longbow", "LMG": "wpn_lmg_bulwark", "EnergyRifle": "wpn_energy_arc", "SMG": "wpn_smg_wasp"}[G_]; K_ = SCRIPT_ARGS[2].split(",") if len(SCRIPT_ARGS) > 2 and SCRIPT_ARGS[2] else None; S_ = SCRIPT_ARGS[3] if len(SCRIPT_ARGS) > 3 else "48"; FP_LIB = 1; SCRIPT_ARGS = [O_ + "/x.png", "", "", G_, "x", "256", S_, "0"]
 exec(open(r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/fp_view.py", encoding="utf-8").read())
 import shutil
@@ -23,4 +23,4 @@ for k in (K_ or list(WS)):
             for s in o.material_slots:
                 if not s.material.name.startswith("fpw_"): s.material = m
     p = O_ + "/%s__%s.png" % (ID, k.lower()); sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 512, 256, 100; sc.render.filepath = p; bpy.ops.render.render(write_still=True); result[k] = os.path.getsize(p)
-    if k == "Gunmetal": shutil.copyfile(p, O_ + "/%s.png" % ID)
+    if k == {"EnergyRifle": "NeonCyan"}.get(G_, "Gunmetal"): shutil.copyfile(p, O_ + "/%s.png" % ID)
