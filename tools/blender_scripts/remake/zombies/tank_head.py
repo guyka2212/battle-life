@@ -1,5 +1,5 @@
 # md remake: Tank head: heavy clenched jaw, broken nose, the right half burnt down to the teeth and a lidless eye. q = head space in the size of a normal head: origin at eye level, front -Y, left +X.
-HNG = V(0, .006, -.026); GAPE = math.radians(8)
+HNG = V(0, .006, -.026); GAPE = math.radians(1)
 def jq(q):
     y, z = q[:, 1] - HNG[1], q[:, 2] - HNG[2]; c, s = math.cos(GAPE), math.sin(GAPE); return np.stack([q[:, 0], c * y + s * z + HNG[1], -s * y + c * z + HNG[2]], 1).astype(F)
 def jw(p): x, y, z = p; y, z = y - HNG[1], z - HNG[2]; c, s = math.cos(GAPE), math.sin(GAPE); return V(x, c * y - s * z + HNG[1], s * y + c * z + HNG[2])
@@ -24,10 +24,10 @@ def cheek(q, j):
     a = ab(q); e = capsule(a, V(.0520, -.056, -.036), jw((.0550, -.050, -.076)), .0100, .0100); e = smin(e, capsule(a, V(.062, -.024, -.030), jw((.063, -.018, -.074)), .0120, .0120), .016); return smin(e, capsule(a, V(.040, -.075, -.046), jw((.0440, -.068, -.080)), .0080, .0080), .012)
 def tear(q):
     """the right cheek is burnt away back to the chewing muscle; on the left only the corner of the lip"""
-    n = noise(q, 60, 4) * .0045 + noise(q, 170, 2) * .0018; j = jq(q); u = -q[:, 1]; v = .5 * (q[:, 2] + j[:, 2]); rt = q[:, 0] < 0; hz = np.where(rt, .0225, .0100) + .0030 * noise(q, 34, 9); back = np.where(rt, .020, .056); w = np.sqrt((np.maximum(back + .030 - u, 0) / .030) ** 2 + ((v + .0640) / hz) ** 2); o = np.maximum((w - 1) * .015, back - u); return np.maximum(np.maximum(o, .0205 - np.abs(q[:, 0])), u - .108) + n
+    n = noise(q, 60, 4) * .0045 + noise(q, 170, 2) * .0018; j = jq(q); u = -q[:, 1]; v = .5 * (q[:, 2] + j[:, 2]); rt = q[:, 0] < 0; hz = np.where(rt, .0225, .0085) + .0030 * noise(q, 34, 9); back = np.where(rt, .020, .056); w = np.sqrt((np.maximum(back + .030 - u, 0) / .030) ** 2 + ((v + .0640 + np.where(rt, .12, .70) * np.maximum(np.abs(q[:, 0]) - .024, 0)) / hz) ** 2); o = np.maximum((w - 1) * .015, back - u); return np.maximum(np.maximum(o, .0205 - np.abs(q[:, 0])), u - .108) + n
 def mouth(q):
     """lips drawn back from clenched teeth"""
-    j = jq(q); n = .0014 * noise(q, 150, 6); x = np.abs(q[:, 0]); up = q[:, 2] + .0500 + 6 * np.maximum(x - .016, 0) ** 2; lo = -.0800 - j[:, 2]; return np.maximum(smax(smax(up, lo, .006), x - .0360, .010) + n, q[:, 1] + .010)
+    j = jq(q); n = .0014 * noise(q, 150, 6); x = np.abs(q[:, 0]); up = q[:, 2] + .0500 + 6 * np.maximum(x - .016, 0) ** 2; lo = -.0800 - 9 * np.maximum(x - .016, 0) ** 2 - j[:, 2]; return np.maximum(smax(smax(up, lo, .006), x - .0360, .010) + n, q[:, 1] + .010)
 def burn(q):
     """right side of the face: signed distance to the burnt patch"""
     w = q - V(-.070, -.060, -.012); return np.linalg.norm(w * V(.95, .75, .72), axis=1) - .047 + .009 * noise(q, 30, 9) + .004 * noise(q, 85, 3)

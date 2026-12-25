@@ -36,14 +36,14 @@ def chain(P, pts, rs, k=.004):
     for a, b, r0, r1 in zip(pts[:-1], pts[1:], rs[:-1], rs[1:]): d = smin(d, capsule(P, a, b, r0, r1), k)
     return d
 # ---------------------------------------------------------------- torso (canonical space): a wedge, widest across the shoulders, with a hump of muscle behind the neck
-trunk = Loft((0, 0, 0), (0, 0, 1), FR, [1.00, 1.08, 1.16, 1.24, 1.32, 1.40, 1.48, 1.58, 1.68, 1.77, 1.85, 1.93], [.165, .205, .222, .212, .200, .206, .230, .268, .292, .285, .225, .120], [.140, .168, .176, .166, .156, .160, .178, .204, .216, .205, .165, .100],
+trunk = Loft((0, 0, 0), (0, 0, 1), FR, [1.00, 1.08, 1.16, 1.24, 1.32, 1.40, 1.48, 1.58, 1.68, 1.77, 1.85, 1.93], [.170, .216, .240, .240, .236, .240, .256, .280, .296, .285, .225, .120], [.145, .180, .194, .190, .184, .184, .194, .210, .218, .205, .165, .100],
              cb=[0, 0, .004, .012, .014, .014, .012, .004, -.008, -.024, -.036, -.030], n=2.35, cap=.08)
 def sang(q): return np.arctan2(q[:, 0], -q[:, 1])                                        # 0 = front, + = character's left
 def trunk0(q):
     a = ab(q); z = q[:, 2]; d = trunk(q)
     d = smin(d, capsule(a, V(.085, .080, 1.120), V(.110, .070, 1.060), .105, .095), .07)                                         # buttocks
     d = smin(d, ellipsoid((.125, -.150, 1.660), (.130, .075, .098))(a), .035); d = d + .012 * np.exp(-(q[:, 0] / .018) ** 2) * sstep(-.08, -.16, q[:, 1]) * sstep(1.50, 1.58, z) * sstep(1.80, 1.74, z)          # slabs of chest muscle
-    for k, (x, s, r) in enumerate(((.058, 1.500, .046), (.055, 1.418, .043), (.050, 1.338, .042))): d = smin(d, ellipsoid((x, -.155 + .006 * k, s), (.056, .036, r))(a), .022)                                     # belly muscles
+    for k, (x, s, r) in enumerate(((.058, 1.500, .046), (.055, 1.418, .043), (.050, 1.338, .042))): d = smin(d, ellipsoid((x, -.176 + .004 * k, s), (.056, .036, r))(a), .022)                                     # belly muscles
     d = smin(d, capsule(a, V(.030, -.150, 1.800), V(.265, -.075, 1.825), .022, .026), .040)                                      # collarbones
     d = smin(d, chain(a, [V(.050, .055, 1.960), V(.150, .060, 1.930), V(.285, .010, 1.850)], [.085, .100, .085], .03), .080)      # trapezius up to the ears
     d = smin(d, ellipsoid((-.030, .130, 1.830), (.235, .125, .165))(q), .070)                                                    # the hump
@@ -148,6 +148,6 @@ def nail_f(P, s, ks=(0, 1, 2, 3, 4)):
     for k in ks:
         if k < 4: p, r = fpts(k, s); r *= .76; tip, pre, hint = p[3], p[2], V(0, 0, -1)
         else: tip, pre, r, hint = V(*THB[3]), V(*THB[2]), .0104, V(.2, -.75, -.6)
-        ax = nrm(tip - pre); up = nrm(hint - ax * ax.dot(hint)); if_ = np.cross(ax, up); L = r * (1.7 if (k * 7 + ord(s)) % 3 else 1.3); c = tip + ax * r * .80 + up * r * .56; w = q - c; b = w @ if_; t = w @ ax; h = w @ up + b * b / r * .60 + np.maximum(t, 0) ** 2 * 14
+        ax = nrm(tip - pre); up = nrm(V(ax[2], 0, -ax[0])) if k < 4 else nrm(hint - ax * ax.dot(hint)); if_ = np.cross(ax, up); L = r * (1.7 if (k * 7 + ord(s)) % 3 else 1.3); c = tip + ax * r * .80 + up * r * .56; w = q - c; b = w @ if_; t = w @ ax; h = w @ up + b * b / r * .60 + np.maximum(t, 0) ** 2 * 14
         d = np.minimum(d, smax(smax(np.abs(b) - r * .76 * (1 - .55 * sstep(-.1 * L, L, t)), np.abs(t) - L, .003), np.abs(h) - .0015, .001))
     return d * HS
