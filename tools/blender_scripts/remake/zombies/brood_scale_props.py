@@ -1,4 +1,5 @@
 # md: props for the Brood size picture (pose script of monster_sheet.py): the 1.8 m soldier and a wall with the game's 1.5 x 2.4 m door
+exec(open(r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/zombies/brood_stance.py", encoding="utf-8").read())
 before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/final/SK_Player_Soldier.fbx"); e_ = bpy.data.objects.new("sol", None); sc.collection.objects.link(e_)
 for o in [o for o in bpy.data.objects if o not in before and o is not e_]:
     if o.parent is None: o.parent = e_

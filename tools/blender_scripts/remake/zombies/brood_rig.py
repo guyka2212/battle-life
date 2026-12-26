@@ -28,7 +28,7 @@ def body_w(P, limbs=True):
     W["Belly"] = be
     if limbs:
         L = {}
-        for s in "RL": q = joint_q(P, s); L["UpperArm_" + s] = np.maximum(2 * q - 1, 0); m = np.minimum(2 * q, 2 - 2 * q); L["Shoulder_" + s] = m * ss(.05, .22, m)
+        for s in "RL": q = joint_q(P, s) * (1 if s == "R" else np.maximum(ss(1.34, 1.74, z), ss(.60, .74, x))); L["UpperArm_" + s] = np.maximum(2 * q - 1, 0); m = np.minimum(2 * q, 2 - 2 * q); L["Shoulder_" + s] = m * ss(.05, .22, m)
         t = sum(L.values()); f = np.maximum(t, 1.)
         for k in W: W[k] = W[k] * np.maximum(1 - t, 0)
         for k in L: W[k] = L[k] / f

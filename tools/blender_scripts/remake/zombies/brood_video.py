@@ -11,7 +11,7 @@ for o in new:
     if o.type == 'MESH' and ("LOD1" in o.name or "LOD2" in o.name): o.hide_render = True
 for f in range(F0, F1 + 1):
     t = f / 30; y = -WALK_V * t; rig.location = (0, y, 0); apply(trs(solve(walk(t % WALK_T))))
-    if t < 3.4: look((-2.9 + .25 * t, y - 5.0 + .25 * t, 1.45), (0, y - .1, 1.35), 42); light(-25); SOL.location = (2.3, -4.6, 0); SOL.rotation_euler = (0, 0, math.radians(150))
+    if t < 3.4: look((-3.6 + .2 * t, y - 7.2 + .25 * t, 1.6), (.15, y - .1, 1.22), 42); light(-25); SOL.location = (2.3, -4.6, 0); SOL.rotation_euler = (0, 0, math.radians(150))
     elif t < 6.2: look((-6.4, y + .1, 1.5), (0, y + .35, 1.25), 44); light(-70); SOL.location = (1.9, -8.2, 0); SOL.rotation_euler = (0, 0, math.radians(180))
     else: look((3.3, y + 5.0, 2.1), (0, y + .5, 1.2), 42); light(150); SOL.location = (-2.4, -14.6, 0); SOL.rotation_euler = (0, 0, math.radians(200))
     sc.render.filepath = OUT + "/f%04d.jpg" % f; bpy.ops.render.render(write_still=True)

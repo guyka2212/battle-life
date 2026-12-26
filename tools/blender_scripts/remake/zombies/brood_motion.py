@@ -10,9 +10,11 @@ def fr(y, n): y = A3(y) / np.linalg.norm(y); x = np.cross(y, n); x /= np.linalg.
 def st(a, b, x): t = min(1., max(0., (x - a) / (b - a))); return t * t * t * (t * (6 * t - 15) + 10)
 def half(R): return np.array(Quaternion().slerp(Matrix(R.tolist()).to_quaternion(), .5).to_matrix())
 OVER, FOLD = [], []
+BASE = dict(upperR=(-26, -5, 0), lowerR=(-2, -2, 0), upperL=(-17, 4, -21), lowerL=(0, 1, 0)); BLEG = dict(Front_L=(0, .92, 0), Front_R=(0, .92, 0), Mid_L=(.08, .60, 0), Mid_R=(-.08, .60, 0), Rear_L=(0, .24, 0), Rear_R=(0, .24, 0))          # stance shared by every clip: arms held in, front feet set wider, so arms and front legs never pass through each other (the bind pose stands closer)
+def based(p): q = dict(p); [q.__setitem__(k, tuple(np.add(q.get(k, (0, 0, 0)), v))) for k, v in BASE.items()]; L = dict(q.get("legs", {})); [L.__setitem__(n, (tuple(np.add(L.get(n, ((0, 0, 0), 0))[0], v)), L.get(n, (0, 0))[1])) for n, v in BLEG.items()]; q["legs"] = L; return q
 def solve(p):
     """angles in degrees as (down, turn, roll). legs = {leg: (foot offset, spike tilt down/forward)}; a leg that is not named stays planted"""
-    g = p.get; Z = (0, 0, 0); D = {"Root": np.eye(4)}; D["Hips"] = about(HEADP["Hips"], eul(*g("hips", Z)), g("move", Z))
+    p = based(p); g = p.get; Z = (0, 0, 0); D = {"Root": np.eye(4)}; D["Hips"] = about(HEADP["Hips"], eul(*g("hips", Z)), g("move", Z))
     for n, k in (("Spine", "spine"), ("Chest", "chest"), ("Neck", "neck"), ("Head", "head"), ("Jaw", "jaw"), ("Belly", "belly"), ("Sac_1", "sac1"), ("Sac_2", "sac2"), ("Hook_1", "hook1"), ("Hook_2", "hook2"), ("Skirt_F", "skirtF"), ("Skirt_L", "skirtL"), ("Skirt_R", "skirtR")): D[n] = D[PAR[n]] @ about(HEADP[n], eul(*g(k, Z)))
     for x in "RL":
         U = eul(*g("upper" + x, Z)); D["Shoulder_" + x] = D["Chest"] @ about(SHO[x], half(U)); D["UpperArm_" + x] = D["Chest"] @ about(SHO[x], U); D["LowerArm_" + x] = D["UpperArm_" + x] @ about(ELB[x], eul(*g("lower" + x, Z))); D["Hand_" + x] = D["LowerArm_" + x] @ about(WRI[x], eul(*g("hand" + x, Z)))
