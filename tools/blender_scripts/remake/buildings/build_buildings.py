@@ -11,6 +11,13 @@ for n, (sub, fn) in PIECES.items():
 # box colliders in Unity model space, same form as EnvColliders.json. Walls, windows, doors and pillar keep the shipped colliders; only the pieces below are new or changed.
 import json
 def bx(x0, x1, y0, y1, z0, z1): return dict(center=[round(-(x0 + x1) / 2, 3), round((z0 + z1) / 2, 3), round(-(y0 + y1) / 2, 3)], size=[round(x1 - x0, 3), round(z1 - z0, 3), round(y1 - y0, 3)])
+def stair_boxes():
+    """one smooth ramp along the step noses and two sloped side rails, climbing towards Unity +X"""
+    a = math.atan2(RISE, RUN1 - RUN0); q = [0., 0., round(math.sin(a / 2), 6), round(math.cos(a / 2), 6)]; L = math.hypot(RISE, RUN1 - RUN0); out = []
+    for z0, z1, w, th in ((0, 0, 1.72, .24), (.89, .06, .06, .97), (-.89, .06, .06, .97)):
+        off = -th / 2 if w > 1 else z1 + th / 2 - .1; out.append(dict(center=[round((RUN0 + RUN1) / 2 - math.sin(a) * off, 4), round(.05 + RISE / 2 + math.cos(a) * off, 4), z0], size=[round(L, 4), th, w], rotation=q))
+    return out
 br = lambda L, w: [bx(-L / 2, L / 2, -.2, .2, 0, .92), bx(-L / 2, -w, -.2, .2, .92, 2.75), bx(w, L / 2, -.2, .2, .92, 2.75), bx(-L / 2, L / 2, -.2, .2, 2.75, 3.5)]
-C = {"WallDamaged_4m": br(4, 1.05), "WallDamaged_2m": br(2, .55), "Building_FloorPlate_2x2": [bx(-1, 1, -1, 1, -.12, .05)], "Roof_Deck_2x2": [bx(-1, 1, -1, 1, 0, .30)], "Roof_Edge_2m": [bx(-1, 1, -.44, .155, 0, .60)], "Roof_Edge_4m": [bx(-2, 2, -.44, .155, 0, .60)], "Roof_Corner": [bx(-.5, .2, -.5, .2, -.17, .65)], "Roof_AirUnit": [bx(-.8, 1.1, -.48, .45, 0, .88)], "Roof_Hatch": [bx(-.55, .55, -.55, .55, 0, .27)], "Roof_Antenna": [bx(-.24, .24, -.24, .24, 0, .16), bx(-.04, .04, -.04, .04, .16, 2.9)], "Ivy_Climb_A": [], "Ivy_Climb_B": [], "Ivy_Hang": []}
+C = {"WallDamaged_4m": br(4, 1.05), "WallDamaged_2m": br(2, .55), "Building_FloorPlate_2x2": [bx(-1, 1, -1, 1, -.12, .05)], "Floor_Slab_2x2": [bx(-1, 1, -1, 1, -.18, .05)], "Floor_Slab_4x4": [bx(-2, 2, -2, 2, -.18, .05)],
+     "Floor_StairOpening_2x4": [bx(-2, 2, s * .969 - .031, s * .969 + .031, .05, 1.08) for s in (-1, 1)], "Stair_3m5": stair_boxes(), "Roof_Deck_2x2": [bx(-1, 1, -1, 1, 0, .30)], "Roof_Edge_2m": [bx(-1, 1, -.44, .155, 0, .60)], "Roof_Edge_4m": [bx(-2, 2, -.44, .155, 0, .60)], "Roof_Corner": [bx(-.5, .2, -.5, .2, -.17, .65)], "Roof_AirUnit": [bx(-.8, 1.1, -.48, .45, 0, .88)], "Roof_Hatch": [bx(-.55, .55, -.55, .55, 0, .27)], "Roof_Antenna": [bx(-.24, .24, -.24, .24, 0, .16), bx(-.04, .04, -.04, .04, .16, 2.9)], "Ivy_Climb_A": [], "Ivy_Climb_B": [], "Ivy_Hang": []}
 json.dump(dict(models={"SM_Env_" + k: v for k, v in C.items()}), open(OUT + "/BldColliders.json", "w"), indent=1)

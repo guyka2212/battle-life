@@ -55,15 +55,18 @@ def shot(name, eye, tgt, fov, night=False, sol=None, asp=1.6, ex=0):
     sc.render.resolution_x = int(TH * asp); sc.render.resolution_y = TH; sc.render.filepath = OUT + "/" + name + ".png"; sc.render.image_settings.file_format = "PNG"; bpy.ops.render.render(write_still=True)
 OLDB = [o for o in sc.objects if o.location.x > OX - 9 and o.location.x < OX + 9 and (o.get("grp") == "old" and not o.name.startswith("Ground") or o.name.startswith("Cube"))]
 A, Y = sx / 2, sz / 2                                                                            # door side = Unity +Z = Blender -Y
-S_ = dict(outside=((13.5, -20, 7.5), (0, 0, 3.4), 38, 0, (3.2, -9.5, 20)), eye=((-6.5, -17, 1.7), (-.4, -5, 3.1), 50, 0, (2.2, -8.2, 10)), back=((-15, 17, 5.5), (0, 0, 3.4), 40, 0, (-5, 9.5, 190)), inside=((5.6, 4.6, 1.7), (-3.5, -5, 2.2), 68, 0, (-2.5, -1.5, 130)), inside_up=((-5.6, 4.6, 1.7), (3, -4, 5.0), 72, 0, None),
-          corner=((-10.6, -9.2, 1.7), (-6.7, -5.9, 1.9), 48, 0, None), window=((WX(0) if 0 else 0, -10, 1.7), (0, -6, 1.7), 40, 0, None), door=((1.6, -11.2, 1.7), (0, -6, 1.75), 42, 0, (1.35, -7.3, 15)), roof=((-1.0, -4.6, 9.6), (4.6, 5.0, 7.5), 62, 0, (2.6, -.6, -40, 7.3)), roof_edge=((5.4, -8.6, 9.0), (6.9, -5.6, 7.4), 50, 0, (5.6, -4.6, 20, 7.3)), broken=((0, 0, 0), (0, 0, 0), 40, 0, None),
-          vs=((OX / 2, -34, 6.2), (OX / 2, 0, 4.0), 30, 0, (OX / 2, -7, 0)), vs_corner=((OX / 2 + .2, -13.5, 1.7), (OX / 2, 0, 3.6), 62, 0, None))
+T3 = h - 3.5; ST = [(-p[0], -p[2], p[1]) for n, p, y in items if n == "Stair_3m5"][0]; sx0, sy0 = ST[0], ST[1]; up = lambda x: .05 + (sx0 + 2.6 - x) / 4.6 * 3.5      # the sample's stair climbs towards Blender -X
+S_ = dict(outside=((16, -23.5, 9.5), (0, 0, 4.9), 40, 0, (3.4, -9.5, 20)), eye=((-7.5, -18, 1.7), (-.4, -5, 4.7), 58, 0, (2.2, -8.2, 10)), back=((-18, 21, 8.5), (0, 0, 4.9), 40, 0, (-5, 9.5, 190)),
+          floor0=((5.9, -4.9, 1.7), (-1.6, 2.0, 1.55), 66, 0, (sx0 + 4.0, sy0 - .2, -70)), floor1=((5.9, -4.9, 5.25), (-1.6, 2.0, 5.0), 66, 0, (-3.6, .6, 20, 3.55)), floor2=((5.9, -4.9, 8.75), (-1.6, 2.0, 8.4), 66, 0, (-3.6, .6, 20, 7.05)),
+          stairs=((sx0 + 5.0, sy0 - 3.4, 1.7), (sx0 - .3, sy0, 1.75), 56, 0, (sx0 + .35, sy0, -90, up(sx0 + .35))), stairs_foot=((sx0 + 5.0, sy0 + .25, 1.75), (sx0, sy0, 2.0), 56, 0, None), stairs_top=((sx0 - 4.0, sy0 - 1.5, 5.4), (sx0 + .4, sy0, 2.9), 62, 0, None), stairs_under=((sx0 - 4.4, sy0 - 2.2, 1.7), (sx0 + .6, sy0, 1.9), 60, 0, None),
+          corner=((-10.6, -9.2, 1.7), (-6.7, -5.9, 1.9), 48, 0, None), door=((1.6, -11.2, 1.7), (0, -6, 1.75), 42, 0, (1.35, -7.3, 15)), roof=((-1.0, -4.6, h + 2.6), (4.6, 5.0, h + .5), 62, 0, (2.6, -.6, -40, h + .3)), roof_edge=((5.4, -8.6, h + 2.), (6.9, -5.6, h + .4), 50, 0, (5.6, -4.6, 20, h + .3)),
+          vs=((OX / 2, -38, 7.), (OX / 2, 0, 5.2), 34, 0, (OX / 2, -7, 0)), vs_corner=((OX / 2 + .2, -15.5, 1.7), (OX / 2, 0, 5.2), 66, 0, None))
 def find(k, storey=0, side=None): return [(-p[0], -p[2], p[1], y) for n, p, y in items if n.startswith(k) and round(p[1] / 3.5) == storey and (side is None or y == side)]
 def front(p, d, up, dx=0): a = -math.radians(p[3]); n = Vector((math.sin(a), -math.cos(a), 0)); t = Vector((math.cos(a), math.sin(a), 0)); return Vector((p[0], p[1], 0)) + n * d + t * dx + Vector((0, 0, up))
 wn = (find("WallWindow_4m", 0) + find("WallWindow_4m", 1) + find("WallWindow", 0))[0]; S_["window"] = (tuple(front(wn, 3.4, wn[2] + 1.7, 1.1)), tuple(front(wn, 0, wn[2] + 1.72)), 46, 0, None); S_["window_in"] = (tuple(front(wn, -3.0, wn[2] + 1.65, .9)), tuple(front(wn, 0, wn[2] + 1.7)), 50, 0, None)
-br = find("WallDamaged", 1)
+br = find("WallDamaged", round(h / 3.5) - 1)
 if br: b = br[0]; S_["broken"] = (tuple(front(b, 5.4, b[2] + 1.9, 1.8)), tuple(front(b, 0, b[2] + 1.7)), 42, 0, None)
 result["windows"] = [tuple(round(float(v), 1) for v in q) for q in find("WallWindow", 0)]; result["broken"] = [tuple(round(float(v), 1) for v in q) for q in br]
 for s in SH:
     if s == "none": continue
-    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.5 if s.endswith("_night") else 2.1) if k.startswith(("inside", "window_in")) else 0)
+    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.9 if s.endswith("_night") else 2.7) if k.startswith(("floor", "stairs", "window_in")) else 0)

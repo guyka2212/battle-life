@@ -2,7 +2,10 @@
 #   blender -b --factory-startup -P bld_check.py -- <kit folder> <lod> [zA,zB,zC,zD,sample]     exit 0 pass, 1 overlap
 import sys
 a = sys.argv[sys.argv.index("--") + 1:]; D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"
-exec(compile(open(D + "buildings/bld_layout.py", encoding="utf-8").read(), "lay", "exec")); C = _g; C["SHIPPED"] = D + "../../Assets/_BattleLife/Art/Models/Environment"; ok = True
+exec(compile(open(D + "buildings/bld_layout.py", encoding="utf-8").read(), "lay", "exec")); C = _g; C["SHIPPED"] = D + "../../Assets/_BattleLife/Art/Models/Environment"; ok = True; _eyes = C["eyes"]
+def eyes(lo, hi, inside=True):                                                                    # also stand on every upper floor, and along the stair
+    E = _eyes(lo, hi, inside); n = round((hi[2] - .3) / C["STOREY"]); c = (lo + hi) / 2; h = (hi - lo) / 2; E["inside"] = np.array([(c[0] + x * h[0], c[1] + y * h[1], 1.7 + z * C["STOREY"]) for x in (-.8, -.4, 0, .4, .8) for y in (-.8, -.4, 0, .4, .8) for z in range(n)]); return E
+C["eyes"] = eyes
 for n in (a[2].split(",") if len(a) > 2 else ["sample"]):
     c, s, d = SAMPLE if n == "sample" else C["ZB"][n]; it, (sx, h, sz) = layout(c, s, d); S = C["Soup"]()
     for k, p, y in it: C["put"](S, "SM_Env_" + k, p, y, a[0], int(a[1]))

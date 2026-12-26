@@ -45,7 +45,7 @@ def window(k, L):
         if L == 4: k.rect(min(s * 1.42, s * 1.58), 1.10, max(s * 1.42, s * 1.58), 1.95, .17, .200, ACC, c=.04, b=.010, tag="accent"); k.bolts([(s * 1.87, .93), (s * 1.13, .93), (s * 1.87, t - .16 + c)], .185); liner(k, *sorted((s * (e + .05), s * h)))
     d = .085; zt = t - .06 + c; k.prism([(-h, zt + g), (-(q + c) + .035, zt + g), (-(q + .035), t + g), (q + .035, t + g), (q + c - .035, zt + g), (h, zt + g), (h, 3.13), (-h, 3.13)] if c else [(-h, t + .072), (h, t + .072), (h, 3.13), (-h, 3.13)], .09, .165 if L == 4 else .185, ARD if L == 4 else ARM, b=.022, tag="plate")
     k.prof([(.15, t + .09), (.345, t + .09), (.375, t + .13), (.375, t + .175), (.235, t + .30), (.15, t + .30)], -w - .02, w + .02, ACC, b=.016, tag="hood"); k.rect(-w * .8, t + .062, w * .8, t + .11, .25, .325, LGT, b=0, tag="light")
-    k.prof([(.17, z0 - .155), (.30, z0 - .155), (.33, z0 - .125), (.33, z0 - .075), (.255, z0 - .022), (.17, z0 - .022)], -w - .06, w + .06, CON, b=.014, tag="sill"); k.prof([(.17, z0 - .11), (.27, z0 - .11), (.27, z0 - .035), (.24, z0 - .012), (.17, z0 - .012)], -w - .02, w + .02, LIN, b=.01, inside=True, tag="sill")
+    k.prof([(.17, z0 - .155), (.30, z0 - .155), (.33, z0 - .125), (.33, z0 - .075), (.255, z0 - .022), (.17, z0 - .022)], -w - .06, w + .06, CON, b=.014, tag="sill"); k.prof([(.17, z0 - .11), (.235, z0 - .11), (.235, z0 - .035), (.215, z0 - .012), (.17, z0 - .012)], -w - .02, w + .02, LIN, b=.01, inside=True, tag="sill")
     k.rect(-e - .02, .375, e + .02, z0 - .17 - .05, .09, .145, LIN, "inn", b=.014, tag="liner"); k.rect(-e - .02, t + .05, e + .02, 2.68, .09, .145, LIN, "inn", b=.014, tag="liner")
 def door(k, L):
     w, z1 = .75, 2.4; e = min(1.03, L / 2 - .025); h = L / 2 - .03; core(k, L, hole=(w + .06, 0, z1 + .06)); bands(k, L, gap=e - .02); cables(k, L); c = .22 if L == 4 else .16
@@ -81,7 +81,7 @@ def damaged(k, L):
     for i in range(12 if L == 4 else 7): x = cx + r.uniform(-.55, .55) * rx; s = r.uniform(.05, .11); zz = min((q[1] for q in hc if abs(q[0] - x) < .35), default=1.) ; k.chunk((x, r.uniform(-.07, .07), zz + s * .5 - .012 * (i % 3)), (s, s * .8, s * .75))
 def floorplate(k): k.rect(-1, -1, 1, 1, -.12, .05, FLR, "up", b=.012); k.bolts([(s * .9, t * .9) for s in (-1, 1) for t in (-1, 1)], .05, "up", r=.022, h=.0065)
 # roof: pivot at the wall tops. deck top +.30 (as the code-made box today), low edge wall +.60
-def deck(k): k.rect(-1, -1, 1, 1, .02, .30, ROF, "up", b=.012, back=WNS, side=WNS); k.rect(-1, -.09, 1, .09, -.17, .04, MET, "up", b=0, bb=.02, tag="rib")
+def deck(k): k.rect(-1, -1, 1, 1, .02, .30, ROF, "up", b=.012, back=LIN, side=WNS); k.rect(-1, -.09, 1, .09, -.17, .04, MET, "up", b=0, bb=.02, tag="rib")
 def edge(k, L):
     span(k, -L / 2, L / 2, lambda x0, x1: (k.prof([(-.13, .10), (.355, .10), (.355, -.10), (.385, -.14), (.44, -.08), (.44, .36), (.33, .47), (.30, .555), (-.07, .555), (-.13, .50)], x0, x1, ARM, b=.016), k.prof([(-.155, .54), (.31, .54), (.335, .565), (.335, .588), (.32, .60), (-.14, .60), (-.155, .585)], x0, x1, MET, b=.008)))
     span(k, -L / 2, L / 2, lambda x0, x1: (k.rect(x0 + .30, .03, x1 - .30, .24, .43, .468, ARD, c=.05, b=.014), k.rect(x0 + .42, .10, x1 - .42, .16, .45, .480, LGT if 0 else ACC, b=.006)))
@@ -104,6 +104,34 @@ def antenna(k):
     k.prism(octo(-.24, -.24, .24, .24, .07), -.02, .16, CON, "up", b=.03); k.pipe([(0, 0, .10), (0, 0, 2.9)], .035, MET, 8); k.pipe([(0, 0, 2.8), (0, 0, 3.9)], .014, MET, 6); k.prism(octo(-.05, -.05, .05, .05, .015), 3.88, 3.98, LGT, "up", b=0)
     for a in range(3): t = a * 2.094 + .5; k.pipe([(math.cos(t) * .75, math.sin(t) * .75, .02), (math.cos(t) * .03, math.sin(t) * .03, 1.35)], .016, MET, 6); k.rect(math.cos(t) * .75 - .07, math.sin(t) * .75 - .07, math.cos(t) * .75 + .07, math.sin(t) * .75 + .07, -.01, .035, MET, "up", b=.006)
     for a, z in ((0, 2.35), (2.2, 2.0)): i = len(k.P); k.rect(-.16, -.42, .16, .42, .10, .16, ARM, c=.05, b=.014); k.rect(-.05, -.05, .05, .05, .02, .12, MET, b=0); k.move(i, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(a, 4, "Z"))
+# upper floors: pivot at the storey height (3.5 m steps); floor top +.05 like the ground floor, underside -.18
+def slab(k, a):                                                                                  # a = half size: 1 or 2
+    k.rect(-a, -a, a, a, -.18, .05, FLR, "up", b=.012, back=LIN, side=WNS); k.rect(-a, -.09, a, .09, -.225, -.16, MET, "up", b=0, bb=.02, tag="rib"); k.bolts([(s * (a - .1), t * (a - .1)) for s in (-1, 1) for t in (-1, 1)], .05, "up", r=.022, h=.0065)
+    if a == 2: k.rect(-.09, -a, .09, a, -.215, -.16, MET, "up", b=0, bb=.02, tag="rib"); [k.rect(s * 1. - .45, -.05, s * 1. + .45, .05, -.245, -.20, WRM, "up", b=0) for s in (-1, 1)]
+RUN0, RUN1, RISE, STEPS = -2.6, 2.0, 3.5, 20                                                     # stair foot and top edge along x, seen from the middle of the 2 x 4 m opening
+def sl(x): return .05 + (x - RUN0) * RISE / (RUN1 - RUN0)                                        # walking line = ramp collider surface
+def stair(k):
+    """one flight of 3.5 m, 37 degrees, 1.72 m clear between the stringers. Built rising to +x, then turned: in Unity it climbs towards local +X. Pivot: middle of the opening, height of the floor it starts on"""
+    t = (RUN1 - RUN0) / STEPS; r = RISE / STEPS; nose = lambda i: (RUN0 + t * i, .05 + r * i); p = [(nose(1)[0] + .03, -.05)]
+    for i in range(1, STEPS): x, z = nose(i); p += [(x + .03, z - .035), (x + t + .03, z - .035)]
+    p[-1] = (1.90, p[-1][1]); p += [(1.90, sl(1.90) - .30), (RUN0 + .20 / RISE * (RUN1 - RUN0), -.05)]; k.prism(p, -.858, .858, WNS, "out", b=0, tag="body")
+    for i in range(1, STEPS):
+        x, z = nose(i); k.rect(x + .012, -.856, min(1.90, x + t + .05), .856, z - .045, z, FLR, "up", b=.008, tag="tread"); k.rect(x, -.80, x + .03, .80, z - .070, z + .0065, ACC if i in (1, STEPS - 1) else MET, "up", b=.005, tag="nose")
+    for s in (-1, 1):
+        a, b = sorted((s * .862, s * .918)); q = [(RUN0 - .06, .0), (RUN0 + .30, .0), (1.90, sl(1.90) - .38), (1.90, sl(1.90) + .13), (RUN0 + .06, sl(RUN0 + .06) + .13), (RUN0 - .06, .12)]; k.prism(q, -b, -a, ARM, "out", b=.010, bb=.010, tag="stringer")
+        y0, y1 = sorted((s * .918, s * .926)); k.prism([(RUN0 + .55, sl(RUN0 + .55) - .19), (1.55, sl(1.55) - .19), (1.55, sl(1.55) - .11), (RUN0 + .55, sl(RUN0 + .55) - .11)], *((-y1, -y0) if s < 0 else (-y1, -y0)), ACC, "out", b=0, tag="stripe")
+        y0, y1 = sorted((s * .852, s * .866)); k.prism([(RUN0 + .35, sl(RUN0 + .35) + .045), (1.75, sl(1.75) + .045), (1.75, sl(1.75) + .075), (RUN0 + .35, sl(RUN0 + .35) + .075)], -y1, -y0, WRM, "out", b=0, tag="light")
+        for x in (RUN0 + .12, RUN0 + 1.22, RUN0 + 2.32, RUN0 + 3.42, 1.84): k.rect(x - .022, s * .89 - .022, x + .022, s * .89 + .022, sl(x) + .05, sl(x) + .93, MET, "up", b=0, tag="post")
+        k.pipe([(RUN0 - .02, s * .89, sl(RUN0 - .02) + .80), (RUN0 + .06, s * .89, sl(RUN0 + .06) + .95), (1.88, s * .89, sl(1.88) + .95)], .030, ACC, 8, tag="hand"); k.pipe([(RUN0 + .12, s * .89, sl(RUN0 + .12) + .53), (1.84, s * .89, sl(1.84) + .53)], .014, MET, 6, tag="hand")
+    k.move(0, Matrix.Rotation(math.pi, 4, "Z"))
+def opening(k):
+    """frame and railing of the 2 x 4 m stair opening. Same direction as the stair: people step off at local +X (Unity). The low end stays open: a second way down"""
+    k.ring([(-2, -1), (2, -1), (2, 1), (-2, 1)], [(-1.925, -.935), (1.925, -.935), (1.925, .935), (-1.925, .935)], -.215, .072, MET, "up", b=.008, tag="frame"); k.rect(-1.985, -.80, -1.94, .80, .05, .080, ACC, "up", b=.004, tag="stripe")
+    for s in (-1, 1):
+        for x in (-1.93, -.65, .65, 1.93): k.rect(x - .03, s * .969 - .024, x + .03, s * .969 + .024, .05, 1.06, MET, "up", b=.008, tag="post")
+        for x0, x1 in ((-1.88, -.70), (-.60, .60), (.70, 1.88)): k.prism(octo(x0, .16, x1, .62, .07), -(s * .969 + .012), -(s * .969 - .012), ARD, "out", b=.005, bb=.005, tag="panel")
+        k.pipe([(-1.97, s * .969, 1.05), (1.97, s * .969, 1.05)], .032, ACC, 8, tag="rail"); k.pipe([(-1.93, s * .969, .82), (1.93, s * .969, .82)], .014, MET, 6, tag="rail")
+    k.move(0, Matrix.Rotation(math.pi, 4, "Z"))
 def ivy(k, W, top, seedling, hang=False):
     """creeper on a flat wall face: pivot at the foot of the wall on its middle line (hang: at the roof edge)"""
     r = k.rnd; o = .245 if not hang else .492; tips = [(r.uniform(-W, W) * .5, 0. if not hang else .30, r.uniform(-.35, .35)) for _ in range(seedling)]; leaves = []
@@ -118,5 +146,5 @@ def ivy(k, W, top, seedling, hang=False):
         yaw = r.uniform(-.6, .6); M = Matrix.Translation(c) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(r.uniform(-.75, -.05), 4, "X") @ Matrix.Rotation(r.uniform(-.7, .7), 4, "Y"); v = [M @ Vector(q) * 1 for q in ((0, 0, s * .55), (-s * .62, .012, s * .18), (-s * .34, .012, -s * .55), (0, -.10 * s, -s * 1.0), (s * .34, .012, -s * .55), (s * .62, .012, s * .18), (0, -.22 * s, 0))]
         k.raw(v, [[0, 1, 6], [1, 2, 6], [2, 3, 6], [3, 4, 6], [4, 5, 6], [5, 0, 6]], [LEF] * 6)
 PIECES = {"Wall_2m": ("Walls", lambda k: wall(k, 2)), "Wall_4m": ("Walls", lambda k: wall(k, 4)), "WallWindow_2m": ("Walls", lambda k: window(k, 2)), "WallWindow_4m": ("Walls", lambda k: window(k, 4)), "WallDoor_2m": ("Walls", lambda k: door(k, 2)), "WallDoor_4m": ("Walls", lambda k: door(k, 4)), "WallDamaged_2m": ("Walls", lambda k: damaged(k, 2)), "WallDamaged_4m": ("Walls", lambda k: damaged(k, 4)), "Wall_CornerPillar": ("Walls", pillar),
-          "Building_FloorPlate_2x2": ("Buildings", floorplate), "Roof_Deck_2x2": ("Buildings", deck), "Roof_Edge_2m": ("Buildings", lambda k: edge(k, 2)), "Roof_Edge_4m": ("Buildings", lambda k: edge(k, 4)), "Roof_Corner": ("Buildings", corner), "Roof_AirUnit": ("Buildings", hvac), "Roof_Hatch": ("Buildings", hatch), "Roof_Antenna": ("Buildings", antenna),
+          "Building_FloorPlate_2x2": ("Buildings", floorplate), "Floor_Slab_2x2": ("Buildings", lambda k: slab(k, 1)), "Floor_Slab_4x4": ("Buildings", lambda k: slab(k, 2)), "Floor_StairOpening_2x4": ("Buildings", opening), "Stair_3m5": ("Buildings", stair), "Roof_Deck_2x2": ("Buildings", deck), "Roof_Edge_2m": ("Buildings", lambda k: edge(k, 2)), "Roof_Edge_4m": ("Buildings", lambda k: edge(k, 4)), "Roof_Corner": ("Buildings", corner), "Roof_AirUnit": ("Buildings", hvac), "Roof_Hatch": ("Buildings", hatch), "Roof_Antenna": ("Buildings", antenna),
           "Ivy_Climb_A": ("Buildings", lambda k: ivy(k, 1.3, 3.1, 7)), "Ivy_Climb_B": ("Buildings", lambda k: ivy(k, .7, 1.9, 5)), "Ivy_Hang": ("Buildings", lambda k: ivy(k, 1.7, 1.5, 9, True))}

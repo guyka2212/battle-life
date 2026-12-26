@@ -87,7 +87,7 @@ def finish(kit, name, mats, uvs=True):
             if i in p["uv"]:
                 f[fixed] = 1; cx, cy = m % 4, m // 4
                 for l, (u, v) in zip(f.loops, p["uv"][i]): l[L].uv = ((cx + u) / 4, (cy + v) / 4)
-        bm.normal_update(); W = {}; cuts = []
+        bm.normal_update(); W = {}; cuts = []; half = R.choice((0., 1.))                            # long faces of one part share their cut lines
         for f in bm.faces:
             m = f.material_index
             if f[fixed] or m >= LGT: continue
@@ -98,7 +98,7 @@ def finish(kit, name, mats, uvs=True):
             G.setdefault(k, [a, up, []])[2].append(f); W[f] = k
         for j, (k, (a, up, fs)) in enumerate(G.items()):
             us = [v.co.dot(a) for f in fs for v in f.verts]; ws = [v.co.dot(up) for f in fs for v in f.verts]; du, dw = max(us) - min(us), max(ws) - min(ws)
-            ou = R.uniform(0, 2 - du) - min(us) if du <= 2 else R.uniform(0, 2)
+            ou = R.uniform(0, 2 - du) - min(us) if du <= 2 else half - min(us)
             if k[0] == "e": ow = None
             else:
                 H = V1 - V0; ow = R.uniform(0, H - dw) - min(ws) if dw <= H else -min(ws)
