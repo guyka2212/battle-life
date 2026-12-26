@@ -6,9 +6,9 @@ from mathutils import Vector, Matrix
 D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/zombies/"
 for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "brood_parts.py", "brood_rig.py"): exec(open(D + f_, encoding="utf-8").read())
 WORK, OUTD, STAGE = SCRIPT_ARGS[:3]; assert "Assets" not in OUTD; RES = int(SCRIPT_ARGS[3]) if len(SCRIPT_ARGS) > 3 else 4096; NAME = "SK_Zombie_Brood"; TEXD = OUTD + "/Textures"; os.makedirs(TEXD, exist_ok=True); os.makedirs(WORK, exist_ok=True); result = {}; T0 = time.time(); LOW = WORK + "/low.blend"
-DENS = {"Skull": 1.9, "Jaw": 1.6, "Horns": 1.15, "Eyes": 1., "ArmR": 1.05, "ArmL": 1.35, "Chain": 1.6, "Skirt": 1.2, "ShirtRags": 1.2, "JawStrings": .7, "Belt": 1.1, "Shirt": 1.1, "Blade": 1.1, "Spurs": .85}
+DENS = {"Skull": 1.9, "Jaw": 1.6, "Horns": 1.15, "Eyes": 1., "ArmR": 1.05, "ArmL": 1.35, "Chain": 1.6, "Skirt": 1.05, "JawStrings": .7, "Belt": 1.1, "Shirt": 1.1, "Blade": 1.1, "Spurs": .85}
 CELLS = {}; FIRST = {}
-def inward(c, nn): c = c.astype(F); return sum(nn[:, i] * (shb(c + V(*e)) - shb(c - V(*e))) for i, e in enumerate(np.eye(3) * .004)) < 0          # inside of the shirt shell: never seen
+def inward(c, nn): c = c.astype(F); return (sum(nn[:, i] * (shb(c + V(*e)) - shb(c - V(*e))) for i, e in enumerate(np.eye(3) * .004)) < 0) & (shirtcut(c) < -.13)          # inside of the shirt shell: never seen
 CULL = {n: (lambda c, nn: body0(c.astype(F)) < -.05) for n in ["Spurs", "ArmR", "ArmL", "Sac", "Belt"] + ["Leg_" + x for x in LEGS]}; CULL["Shirt"] = inward; CULL["Blade"] = lambda c, nn: PARTS["ArmL"]["f"](c.astype(F)) < -.02; CULL["Horns"] = lambda c, nn: skull0(c.astype(F)) < -.012
 def strip_obj(name, items, coll):
     """swept tubes with a plain grid UV each (seam along one side); same cell = same place in the texture"""

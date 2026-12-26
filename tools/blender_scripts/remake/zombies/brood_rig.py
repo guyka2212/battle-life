@@ -60,10 +60,9 @@ def weights(n, P):
         for i, (p, q, s, R) in enumerate(dg):
             u1, u2 = nrm(q - p), nrm(s - q); f1 = ss(-.2 * R, 1.3 * R, (P - V(*p)) @ u1) * far * S_[:, i]; f2 = ss(-.7 * R, .7 * R, (P - V(*q)) @ nrm(u1 + u2)); W["Finger%d_1_%s" % (i + 1, x)] = hh * f1 * (1 - f2); W["Finger%d_2_%s" % (i + 1, x)] = hh * f1 * f2; tot = tot + f1
         W["Hand_" + x] = hh * np.maximum(1 - tot, 0); return W
+    if n == "Skirt":                                              # fixed at the belt, swings with three bones lower down
+        dz, A, Q = skp(P); k = ss(.02, .34, dz) * .9; f = np.maximum(np.cos(A), 0) ** 2; l = np.maximum(np.sin(A), 0) ** 1.5; r_ = np.maximum(-np.sin(A), 0) ** 1.5; q = f + l + r_; return plus({k_: w * (1 - k) for k_, w in body_w(Q, False).items()}, {"Skirt_F": k * f / q, "Skirt_L": k * l / q, "Skirt_R": k * r_ / q})
     if n == "Chain":                                              # every link is stiff: it takes the weights at its own centre
         ii, _ = items_of(n); C = np.stack([np.mean(it[0], 0) for it in STRIPS[n]["items"]]).astype(F); W = body_w(C); m = np.arange(len(C)); hk = m >= NCH[1]; low_ = (m >= NCH[0]) & ~hk; z = ss(HK[2] - .06, HK[2] - .24, C[:, 2]) * hk; W = {k: np.where(hk | low_, 0, w) for k, w in W.items()}; W["Hips"] = W["Hips"] + low_ * 1.; W["Hook_1"] = hk * (z < .5) * 1.; W["Hook_2"] = hk * (z >= .5) * 1.; return {k: w[ii].astype(F) for k, w in W.items()}
     ii, t = items_of(n); it = STRIPS[n]["items"]; top = np.stack([i[0][0] for i in it]).astype(F)
-    if n == "Skirt":                                              # hangs from the skin at its top end, swings with three bones lower down
-        A = np.array(RGA)[ii]; k = ss(.0, .55, t); f = np.maximum(np.cos(A), 0) ** 2 * 1.; l = np.maximum(np.sin(A), 0) ** 1.5; r_ = np.maximum(-np.sin(A), 0) ** 1.5; q = f + l + r_; B_ = body_w(top); return plus({k_: w[ii] * (1 - k) for k_, w in B_.items()}, {"Skirt_F": k * f / q, "Skirt_L": k * l / q, "Skirt_R": k * r_ / q})
-    if n == "ShirtRags": B_ = body_w(top); return {k_: w[ii].astype(F) for k_, w in B_.items()}
     raise KeyError(n)

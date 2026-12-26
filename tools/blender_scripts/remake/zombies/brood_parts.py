@@ -16,11 +16,14 @@ def along(P, a, b): ax, f_, s_ = frame(V(*b) - V(*a), (0.13, -1, .21)); q = P - 
 def strands(P, a, b, sd=0): x, y, t = along(P, a, b); L = np.stack([x, y, t * .10], 1); return noise(L, 60, 60 + sd) + .55 * noise(L, 130, 61 + sd)
 def rawc(P, a, b, sd=0): f_ = strands(P, a, b, sd); q = mixc(tl(RAW * 1.05, P), RAWD * .75, .46 - .3 * fibres(P, a, b, 7, sd) - 1.15 * f_ + .5 * fbm(P, 5, 3, 3)); q = mixc(q, lin('b98f78'), sstep(.30, .52, f_) * sstep(-.15, .15, fbm(P, 4, 2, 8)) * .55); return mixc(q, RAWD * .30, sstep(-.28, -.52, f_) * .8)
 HOT = V(1, .62, .4); EMB = lin("5a0d04")
-def boilc(P, c, L_, dr, k=.50):
+def ember(h):
+    """glow colour by heat 0..1: almost black red, blood red, orange, a small yellow core"""
+    c = np.tile(lin("2c0502").astype(F), (len(h), 1)); c = mixc(c, lin("8e1503"), sstep(.10, .50, h)); c = mixc(c, lin("e8560a"), sstep(.34, .70, h)); return mixc(c, lin("ffa733"), sstep(.70, .97, h) * .85)
+def boilc(P, c, L_, dr, k=.55):
     """red at the rim, hottest where the skin is thinnest, dark veins across"""
     q = boils(P, L_); dr = nrm(dr); h = n0(P)
     for x, y, z, r in L_: h = np.maximum(h, 1 - sstep(.25, 1.75, np.linalg.norm(P - V(x, y, z) - dr * r, axis=1) / r + .35 * noise(P, 26, 3)))
-    c = mixc(c, RAW * .55, sstep(.085, .015, q)); on_ = sstep(.012, -.002, q); g = on_ * h ** 1.2 * (1 - .75 * veins(P, 15, 6, .08)) * (.75 + .8 * fbm(P, 30, 3, 3)); g = np.clip(g, 0, 1); return mixc(c, mixc(tl(lin("9c1c06"), P), AMB * V(1, .60, .32), sstep(.2, .9, h)), on_ * sstep(.0, .4, g)), g * k
+    c = mixc(c, RAW * .55, sstep(.085, .015, q)); on_ = sstep(.012, -.002, q); g = on_ * h ** 1.2 * (1 - .75 * veins(P, 15, 6, .08)) * (.75 + .8 * fbm(P, 30, 3, 3)); g = np.clip(g, 0, 1); return mixc(c, ember(g), on_ * sstep(.0, .25, g)), sstep(.05, .9, g) * k
 # ---------------------------------------------------------------- joints
 SHO = {"R": (-.60, .02, 1.95), "L": (.58, .02, 1.93)}; ELB = {"R": (-.96, -.10, 1.55), "L": (.90, .02, 1.56)}; WRI = {"R": (-.84, -.72, 1.12), "L": (.74, -.52, 1.60)}
 LEGS = {}
@@ -59,7 +62,7 @@ def bodyc(P, N):
     c = mixc(c, bonec(P, .55), sstep(1.215, 1.245, z + .01 * noise(P, 20)) * sstep(1.32, 1.30, z) * sstep(.42, .5, y) * sstep(.16, .08, np.abs(P[:, 0])))
     w = wound(P); c = mixc(c, RAW * .8, sstep(.045, .0, w + .02 * noise(P, 30))); c = mixc(c, RAWD * .5, sstep(.0, -.05, w)); rb = ribs(P); c = mixc(c, bonec(P, .30), sstep(.007, .002, rb) * (w < .05)); em = sstep(-.05, -.12, w) * sstep(.008, .02, rb) * sstep(-.1, .3, fbm(P, 12, 2, 8)); c = mixc(c, EMB, em * .7)
     c = mixc(c, RAWD * .8, sstep(.30, .55, fbm(P, 7, 3, 51)) * sstep(1.7, 1.5, z) * .8); c = mixc(c, DIRT, sstep(1.15, .85, z) * .45); c, g = boilc(P, c, BT, (-.35, .85, .35)); return c, np.maximum(g, em * .12)
-part("Body", body, bodyc, (-.98, -.85, .60), (.95, 1.18, 2.42), .0095, 5200, lambda P: skin_m(P) * (.35 + .65 * skinon(P)) + .003 * skinon(P) + .003 * (1 - skinon(P)) * strands(P, SHO["L"], ELB["L"]))
+part("Body", body, bodyc, (-.98, -.85, .60), (.95, 1.18, 2.42), .0095, 4900, lambda P: skin_m(P) * (.35 + .65 * skinon(P)) + .003 * skinon(P) + .003 * (1 - skinon(P)) * strands(P, SHO["L"], ELB["L"]))
 # ---------------------------------------------------------------- arms
 def digs(w, u, side, n, L, r, spread):
     w, u, side = A_(*w), nrm(u).astype(float), nrm(side).astype(float); dn = np.cross(u, side); dn = dn if dn[2] < 0 else -dn; o = []
@@ -97,7 +100,7 @@ def arm(x, tris):
         else: q = mixc(skinc(P, .50), RAWD, sstep(.10, .40, fbm(P, 6, 3, 9)) * sstep(.2, .7, np.linalg.norm(P - V(*b), axis=1)) * .7); sp = spurs(P); q = mixc(q, RAWD * .8, sstep(.05, .006, sp) * .8); q = mixc(q, bonec(P, .45), sstep(.010, .002, sp)); q, g = boilc(P, q, BA, (-.95, -.05, .25))
         q = mixc(q, RAWD * .7, sstep(.03, .008, k) * .7); q = mixc(q, bonec(P, .40), sstep(.010, .001, k)); tip = np.minimum.reduce([np.linalg.norm(P - V(*C), axis=1) for _, _, C, _ in dg]); return mixc(q, RAWD * .5, sstep(.12 if not red else .06, .0, tip + .02 * noise(P, 30)) * .6), g
     X = np.array([a, b, c] + [p for d_ in dg for p in d_[:3]]); part("Arm" + x, fld, cl, X.min(0) - .33, X.max(0) + .33, .0075, tris, (lambda P: .0008 * fbm(P, 60, 2) + .0036 * np.where(raw(P)[0] < raw(P)[1], strands(P, T_(a), T_(b)), strands(P, T_(b), T_(c), 3))) if red else skin_m, .55 if red else .60); PARTS["Arm" + x]["raw"] = raw
-arm("R", 2600); arm("L", 2600)
+arm("R", 2520); arm("L", 2600)
 # bone blade: a flat scythe growing out of the elbow, sharp along the lower edge
 BLD = bez([(.90, .10, 1.55), (1.02, -.10, 1.86), (1.14, -.44, 2.10), (1.16, -.80, 2.12), (1.10, -1.12, 1.96)], 22); _bn = nrm(np.cross(BLD[21] - BLD[0], BLD[10] - BLD[0])).astype(float); BLN = _bn if _bn[0] > 0 else -_bn; BWD = np.interp(np.linspace(0, 1, 22), [0, .12, .4, .7, 1], [.050, .070, .108, .084, .004]); BTH = np.interp(np.linspace(0, 1, 22), [0, .3, .8, 1], [.046, .028, .014, .003])
 def blade(P):
@@ -127,7 +130,7 @@ def skull(P):
             L = L * (1 if (i, s) not in ((1, -1), (3, 1)) else .35); y = -.190 + x * x * 7; d = smin(d, chain(P, [T_(HC + V(s * x, y + .012, -.105)), T_(HC + V(s * x, y - .003, -.135)), T_(HC + V(s * x * .97, y, -.135 - .030 * L))], [.0115, .0095, .0035], .003)[0], .003)
     return d
 def skullc(P, N):
-    q = HL(P); d0 = skull0(P); c = bonec(P, .50); X = MX(q); c = mixc(c, RAWD * 1.2, sstep(.05, .22, fbm(P, 8, 3, 14)) * .65); f_ = flap(P); on_ = sstep(.002, .005, d0) * (f_ > -.01); c = mixc(c, RAWD, sstep(-.045, -.004, f_) * .85); c = mixc(c, skinc(P, .55, 6), np.clip(on_ * sstep(-.004, .006, f_), 0, 1)); so = ellipsoid((.066, -.172, .020), (.041, .075, .033))(X); c = mixc(c, RAWD * .5, sstep(.018, .004, so) * .8); c = mixc(c, lin("0e0604"), sstep(.004, -.004, so)); c = mixc(c, lin("0e0604"), sstep(.003, -.003, ellipsoid((.012, -.215, -.046), (.015, .06, .032))(X)))
+    q = HL(P); d0 = skull0(P); c = bonec(P, .50); X = MX(q); c = mixc(c, RAWD * 1.2, sstep(.05, .22, fbm(P, 8, 3, 14)) * .65); f_ = flap(P); on_ = sstep(.002, .005, d0) * (f_ > -.01); c = mixc(c, RAWD, sstep(-.045, -.004, f_) * .85); c = mixc(c, skinc(P, .55, 6), np.clip(on_ * sstep(-.004, .006, f_), 0, 1)); c = mixc(c, RAW * .62, sstep(.026, .008, np.abs(f_ + .004 + .010 * noise(P, 50, 2))) * (d0 > -.012) * .92); so = ellipsoid((.066, -.172, .020), (.041, .075, .033))(X); c = mixc(c, RAWD * .5, sstep(.018, .004, so) * .8); c = mixc(c, lin("0e0604"), sstep(.004, -.004, so)); c = mixc(c, lin("0e0604"), sstep(.003, -.003, ellipsoid((.012, -.215, -.046), (.015, .06, .032))(X)))
     tz = sstep(-.112, -.122, q[:, 2]) * (q[:, 1] < -.10); c = mixc(c, GUM_ * .6, sstep(-.085, -.108, q[:, 2]) * (q[:, 1] < -.10) * (1 - tz) * .7); c = mixc(c, mixc(tl(lin("b79c62"), P), DIRT, .3 + fbm(P, 25, 2)), tz); c = mixc(c, RAWD * .5, sstep(-.10, -.135, q[:, 2]) * (q[:, 1] > -.10) * .9); g = sstep(.075, .015, np.minimum.reduce([np.linalg.norm(P - V(*e), axis=1) for e in EY])) * (so < .01) * .04; return mixc(c, AMB * HOT, g * 3), g
 part("Skull", skull, skullc, T_(HC - .28), T_(HC + .28), .0042, 2700, lambda P: bone_m(P) * .7, .52)
 JP = [(.118, .01, -.085), (.114, -.02, -.200), (.080, -.115, -.248), (.032, -.178, -.255), (0, -.186, -.252)]
@@ -155,12 +158,12 @@ def bands(P): return np.minimum.reduce([chain(P, [T_(A_(*SAC[0]) + A_(math.sin(a
 def heat(P): h = n0(P); [np.maximum(h, 1 - sstep(.10, 1.9, np.linalg.norm(P - V(*p), axis=1) / r + .34 * noise(P, 14, i)), out=h) for i, (c, p, r) in enumerate(SBP)]; return h
 def sac(P): v1, v2 = sacv(P); d = smin(sac0(P), boils(P, SB) - .010 * noise(P, 13, 2), .075); d = smin(d, bands(P), .035); return d - .009 * v1 - .0035 * v2 - .010 * fbm(P, 5, 2) + .006 * np.abs(np.sin(P[:, 1] * 26 + 5 * noise(P, 3, 4))) * sstep(1.3, .8, P[:, 1])
 def sacc(P, N):
-    v1, v2 = sacv(P); h = heat(P); n = fbm(P, 6, 3, 3); c = mixc(tl(lin("9a7a68"), P), lin("5c3b38"), .42 + 1.2 * n); c = mixc(c, SK, sstep(.02, .30, fbm(P, 4, 3, 17)) * .6); c = mixc(c, lin("5a2420"), sstep(.0, .35, h) * .75); b = bands(P); c = mixc(c, mixc(tl(RAW * .8, P), lin("a58872"), .4 + strands(P, (0, .6, 1.17), (0, 1.8, 1.17), 5)), sstep(.022, -.004, b) * .85); c = mixc(c, lin("4a1c2c"), np.maximum(v1 * .70, v2 * .42) * (1 - .3 * h))
+    v1, v2 = sacv(P); h = heat(P); n = fbm(P, 6, 3, 3); c = mixc(tl(lin("8d6a5a"), P), lin("4a2529"), .42 + 1.5 * n); c = mixc(c, SK * .85, sstep(.04, .28, fbm(P, 4, 3, 17)) * .65); c = mixc(c, lin("571a20"), sstep(.10, .32, fbm(P, 9, 3, 61)) * .6); c = mixc(c, lin("7f7448"), sstep(.16, .40, fbm(P, 7, 3, 71)) * .5); c = mixc(c, lin("5a2420"), sstep(.0, .35, h) * .75); b = bands(P); c = mixc(c, mixc(tl(RAW * .8, P), lin("a58872"), .4 + strands(P, (0, .6, 1.17), (0, 1.8, 1.17), 5)), sstep(.022, -.004, b) * .85); c = mixc(c, lin("3e1626"), np.maximum(v1 * .92, v2 * .75) * (1 - .2 * h))
     dk = n0(P)
     for i, (cc, p, r) in enumerate(SBP):                                                                                    # something dark curled up inside the larger blisters
         if r >= .10: a = i * 1.7; t1 = nrm(np.cross(p - cc, (math.sin(a), .3, math.cos(a)))).astype(float); t2 = nrm(np.cross(p - cc, t1)).astype(float); pts = [T_(p + t1 * math.cos(q) * r * .30 + t2 * math.sin(q) * r * .30 - (p - cc) * .06) for q in np.linspace(0, 4.0, 6)]; dk = np.maximum(dk, sstep(r * .10, -r * .06, chain(P, pts, list(np.array([.20, .17, .14, .11, .08, .04]) * r))[0]))
-    e = np.clip((h ** 1.8 + .10 * h) * (1 - .70 * v1) * (1 - .45 * v2) * (1 - .62 * dk) * (.8 + .7 * fbm(P, 18, 2, 6)), 0, 1) * sstep(.0, .02, b); hot = mixc(tl(lin("9c1c06"), P), AMB * V(1, .60, .32), sstep(.15, .85, h * (1 - .4 * dk))); c = mixc(c, hot, sstep(.02, .45, e)); return mixc(c, DIRT, sstep(.85, .62, P[:, 2]) * .5), e * .55
-part("Sac", sac, sacc, (-.78, .40, .48), (.78, 2.1, 1.88), .011, 2700, lambda P: .0020 * fbm(P, 34, 3, 3) - .0012 * sstep(.12, 0, np.abs(noise(P, 48, 9))) + .0016 * sacv(P)[1], .46)
+    e = np.clip((h ** 2.2 + .08 * h) * (1 - .80 * v1) * (1 - .60 * v2) * (1 - .62 * dk) * (.8 + .7 * fbm(P, 18, 2, 6)), 0, 1) * sstep(.0, .02, b); hot = ember(np.clip(e * 1.15, 0, 1)); c = mixc(c, hot, sstep(.02, .30, e)); return mixc(c, DIRT, sstep(.85, .62, P[:, 2]) * .5), sstep(.04, .85, e) * .55
+part("Sac", sac, sacc, (-.78, .40, .48), (.78, 2.1, 1.88), .011, 2620, lambda P: .0020 * fbm(P, 34, 3, 3) - .0012 * sstep(.12, 0, np.abs(noise(P, 48, 9))) + .0016 * sacv(P)[1], .46)
 # ---------------------------------------------------------------- six legs: raw thigh, a doubled shin of two people's bones, a chipped spike
 def leg(i, n):
     a, b, c, e = LEGS[n]; out_ = A_(np.sign(a[0]), 0, 0); u = nrm(c - b).astype(float); sd = nrm(np.cross(u, (0, 0, 1))).astype(float) * .032; ft = nrm(b - a).astype(float); m = (a + b) / 2 + A_(0, 0, .03); fw = np.cross(sd / .032, u); wr_ = [b * (1 - t) + c * t for t in (.52, .60)]
@@ -186,18 +189,17 @@ part("Spurs", spurs, lambda P, N: (mixc(bonec(P, .45), RAWD, sstep(.05, .3, fbm(
 _ra, _rb = A_(*SHO["R"]), A_(*ELB["R"]); shb = lambda P: smin(torso0(P), chain(P, [T_(_ra), T_((_ra + _rb) / 2), T_(_rb)], [.232, .212, .205], .07)[0], .08); _n = nrm((1.0, .12, -.62))
 def fold(P): x, y, t = along(P, T_(_ra), T_(_rb)); return .010 * noise(P * V(1.3, 1.3, .35), 11, 3) + .006 * np.sin(np.arctan2(y, x) * 9 + t * 14 + 3 * noise(P, 5, 2)) * (P[:, 0] < -.55) + .007 * np.sin((P[:, 0] * .8 + P[:, 2]) * 34 + 4 * noise(P, 4, 5)) * sstep(1.85, 1.5, P[:, 2])
 def shirtcut(P):
-    x, y, t = along(P, T_(_ra), T_(_rb)); r = P @ _n - float(_n.dot(V(-.10, 0, 1.80))) + .06 * noise(P, 8, 3) + .018 * noise(P, 34, 4); lowe = 1.43 - P[:, 2] + .13 * noise(P * V(1, 1, .3), 10, 8) + .03 * noise(P, 34, 9); sl = np.where(P[:, 0] < -.62, t - .30 + .09 * noise(np.stack([x, y, t * .2], 1), 11, 5) + .02 * noise(P, 40, 6), -1.)
+    x, y, t = along(P, T_(_ra), T_(_rb)); r = P @ _n - float(_n.dot(V(-.10, 0, 1.80))) + .06 * noise(P, 8, 3) + .018 * noise(P, 34, 4); lowe = 1.41 - P[:, 2] + .20 * noise(P * V(1, 1, .3), 9, 8) + .06 * noise(P * V(1, 1, .35), 26, 9) + .02 * noise(P * V(1, 1, .4), 70, 10); sl = np.where(P[:, 0] < -.62, t - .30 + .09 * noise(np.stack([x, y, t * .2], 1), 11, 5) + .02 * noise(P, 40, 6), -1.)
     ho = .055 - np.minimum(np.linalg.norm(P - V(-.27, -.44, 1.62), axis=1), np.linalg.norm(P - V(-.36, .33, 1.72), axis=1)) + .04 * noise(P, 17, 7); return smax(smax(smax(r, lowe, .006), sl, .006), np.maximum(ho, .030 - boils(P, BT) + .012 * noise(P, 30, 2)), .004)
 SHIRT = lambda P: smax(np.abs(shb(P) - .020 - fold(P)) - .0065, shirtcut(P), .004)
 def weave(u, v):
     """plaid: wide dark bands both ways (darker where they cross), a thin pale and a thin black line"""
     a, b = (u / .150) % 1, (v / .150) % 1; W = lambda x, c, w: sstep(w + .018, w - .018, np.abs(x - c)); return W(a, .22, .17), W(b, .22, .17), np.maximum(W(a, .66, .022), W(b, .66, .022)), np.maximum(W(a, .82, .030), W(b, .82, .030))
 def plaidc(P, u, v, n): A, B, W1, W2 = weave(u, v); c = tl(lin("8a2a20"), P); c = mixc(c, lin("1c1a1f"), .55 * A); c = mixc(c, lin("1c1a1f"), .55 * B); c = mixc(c, lin("c9b48c"), .62 * W1); c = mixc(c, lin("121114"), .65 * W2); c = c * (1 + .22 * noise(np.stack([u, v * .1, n0(P)], 1).astype(F), 260, 3) + .22 * noise(np.stack([u * .1, v, n0(P)], 1).astype(F), 260, 4))[:, None]; return mixc(c, lin("6d5a4c"), sstep(-.2, .35, n) * .35)
-def ragc(P, N): n = fbm(P, 7, 3, 2); return mixc(mixc(plaidc(P, P[:, 0] + P[:, 1], P[:, 2], n), RAWD * .55, sstep(.12, .30, fbm(P, 6, 3, 31)) * .7), DIRT, .22), n0(P)
 def shirtc(P, N):
     j = .010 * noise(P, 9, 4); x, y, t = along(P, T_(_ra), T_(_rb)); hd = sstep(-.02, .02, 0 * j); yoke = P[:, 2] > 2.03 + .10 * np.abs(P[:, 1]); slv = (P[:, 0] < -.60 - .16 * (P[:, 2] - 1.9)) & ~yoke; u = np.arctan2(P[:, 0], -P[:, 1] - .02) * .46; v = P[:, 2]; u = np.where(yoke, P[:, 0], np.where(slv, np.arctan2(y, x) * .215, u)); v = np.where(yoke, P[:, 1] * .8 - P[:, 2] * .5, np.where(slv, t, v)); n = fbm(P, 7, 3, 2); c = plaidc(P, u + j, v + j, n); ys = np.abs(P[:, 2] - 2.03 - .10 * np.abs(P[:, 1])); ss_ = np.abs(P[:, 0] + .60 + .16 * (P[:, 2] - 1.9)) + yoke * 1.; c = mixc(c, lin("140e0d"), np.maximum(sstep(.009, .003, ys), sstep(.009, .003, ss_)) * .7)
     ed = shirtcut(P); c = mixc(c, lin("9a7a62"), sstep(-.016, -.003, ed) * .5); c = mixc(c, RAWD * .55, sstep(.10, .30, fbm(P, 5, 3, 31)) * .8); return mixc(c, DIRT, sstep(1.75, 1.40, P[:, 2]) * .45 + .15), n0(P)
-part("Shirt", SHIRT, shirtc, (-1.05, -.75, 1.25), (.32, .55, 2.36), .0065, 1800, cloth_m, .86)
+part("Shirt", SHIRT, shirtc, (-1.05, -.75, 1.25), (.32, .55, 2.36), .0065, 2150, cloth_m, .86)
 # ---------------------------------------------------------------- belt, chain, hanging cloth
 BZ = lambda y: 1.115 + .33 * (y + .60); BB = lambda P: smin(ellipsoid((0, -.16, 1.40), (.50, .47, .40))(P), smin(ellipsoid((0, -.02, 1.78), (.54, .35, .33))(P), ellipsoid((0, .12, 1.12), (.40, .40, .22))(P), .12), .16); BP = lambda P: P[:, 2] - BZ(P[:, 1]) - .03 * P[:, 0]
 belt = lambda P: smax(np.abs(np.minimum(BB(P), body0(P)) - .020) - .012, np.abs(BP(P)) - .046, .006)
@@ -214,21 +216,26 @@ CHP = bez([on(x, z, .055) for x, z in ((-.48, 2.06), (-.38, 1.95), (-.24, 1.80),
 for x0, x1, dz in ((-.42, -.06, .22), (.10, .42, .17)): p0, p1 = on(x0, 1.14, .05), on(x1, 1.14, .05); I += links2(bez([p0, (p0 + p1) / 2 + A_(0, -.06, -dz), p1], 30), .040, .0105, 8, 3)
 NCH.append(len(I)); HK = on(.36, 1.13, .06); I += links2(bez([HK, HK + A_(.03, -.03, -.16), HK + A_(.03, -.03, -.30)], 12), .040, .0110, 8, 3); NCH.append(len(I)); an = np.linspace(-1.3, 3.0, 13); q = HK + A_(.03, -.03, -.41); I.append((np.stack([q[0] + .068 * np.cos(an), np.full(13, q[1]), q[2] - .068 * np.sin(an) - .01], 1), np.r_[np.full(9, .020), .018, .015, .010, .003], 6, 1, (0, 1, 0), 1))
 strips("Chain", I, lambda P, N: (mixc(mixc(tl(lin("6d6860"), P), RUST, .55 + 1.6 * noise(P, 26)), DIRT, sstep(.1, .5, noise(P, 60, 3)) * .6), n0(P)), lambda P: .0008 * noise(P, 90), .50, lambda P: np.clip(.6 - 1.4 * np.clip(noise(P, 26) + .1, 0, 1), 0, 1)); I = []
-def sink(a, f=None, deep=.030):
-    a = np.array(a, float); f = f or body0
-    for _ in range(25):
-        d = float(f(V(*a)[None])[0])
-        if abs(d + deep) < .004: break
-        g = np.array([float(f(V(*(a + e))[None])[0] - f(V(*(a - e))[None])[0]) for e in np.eye(3) * .01]); a = a - g / max(np.linalg.norm(g), 1e-6) * float(np.clip(d + deep, -.10, .10))
-    return T_(a)
-def rag2(a, d, L, w, wob, n, fd, flat, cell, sides=4): p, r, _, f_, f2 = rag(rng, a, d, L, w, wob, n, fd, flat); u = np.linspace(0, 1, n); r = w * (1 - rng.uniform(.25, .75) * u ** 2) * (1 + .16 * np.sin(u * 13 + rng.uniform(0, 6))); r[0] *= .85; r[-1] *= rng.uniform(.25, .8); return p, r, sides, f_, f2, cell
-RGA = []
-for lay, (nr, L0, L1, dz) in enumerate(((22, .34, .62, -.05), (17, .20, .42, -.02))):
-    for i in range(nr): a = (-1 + 2 * (i + .5 * lay) / (nr - 1)) * 2.05; q = A_(math.sin(a) * .50, -math.cos(a) * .55 - .08, 0); q[2] = BZ(q[1]) + dz; RGA.append(a); I.append(rag2(sink(q, None, .012 - .014 * lay), (math.sin(a) * .06, -math.cos(a) * .05, 0), rng.uniform(L0, L1), rng.uniform(.058, .092), .06, 6, (math.cos(a), math.sin(a), 0), .07, i % 7 + 7 * lay))
-def denimc(P, N): n = fbm(P, 8, 3); z = P[:, 2]; c = mixc(tl(lin("4b5766"), P), lin("232a33"), .42 + 1.2 * n); c = c * (1 + .35 * noise(P * V(1, 1, .06), 210, 3) + .22 * noise(P * V(.1, .1, 1), 170, 4))[:, None]; c = mixc(c, lin("98a0a6"), sstep(.10, .38, fbm(P * V(1, 1, .5), 12, 3, 8)) * .55); c = mixc(c, RAWD * .7, sstep(.18, .34, fbm(P, 5, 3, 31)) * .7); return mixc(c, DIRT, .15 + sstep(1.0, .60, z) * .55), n0(P)
-strips("Skirt", I, denimc, cloth_m, .88); I = []
-for i in range(11): t = i / 10; an_ = -.4 + 5.4 * t; ax_, f1_, s1_ = frame(V(*_rb) - V(*_ra), (0.13, -1, .21)); c_ = _ra + (_rb - _ra) * .50; d_ = (s1_ * math.cos(an_) + f1_ * math.sin(an_)).astype(float); I.append(rag2(sink(c_ + d_ * .22, shb, -.010), d_ * .03, rng.uniform(.14, .32), rng.uniform(.040, .070), .06, 6, np.cross(ax_, d_), .08, i % 5))
-for i in range(7): x = -.44 + i * .085; I.append(rag2(on(x, 1.50 + .05 * (i % 2), .018), (0, -.01, 0), rng.uniform(.12, .26), rng.uniform(.040, .065), .05, 6, (1, 0, 0), .08, i % 5))
-strips("ShirtRags", I, ragc, cloth_m, .86); I = []
+# torn denim: one hanging sheet with folds, slits and holes, open around the front thighs
+def skp(P):
+    """depth under the belt line, angle round the body (0 = front, + = its left), the point straight up at the belt"""
+    zb = BZ(P[:, 1]) + .03 * P[:, 0] - .012; return zb - P[:, 2], np.arctan2(P[:, 0], -P[:, 1] - .06), np.stack([P[:, 0], P[:, 1], zb], 1).astype(F)
+SLIT = ((-1.52, .20, .10), (-1.05, .06, .13), (-.62, .22, .08), (-.24, .10, .10), (.17, .24, .09), (.52, .05, .14), (.98, .17, .11), (1.45, .10, .10)); SHOLE = ((-.82, .19, .045), (-.05, .15, .030), (.33, .21, .050), (.74, .12, .034), (-.42, .12, .026), (1.22, .13, .036))
+def skirtcut(P):
+    dz, th, _ = skp(P); n = .045 * noise(P * V(1, 1, .35), 8, 8) + .020 * noise(P * V(1, 1, .4), 30, 9) + .009 * noise(P * V(1, 1, .3), 85, 10); a = np.stack([th * .5, dz, n0(P)], 1).astype(F)
+    c = dz - .47 - .20 * noise(np.stack([th * .5, n0(P), n0(P)], 1).astype(F), 5.5, 4) - 1.6 * n
+    for t, z0, w in SLIT: c = np.maximum(c, np.where(dz > z0 - .02, (dz - z0) * w * .75 - np.abs((th - t) * .5 + .25 * n), -.05))
+    for t, z, rr in SHOLE: c = np.maximum(c, rr - np.hypot((th - t) * .5, (dz - z) * .8) + .35 * n)
+    c = np.maximum(c, (np.abs(th) - 2.0) * .5 + .4 * n)
+    for k in "LR": c = np.maximum(c, .045 - PARTS["Leg_Front_" + k]["raw"](P)[0] + .5 * n)
+    return c
+def skirtf(P):
+    dz, th, Q = skp(P); u = np.clip(dz, 0, .7); pl = np.sin(th * 13 + 1.6 * noise(np.stack([th * .5, dz * .25, n0(P)], 1).astype(F), 4, 3)); o = .016 + .15 * u + sstep(.0, .28, u) * (.026 * pl + .010 * np.sin(th * 31 + 2 * noise(P, 4, 6))) + .010 * noise(P, 9, 12) * sstep(.02, .12, u); return smax(smax((np.abs(BB(Q) - o) - .0068) * .85, -dz - .015, .004), skirtcut(P) * .8, .004)
+def denimc(P, N):
+    dz, th, _ = skp(P); u = (th * .52).astype(F); w = np.stack([u, dz, n0(P)], 1).astype(F); n = fbm(P, 6, 3); c = mixc(tl(lin("44536a"), P), lin("1a212d"), .45 + 1.3 * n); c = c * (1 + .30 * noise(w * V(1, .06, 1), 230, 3) + .20 * noise(w * V(.08, 1, 1), 190, 4))[:, None]
+    c = mixc(c, lin("8d9aa8"), sstep(.05, .35, fbm(w * V(1, .5, 1), 9, 3, 8)) * .28); ed = skirtcut(P); c = mixc(c, lin("a9adaa"), sstep(-.022, -.004, ed + .010 * noise(w * V(1, .1, 1), 160, 5)) * .75)                         # worn pale, white threads along every tear
+    for a in (-1.18, 1.10): q = np.abs(u - a * .52); c = mixc(c, lin("141a22"), sstep(.006, .002, q) * .8); c = mixc(c, lin("a5763a"), sstep(.0035, .0015, np.abs(q - .013)) * (np.sin(dz * 520) > -.3) * .8)                                         # side seams with orange stitches
+    c = mixc(c, RAWD * .55, sstep(.10, .28, fbm(P, 5, 3, 31)) * .85); return mixc(c, DIRT, .10 + sstep(.12, .42, dz) * .50), n0(P)
+part("Skirt", skirtf, denimc, (-.86, -.92, .28), (.86, .62, 1.46), .0066, 2150, cloth_m, .88); I = []
 for i, (x, y) in enumerate(((.118, -.02), (-.118, -.02), (.112, -.07), (-.110, -.06), (.095, -.115), (-.10, -.10))): I.append((bez([T_(HC + V(x, y, -.05)), T_(HC + V(x * .97, y + .008, -.13)), T_(HC + V(x * .96, y - .012, -.215))], 6), [.016, .007, .005, .005, .007, .015], 4, .7, (1, 0, 0), i % 3))
 strips("JawStrings", I, lambda P, N: (tl(RAWD * 1.7, P) * (1 + .9 * noise(P, 40))[:, None], n0(P)), None, .35); del I
