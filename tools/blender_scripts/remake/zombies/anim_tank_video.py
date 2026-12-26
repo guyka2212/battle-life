@@ -25,7 +25,7 @@ for e in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
     except TypeError: pass
 sc.eevee.taa_render_samples = 10; sc.render.resolution_x, sc.render.resolution_y = 960, 540; sc.view_settings.view_transform = 'AgX'
 # (seconds, camera yaw, time rate, Walker beside it, camera distance, text)
-SEC = [(3.3, 90, 1, 0, 6.6, "TANK at the game's 1.6 m/s"), (3.3, 25, 1, 0, 6.6, "TANK at the game's 1.6 m/s"), (2.2, 180, 1, 0, 6.6, "TANK at the game's 1.6 m/s"), (2.2, 90, .5, 0, 6.6, "half speed"), (3.3, -18, 1, 1, 7.6, "WALKER 2.0 m/s     TANK 1.6 m/s")]
+SEC = [(3.3, 90, 1, 0, 8.4, "TANK at the game's 1.6 m/s"), (3.3, 25, 1, 0, 8.4, "TANK at the game's 1.6 m/s"), (2.2, 180, 1, 0, 8.4, "TANK at the game's 1.6 m/s"), (2.2, 90, .5, 0, 8.4, "half speed"), (3.3, -18, 1, 1, 7.6, "WALKER 2.0 m/s     TANK 1.6 m/s")]
 T = [(s, i / 60) for s in SEC for i in range(round(s[0] * 60))]; result["frames"] = len(T)
 def pose(r, act, t):
     fps = 60; a0, a1 = act.frame_range; x = a0 + (t * fps) % (a1 - a0); r.animation_data.action = act; r.animation_data.action_slot = act.slots[0]; sc.frame_set(int(x), subframe=x % 1); P = [b.matrix_basis.copy() for b in r.pose.bones]; r.animation_data.action = None

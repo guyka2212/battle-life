@@ -10,8 +10,8 @@ ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; D = ROOT 
 for f in ("zsdf.py", "tank_skin.py", "tank_head.py", "tank_garments.py", "tank_parts.py", "zbake.py", "tank_paint.py"): exec(open(D + f, encoding="utf-8").read())
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Tank_v2"); bpy.context.scene.collection.children.link(scol)
-CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"coat": (2400, .9), "pants": (1450, .9)}; CSLOT = {"coat": JACKET, "pants": PANTS}; THICK = {"coat": .0042, "pants": .0036}
-BUD = dict(head=2700, teeth=760, gums=150, eyes=80, masseter=160, helmet=1250, shield=110, chin=110, body=2700, handR=1300, glove=1450, knuckles=240, nailR=130, nailL=50, bootL=760, bootR=800, soleL=400, soleR=400, straps=560, belt=380, tank=600, frame=480, mask=600, hose=460, lamp=180, wrap=850, coupling=240, pus=850)
+CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"coat": (2250, .9), "pants": (1450, .9)}; CSLOT = {"coat": JACKET, "pants": PANTS}; THICK = {"coat": .0042, "pants": .0036}
+BUD = dict(head=2700, teeth=760, gums=150, eyes=80, masseter=160, helmet=1250, shield=110, chin=110, body=3500, handR=1300, glove=1450, knuckles=240, nailR=130, nailL=50, bootL=760, bootR=800, soleL=400, soleR=400, straps=520, belt=380, tank=900, frame=480, mask=600, hose=460, lamp=180, wrap=1000, coupling=240, pus=850)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -63,13 +63,17 @@ def biggest(v, q):
         m = np.minimum(lab[e[:, 0]], lab[e[:, 1]]); l2 = lab.copy(); np.minimum.at(l2, e[:, 0], m); np.minimum.at(l2, e[:, 1], m); l2 = l2[l2]
         if (l2 == lab).all(): break
         lab = l2
-    return q[lab[q[:, 0]] == np.bincount(lab).argmax()]
+    c = np.bincount(lab[q[:, 0]], minlength=len(lab)); return q[c[lab[q[:, 0]]] >= 400]          # islands of skin inside a torn hem or a hole stay
 def tris4(n): v, q = MS[n]; return v, np.concatenate([q[:, :3], q[:, [0, 2, 3]]])
-OCC = {"body": (cl, .050), "head": (cl + [tris4("helmet")], .030), "bootL": (cl + [tris4("body"), tris4("bootL")], .022), "bootR": (cl + [tris4("body"), tris4("bootR")], .022), "straps": (cl + [tris4("body"), tris4("straps")], .004), "belt": (cl + [tris4("body"), tris4("belt")], .004), "wrap": ([tris4("handR"), tris4("body"), tris4("wrap")], .006), "frame": (cl + [tris4("tank"), tris4("frame")], .006)}
+OCC = {"body": (cl, .050), "head": (cl + [tris4("helmet")], .030), "bootR": (cl + [tris4("body"), tris4("bootR")], .022)}
+LIE = {"straps": lambda p: smin(trunk0(canon(p)), neck_f(p), .03), "belt": lambda p: trunk0(canon(p)), "wrap": lambda p: arm_f(p, "R")}          # what each band lies on: only the face against it goes
+def open_(P): c = GARMENTS["coat"]["clip"](P); return np.where(isarm(P), c, np.minimum(c, GARMENTS["pants"]["clip"](P)))          # > 0 where no cloth lies over this spot, else minus the distance to the next hem or hole
 for n, (v, q) in MS.items():
-    if n in OCC: oc, mg = OCC[n]; k = visible(v[q].mean(1), quadn(v, q), bvh(oc), mg); INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
+    if n in OCC: oc, mg = OCC[n]; k = visible(v[q].mean(1), quadn(v, q), bvh(oc), mg); k |= (open_(v[q].mean(1)) > -.085) if n == "body" else (GARMENTS["pants"]["clip"](v[q].mean(1)) > -.16) if n[:4] == "boot" else False; INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
+    if n in LIE: c = v[q].mean(1); m = quadn(v, q); k = (LIE[n](c + m * .004) - LIE[n](c)) / .004 > -.75; k |= LIE[n](c) > (.012 if n == "wrap" else .030); q = q[k]; INFO["cull_" + n] = round(float(1 - k.mean()), 2)
     if n in ("head", "body"): q = biggest(v, q)
     src[n] = low_part(n, v, q, BUD[n], False, scol)
+    if n[:4] in ("boot", "sole"): z_ = arr(src[n].data, "vertices", "co", 3); z_[:, 2] = np.maximum(z_[:, 2], .003 if n[:4] == "boot" else 0); src[n].data.vertices.foreach_set("co", z_.ravel()); src[n].data.update()          # nothing below the floor
     if n in ("body", "handR", "glove", "head"): INFO["turned_" + n] = turn_edges(src[n], PARTS[n]["f"])
 tick("low")
 # ---------------------------------------------------------------- cloth: outer sheet now, inner side and rim after the bake (they share its texture)
@@ -123,6 +127,7 @@ def shell(n):
     o = src[n]; me = o.data; v = arr(me, "vertices", "co", 3); t = arr(me, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2); nl = np.array([c.vector for c in me.corner_normals], F).reshape(-1, 3, 3); vn_ = vnorm(v, t); rv = restv(o); th = THICK[n]; vi_ = v - vn_ * th
     fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM) >= 5 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
     if n == "coat": c_ = v[t].mean(1); vis |= (c_[:, 0] < -.20) & (c_[:, 2] > 1.55) | (c_[:, 2] < 1.10)                              # torn armhole and hem: the inside shows as he swings
+    vis |= GARMENTS[n]["clip"](rv[t].mean(1)) > -.11                                                                                     # and all round every hem and hole
     e = {}; [e.setdefault((min(a, b), max(a, b)), []).append((i, k)) for i, tr in enumerate(t.tolist()) for k, (a, b) in enumerate(((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])))]; bd = [x[0] for x in e.values() if len(x) == 1]
     if n == "pants":                                                           # an edge that only exists because the hidden part was dropped needs no rim
         g = CL[n]; ee = np.sort(np.concatenate([g["t"][:, [0, 1]], g["t"][:, [1, 2]], g["t"][:, [2, 0]]]), 1); u, c_ = np.unique(ee, axis=0, return_counts=True); bv = np.unique(u[c_ == 1]); kd = KDTree(len(bv)); [kd.insert(g["v"][i].tolist(), 0) for i in bv]; kd.balance(); bd = [(i, k) for i, k in bd if kd.find(((v[t[i, k]] + v[t[i, (k + 1) % 3]]) / 2).tolist())[2] < .011]
@@ -182,7 +187,17 @@ PNAME = dict(head="Head", teeth="Teeth", gums="GumsTongue", eyes="Eyes", massete
 for n, o in sorted(pc.items(), key=lambda x: x[0] != "coat"): skin_(o, PARTS[n]["bone"] if n in PARTS else None, n == "pus", 15 if n == "coat" else 0, n in ("straps", "hose")); o.name = o.data.name = "ZP_" + PNAME[n]
 tick("weights")
 # ---------------------------------------------------------------- maps
-YX = YX.astype(np.int32); aoL = contact_ao(list(pc.values()), list(pc.values()), min(1024, RES), dist=.12, samples=20); nA = aoL.shape[0]; aoL = np.mean([np.roll(aoL, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)], 0); fy, fx = [np.clip((YX[:, i] + .5) * nA / R - .5, 0, nA - 1.001) for i in (0, 1)]; iy, ix = fy.astype(int), fx.astype(int); fy, fx = fy - iy, fx - ix; ca = np.clip((aoL[iy, ix] * (1 - fx) + aoL[iy, ix + 1] * fx) * (1 - fy) + (aoL[iy + 1, ix] * (1 - fx) + aoL[iy + 1, ix + 1] * fx) * fy, 0, 1).astype(F); del fy, fx, iy, ix; AO = np.clip(FAO.astype(F) * (.25 + .75 * ca), 0, 1); y_, x_ = YX[:, 0].astype(int), YX[:, 1].astype(int); lin = (y_ // SS) * RES + x_ // SS; cnt = np.bincount(lin, minlength=RES * RES).astype(F); mk = (cnt > 0).reshape(RES, RES); tick("ao")
+YX = YX.astype(np.int32); y_, x_ = YX[:, 0].astype(int), YX[:, 1].astype(int); lin = (y_ // SS) * RES + x_ // SS; cnt = np.bincount(lin, minlength=RES * RES).astype(F); mk = (cnt > 0).reshape(RES, RES)
+def ao_bake(targets, dist, samples):
+    """contact shadows at full size, with NO margin: the margin of one piece used to run over the small islands of another (dark triangles on the skin). Smoothed only between texels that are neighbours on the body too"""
+    sc = bpy.context.scene; e0 = sc.render.engine; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; w = sc.world or bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = dist
+    im = bpy.data.images.new("ao", RES, RES, is_data=True, float_buffer=True); im.pixels.foreach_set(np.full(RES * RES * 4, -1, F)); m = bpy.data.materials.new("aobake"); m.use_nodes = True; n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = im; m.node_tree.nodes.active = n
+    for o in targets: o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set("material_index", np.zeros(len(o.data.polygons), np.int32)); activate(o); bpy.ops.object.bake(type='AO', margin=0, use_clear=False)
+    a = np.empty(RES * RES * 4, F); im.pixels.foreach_get(a); sc.render.engine = e0; a = a.reshape(RES, RES, 4)[..., 0]; Pm = np.stack([np.bincount(lin, weights=PP[:, k], minlength=RES * RES) for k in range(3)], 1).astype(F) / np.maximum(cnt, 1)[:, None]; Pm = Pm.reshape(RES, RES, 3); ok = (a >= 0) & mk; sm = np.zeros_like(a); wt = np.zeros_like(a)
+    for i in range(-3, 4):
+        for j in range(-3, 4): b = np.roll(a, (i, j), (0, 1)); k = np.roll(ok, (i, j), (0, 1)) & (np.abs(np.roll(Pm, (i, j), (0, 1)) - Pm).max(2) < .007); sm += np.where(k, b, 0); wt += k
+    return np.where(wt > 0, sm / np.maximum(wt, 1), 1).ravel()
+ca = np.clip(ao_bake(list(pc.values()), .12, 12)[lin], 0, 1).astype(F); AO = np.clip(FAO.astype(F) * (.25 + .75 * ca), 0, 1); tick("ao")
 def tex_of(v): a = np.stack([np.bincount(lin, weights=v[:, i], minlength=RES * RES) for i in range(v.shape[1])], 1).astype(F) / np.maximum(cnt, 1)[:, None]; return dilate(a.reshape(RES, RES, -1), mk, 8)
 nn = tex_of(TN.astype(F)); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6); nn[np.linalg.norm(nn, axis=2) < .5] = (0, 0, 1); I_ = {"n": save_png(TEXD + "/T_Zombie_Tank_Normal.png", nn * .5 + .5)}; del nn, TN
 CH = np.array_split(np.arange(len(SL)), max(1, len(SL) // 700000 + 1)); out = {vn: (np.zeros((len(SL), 3), F), np.zeros((len(SL), 3), F)) for vn in VAR}; mm = np.zeros((len(SL), 4), F); rg = np.zeros(20, F); [rg.__setitem__(k, v) for k, v in ROUGHV.items()]

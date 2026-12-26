@@ -1,0 +1,24 @@
+{
+ "fps": 60,
+ "note": "speed = natural ground speed in m/s at playback rate 1 and model scale 1; contacts are clip phases 0..1 [down, up]; draft clips are not used by the game yet",
+ "clips": [
+  {
+   "clip": "A_Zombie_Walk",
+   "frames": 66,
+   "fps": 60,
+   "seconds": 1.1,
+   "loop": true,
+   "speed": 1.6,
+   "contacts": {
+    "left": [
+     0.505,
+     0.085
+    ],
+    "right": [
+     0.0,
+     0.59
+    ]
+   }
+  }
+ ]
+}
