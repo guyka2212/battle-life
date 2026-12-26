@@ -10,6 +10,9 @@ namespace BattleLife.Zombies
         /// Waves 10, 20, 30 ... bring a boss.
         public static bool IsBossWave(int stage) => stage >= Every && stage % Every == 0;
 
+        /// A wave ends when every zombie and the boss are dead.
+        public static bool WaveCleared(int zombiesAlive, int bossesAlive) => zombiesAlive <= 0 && bossesAlive <= 0;
+
         /// Normal zombies in a stage: about half on a boss wave.
         public static int ZombiesInStage(int stage) =>
             IsBossWave(stage) ? Mathf.CeilToInt(ZombiesRules.ZombiesInStage(stage) * 0.5f) : ZombiesRules.ZombiesInStage(stage);

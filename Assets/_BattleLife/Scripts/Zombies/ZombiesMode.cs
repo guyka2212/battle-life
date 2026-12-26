@@ -214,7 +214,7 @@ namespace BattleLife.Zombies
                     }
                     yield return new WaitForSeconds(Mathf.Max(0.25f, 1.2f - Stage * 0.05f));
                 }
-                while ((ZombieAI.Alive > 0 || BossAI.Alive > 0) && !RunOver) yield return null;   // a boss wave ends with him
+                while (!BossRules.WaveCleared(ZombieAI.Alive, BossAI.Alive) && !RunOver) yield return null;   // a boss wave ends with him
                 for (NextStageIn = breakBetweenStages; NextStageIn > 0 && !RunOver; NextStageIn -= Time.deltaTime) yield return null;
                 NextStageIn = 0;
             }

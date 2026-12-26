@@ -72,14 +72,10 @@ namespace BattleLife.Zombies
             return ai;
         }
 
-        void Awake()
+        void Begin(int stage, Entry e)
         {
             _body = GetComponent<BossBody>();
             _hp = GetComponent<Health>();
-        }
-
-        void Begin(int stage, Entry e)
-        {
             P = _body.Profile;
             Stage = stage;
             _entry = e;
@@ -131,7 +127,7 @@ namespace BattleLife.Zombies
             transform.position = _entry.start + _entry.forward * BossRules.EntranceSlide(_entry.extra, t, P.entranceSlideFrom, P.entranceSlideTo);
             if (!_landed && t >= P.entranceLand)
             {
-                _landed = true; _body.Landed = true;
+                Land();
                 foreach (var h in Players())
                 {
                     float d = Flat(h.transform.position - transform.position).magnitude;
@@ -145,6 +141,10 @@ namespace BattleLife.Zombies
                 Go(State.Notice, "Notice");
             }
         }
+
+        /// He touches down: from now on he takes and deals damage.
+        public void Land() { _landed = true; _body.Landed = true; }
+        public bool HasLanded => _landed;
 
         void EnableAgent()
         {
@@ -489,7 +489,7 @@ namespace BattleLife.Zombies
             _body.Play("Death");
             if (_counted) { Alive--; _counted = false; }
             ZombiesMode.Instance?.OnBossKilled(this, killer);
-            Destroy(gameObject, 12f);   // holds its last frame a while; on a network boss this despawns it for everyone
+            if (Application.isPlaying) Destroy(gameObject, 12f);   // holds its last frame a while; on a network boss this despawns it for everyone
         }
 
         // ------------------------------------------------------------------ helpers
