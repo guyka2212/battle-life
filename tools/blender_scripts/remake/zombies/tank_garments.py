@@ -20,14 +20,15 @@ def legcoord(P, s):
     a, b, c = JNT[s + "Hip"], JNT[s + "Kne"], JNT[s + "Ank"]; z = P[:, 2]; cx = np.where(z > b[2], a[0] + (b[0] - a[0]) * (a[2] - z) / (a[2] - b[2]), b[0] + (c[0] - b[0]) * (b[2] - z) / (b[2] - c[2])); cy = np.where(z > b[2], a[1] + (b[1] - a[1]) * (a[2] - z) / (a[2] - b[2]), b[1] + (c[1] - b[1]) * (b[2] - z) / (b[2] - c[2])); return np.arctan2((P[:, 0] - cx) * (1 if s == "L" else -1), -(P[:, 1] - cy)), z
 def legang(P): return np.where(P[:, 0] > 0, legcoord(P, "L")[0], legcoord(P, "R")[0])
 # ---------------------------------------------------------------- harness of the air cylinder: the cloth is pulled in under it
-SX, BLT = .178, 1.262
-def strapc(q): x = np.abs(q[:, 0]) - SX + .10 * np.maximum(q[:, 2] - 1.80, 0); return np.maximum(np.abs(x) - .0245, BLT - q[:, 2])
+SX, BLT = .213, 1.262
+def strapb(P, q=None): q = canon(P) if q is None else q; return smin(smin(trunk0(q), neck_f(P), .03), arms(P), .055)          # what the straps lie on: over the shoulder muscle, not through it
+def strapc(q): x = np.abs(q[:, 0]) - SX; return np.maximum(np.abs(x) - .0245, BLT - q[:, 2])
 def beltc(q): return np.abs(q[:, 2] - BLT - .010 * np.sin(sang(q) + .5)) - .0270
 def tuck(v, r):
-    out = v.copy(); q = canon(v); k = np.minimum(strapc(q), beltc(q)); w = sstep(.030, .002, k) * (~isarm(r))
+    out = v.copy(); q = canon(v); w = np.maximum(sstep(.030, .002, strapc(q)), sstep(.030, .002, beltc(q)) * (~isarm(r)))
     for _ in range(3):
-        q = canon(out); d = trunk0(q); m = (w > 0) & (d > .019) & (d < .12)
-        if m.any(): out[m] -= field_n(lambda p: trunk0(canon(p)), out[m]) * ((d[m] - .019) * w[m])[:, None]
+        d = strapb(out); m = (w > 0) & (d > .019) & (d < .12)
+        if m.any(): out[m] -= field_n(strapb, out[m]) * ((d[m] - .019) * w[m])[:, None]
     return out
 # ---------------------------------------------------------------- trousers
 def pants_f(P): q = canon(P); z = P[:, 2]; return smin(trunk0(q), legs(P), .045) - (.013 + .018 * sstep(1.10, .80, z) + .020 * sstep(.62, .46, z))
@@ -42,7 +43,7 @@ def coat_c(P):
     hem = 1.000 + .030 * np.cos(sang(q) + 1.0) + rag(P, .040, 11); c = np.maximum(hem - s, np.minimum(s - 1.900 - .02 * noise(P, 9, 4), .135 + .03 * noise(P, 9, 5) - np.abs(x))); w = .050 + .075 * np.clip((1.80 - s) / .75, 0, 1) - .035 * sstep(1.32, 1.22, s) + .010 * noise(P, 14, 6); c = np.maximum(c, np.where(fr, w - np.abs(x + .012), -9) + n)
     tl, tr = armt(P, "L"), armt(P, "R"); sl = np.where(L, tl - .700 + rag(P, .034, 21), tr - .150 + rag(P, .036, 24)); c = np.where(ar, sl, c); c = np.maximum(c, np.where(~L, -(swound(P) - .016 - .012 * noise(P, 26, 17)), -9))
     c = np.maximum(c, -(hwound(P, q) - .014 - .016 * noise(P, 22, 27) - .006 * noise(P, 80, 14))); c = np.maximum(c, np.where(~fr, -slit(x, s, -.075, 1.46, 1.80, .030) + .006 * noise(P, 60, 9), -9))
-    c = np.maximum(c, np.where(fr & ~ar, -slit(x, s, .175, .95, 1.17, .024) + .005 * noise(P, 60, 8), -9)); h = np.sqrt((x + .215) ** 2 / .040 ** 2 + (s - 1.385) ** 2 / .030 ** 2) - 1; c = np.maximum(c, np.where(fr, -(h * .028 + .010 * noise(P, 45, 14)), -9))
+    c = np.maximum(c, np.where(fr & ~ar, -slit(x, s, .175, .95, 1.17, .024) + .005 * noise(P, 60, 8), -9))
     b = tl - .455; h = np.sqrt(((P[:, 1] - JNT["LElb"][1] - .07) / .05) ** 2 + (b / .040) ** 2) - 1; return np.maximum(c, np.where(L & ar & (P[:, 1] > JNT["LElb"][1]), -(h * .035 + .010 * noise(P, 45, 19)), -9))          # worn through at the elbow
 def coat_pin(P): q = canon(P); return np.where(isarm(P), .55 * sstep(.16, .04, np.minimum(armt(P, "L"), armt(P, "R"))), .95 * sstep(1.70, 1.80, q[:, 2]))
 GARMENTS = {

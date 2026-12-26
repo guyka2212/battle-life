@@ -87,6 +87,13 @@ if "far" in JOBS:                                                               
         h = 2.6; px = int(1080 * h / (2 * d * math.tan(math.radians(30)))); k = 3 if d == 15 else 6
         for y in (-20, 25): x = shot(y, 3, (0, 0, 1.08), h, 1.55, dist=d, th=px); row.append(np.repeat(np.repeat(x, k, 0), k, 1))
     H_ = min(x.shape[0] for x in row); grid([[x[:H_] for x in row]], "tank_far_15m_and_30m.png"); [kill(q) for q in z]
+if "lods" in JOBS:                                                                       # LOD0, LOD1, LOD2 from left to right: large, then at 12 m and 28 m as the game shows them (enlarged)
+    rows = [[], [], []]
+    for l in (0, 1, 2):
+        r = zed(1, lod=l); rows[0] += [shot(y, 5, FULL, SZ, .92) for y in (-32, 148)]; rows[1] += [shot(-14, 2, (0, -.16, 1.76), .95, 1.84)]
+        for d in (12, 28): px = int(1080 * 2.6 / (2 * d * math.tan(math.radians(30)))); k = 3 if d == 12 else 7; x = shot(-30, 3, (0, 0, 1.08), 2.6, 1.0, dist=d, th=px); rows[2].append(np.repeat(np.repeat(x, k, 0), k, 1)[-480:])
+        kill(r)
+    grid(rows, "tank_lods.png")
 if "cull" in JOBS:
     r = zed(1, cull=True); act = walkact(); rows = [[shot(y, 5, FULL, SZ, .92) for y in (-32, 148)] + [shot(0, -25, (0, -.1, .9), 1.7, .9)]]; play(r["rig"], act, act.frame_range[0] + 10); rows += [[shot(y, 5, (0, -.10, 1.06), SZ, .92) for y in (-50, 60, 160)]]; grid(rows, "tank_culled.png"); kill(r)
 if "walk" in JOBS:

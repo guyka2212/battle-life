@@ -46,7 +46,11 @@ def helmet_f(P):
     d = smin(smin(sh, br, .006), rim, .003); d = np.minimum(d, bd); ck = np.abs(q[:, 0] - .052 - .35 * (q[:, 1] + .06) - .006 * np.sin(q[:, 2] * 130) - .003 * noise(q, 160)) - .0016 * sstep(.135, .07, q[:, 2]); return np.maximum(np.maximum(d, -bite(q)), -np.maximum(ck, np.maximum(q[:, 1] + .02, .055 - q[:, 2]))) * HK
 def shield_f(P):
     q = hd(P); u, v = q[:, 0], q[:, 2] - .1000; e = dome(q); o = np.maximum(np.maximum(np.abs(u) - .0300 - .10 * v, v - .0340 + .25 * np.abs(u)), -.0400 - v + .55 * np.abs(u)); y = q[:, 1] + .1010 - .46 * v - 5 * u * u; d = cmax(o, np.abs(y) - .0026, .0015); return np.minimum(d, np.maximum(np.abs(np.abs(o + .0040) - 0) - .0010, np.maximum(-(y + .0026) - .0012, y))) * HK
-def chin_f(P): q = hd(P); return np.minimum(chain(q * V(1, .55, 1), [V(-.0800, .006, .030), V(-.0850, .004, -.020), V(-.0860, .002, -.070), V(-.0800, -.004, -.118), V(-.074, -.010, -.150)], [.0035] * 5, .002), chain(q * V(1, .55, 1), [V(.0800, .006, .030), V(.0850, .006, -.015), V(.0830, .004, -.040)], [.0035] * 3, .002)) * HK
+def chinq(q): y, z = q[:, 1] - .004, q[:, 2] - .030; return y * .902 - z * .431, -y * .431 - z * .902          # across the strap, along it (0 = under the helmet, .17 = under the chin)
+def chin_f(P):
+    """one unbroken band on top of the skin: out of the helmet, in front of the ears, under the chin; a steel buckle on his left"""
+    q = hd(P); b, s = chinq(q); d0 = smin(headbase(q)[0] * HK, neck_f(P), .020); lim = np.maximum(q[:, 2] - .046, -.165 - q[:, 2]) * HK; d = plate(d0, np.maximum((np.abs(b) - .0080) * HK, lim), -.002, .0055, .0015); return np.minimum(d, plate(d0, np.maximum(np.maximum(np.abs(b) - .0118, np.abs(s - .088) - .0105), -q[:, 0]) * HK, -.002, .0088, .002))
+def chin_p(P): q = hd(P); b, s = chinq(q); return np.where((q[:, 0] > 0) & (np.abs(s - .088) < .0108) & (np.abs(np.abs(s - .088) - .0055) > .0018), METAL, CORD)
 # ---------------------------------------------------------------- fire boots
 def last(q):
     q = q * V(.93, 1, 1); d = smin(capsule(q, V(0, .036, .034), V(.001, .012, .060), .036, .036), capsule(q, V(-.004, -.010, .054), V(-.003, -.110, .033), .037, .0330), .035); d = smin(d, capsule(q, V(.010, .010, .028), V(.013, -.108, .028), .034, .034), .03); return smin(d, ellipsoid((-.001, -.140, .031), (.0430, .044, .0300))(q), .02)
@@ -65,7 +69,7 @@ def bsolef(s):
         q = ft(P, s); x, y, z = q.T; p = q.copy(); p[:, 2] = .040; o = last(p) - .0050; u = np.clip(z / .03, 0, 1); b = .0110 * sstep(-.135, -.190, y) ** 1.4; d = cmax(o - .0015 * (1 - u), np.maximum(z - bstop(q), b + .0002 - z), .0020); d = np.maximum(d, -np.maximum(last(q) + .0040, .0200 - z)); tr = np.maximum(np.abs(y * 52 % 1 - .5) / 52 - .0034, np.maximum(z - b - .0100, .010 - np.abs(x))); d = np.maximum(d, -np.where(np.abs(y + .022) > .016, tr, 9.)); return np.maximum(d, -np.maximum(np.abs(y + .022) - .015, z - .0085)) * FS          # deep lugs, a step in front of the heel
     return f
 # ---------------------------------------------------------------- harness, cylinder, mask, lamp
-def straps_f(P): q = canon(P); b = smin(trunk0(q), neck_f(P), .03); return plate(b, strapc(q) + .0006 * np.sin(q[:, 2] * 700), .0205, .0320, .002)
+def straps_f(P): q = canon(P); b = strapb(P, q); return plate(b, strapc(q) + .0006 * np.sin(q[:, 2] * 700), .0205, .0320, .002)
 def straps_p(P): return np.full(len(P), CORD)
 BKY = surfy(0, BLT, -1) - .036
 def belt_f(P):
@@ -106,17 +110,18 @@ def hose_f(P): d, L = hosepar(canon(P)); return d - .0145 - .0014 * np.sin(L * 5
 LC = V(SX, surfy(SX, 1.590, -1) - .046, 1.590)
 def lamp_f(P): q = canon(P) - LC; d = cmax(cmax(np.abs(q[:, 0]) - .030, np.abs(q[:, 2]) - .050, .008), np.abs(q[:, 1]) - .018, .004); d = np.minimum(d, cyl(q, V(0, -.020, .014), V(0, 1, 0), .0225, .016, .003)); d = np.maximum(d, -cyl(q, V(0, -.031, .014), V(0, 1, 0), .0175, .010, .001)); d = np.minimum(d, cmax(np.abs(q[:, 0]) - .018, np.maximum(np.abs(q[:, 2] + .028) - .009, np.abs(q[:, 1] + .018) - .004), .002)); return np.minimum(d, capsule(q, V(.018, 0, .045), V(.018, .002, .088), .0040, .0032))
 def lamp_p(P): q = canon(P) - LC; s = np.full(len(P), LINING); s[(np.hypot(q[:, 0], q[:, 2] - .014) < .0172) & (q[:, 1] < -.020)] = IRIS; return s
-# ---------------------------------------------------------------- the fire hose wound round the right forearm, its brass coupling swinging from it
+# ---------------------------------------------------------------- the fire hose wound round the right forearm, its end folded back over the turns with the brass coupling lashed to the outside, clear of the hand
 WA_, WB_, WC_ = armframe("R"); D2 = nrm(WC_ - WB_); WO_ = nrm(V(-1, 0, 0) - D2 * D2.dot(V(-1, 0, 0))); WF_ = np.cross(D2, WO_); PIT = .064
 def wrapc(P): w = P - WB_; t = w @ D2; a = np.arctan2(w @ WF_, w @ WO_); ph = t / PIT + a / (2 * np.pi); return t, a, ph
-WR0, WR1 = 1.15, 5.45; KP = WC_ - D2 * .085 - WO_ * .066
-KA = KP + V(.004, .012, -.150); KX = nrm(V(.05, .06, -1))
+WR0, WR1 = 1.15, 5.45; TD = nrm(WO_ * .80 - WF_ * .60)          # outer front of the forearm
+def _onarm(t, up): p = WB_ + D2 * t; r = np.linspace(.02, .20, 600); d = arm_f((p + r[:, None] * TD).astype(F), "R"); return (p + TD * (float(r[np.argmax(d > 0)]) + up)).astype(F)
+KA = _onarm(.245, .046); KX = nrm(_onarm(.150, .056) - KA)
 def wrap_f(P):
     t, a, ph = wrapc(P); u = ph - np.floor(ph); d0 = arm_f(P, "R"); hi = .0085 + .0090 * u + .0035 * np.sin(np.pi * u) + .0010 * noise(P, 40, 2); c = np.maximum(WR0 - ph, ph - WR1) * PIT; g = np.minimum(u, 1 - u) * PIT; hi = hi - .0070 * np.exp(-(g / .0030) ** 2); d = plate(d0, c, -.002, hi, .003)
-    q = P * 1.; tl = [KP + WO_ * .010, KP + V(.016, .004, -.020), KP + V(.014, .008, -.070), KA]; fl = np.full(len(P), 9., F)
-    for i in range(3): fl = smin(fl, np.maximum(capsule(P, tl[i], tl[i + 1], .024, .024), np.abs((P - tl[i]) @ WFLAT) - .0085), .006)
+    q = P * 1.; tl = TAIL; fl = np.full(len(P), 9., F)
+    for i in range(3): fl = smin(fl, np.maximum(capsule(P, tl[i], tl[i + 1], .024, .024), np.abs((P - tl[i]) @ TNRM[i]) - .0085), .006)
     return smin(d, fl, .004)
-WFLAT = nrm(V(1, .25, 0))
+TAIL = [_onarm(.352, .006), _onarm(.325, .022), _onarm(.285, .036), KA + KX * .012]; TNRM = [nrm(np.cross(nrm(b - a), np.cross(TD, D2))) for a, b in zip(TAIL[:-1], TAIL[1:])]
 def coup_f(P):
     d = np.minimum(cyl(P, KA + KX * .030, KX, .0300, .050, .004), cyl(P, KA + KX * .070, KX, .0375, .034, .005)); w = P - KA; t = w @ KX; e = nrm(np.cross(KX, V(1, 0, 0))); g = np.cross(KX, e); a = np.arctan2(w @ e, w @ g); r = np.linalg.norm(w - t[:, None] * KX, axis=1); lug = np.maximum(np.maximum(np.abs((a / (np.pi / 2) + .5) % 1 - .5) * np.pi / 2 * r - .0070, r - .0460), np.abs(t - .070) - .012); d = np.minimum(d, np.maximum(lug, .02 - r)); return np.maximum(d, -np.maximum(r - .0245, .050 - t))
 # ---------------------------------------------------------------- glowing growths that have burst out of the hump, some on the neck and the torn shoulder
@@ -152,7 +157,7 @@ part("eyes", eyes_f, EYE, *bx(hw(0, -.069, 0), (.070, .040, .040)), .0012, "Head
 part("masseter", masseter_f, FLESH, *bx(hw(-.056, -.03, -.055), (.062, .080, .085)), .0011, "Head")
 part("helmet", helmet_f, MOSS, *bx(hw(0, .030, .050), (.200, .270, .170)), .0016, "Head")
 part("shield", shield_f, LEATHER, *bx(hw(0, -.115, .100), (.065, .060, .070)), .0011, "Head")
-part("chin", chin_f, CORD, *bx(hw(0, 0, -.05), (.130, .060, .150)), .0013, "Head")
+part("chin", chin_f, chin_p, *bx(hw(0, -.03, -.06), (.130, .140, .150)), .0013, "Head")
 part("body", body_f, torso_p, (-.98, -.42, .38), (.98, .36, 2.06), .0044, None)
 part("handR", handR_f, handR_p, *bx(HF["R"][0] + HF["R"][1] * .13, (.17, .21, .22)), .0018, "RightHand")
 part("glove", glove_f, glove_p, *bx(HF["L"][0] + HF["L"][1] * .10, (.18, .22, .25)), .0019, "LeftHand")
@@ -160,7 +165,7 @@ part("knuckles", knuckles_f, BONE, *bx(HF["R"][0] + HF["R"][1] * .15, (.13, .15,
 part("nailR", lambda P: nail_f(P, "R"), NAIL, *bx(HF["R"][0] + HF["R"][1] * .15, (.17, .19, .19)), .0010, "RightHand")
 part("nailL", lambda P: nail_f(P, "L", (0, 1)), NAIL, *bx(HF["L"][0] + HF["L"][1] * .20, (.20, .20, .20)), .0010, "LeftHand")
 for _s, _x in (("L", .22), ("R", -.22)): part("boot" + _s, bootf(_s), SOLE, (_x - .15, -.36, .0), (_x + .15, .16, .50), .0025, None); part("sole" + _s, bsolef(_s), SOLE, (_x - .15, -.36, 0), (_x + .15, .16, .09), .0020, None)
-part("straps", straps_f, straps_p, (-.24, -.40, 1.22), (.24, .32, 2.08), .0026, None)
+part("straps", straps_f, straps_p, (-.28, -.42, 1.22), (.28, .34, 2.10), .0026, None)
 part("belt", belt_f, belt_p, (-.29, -.28, 1.19), (.29, .27, 1.33), .0022, "Spine")
 part("tank", tank_f, tank_p, *bc((.05, .33, 1.46), (.19, .22, .38)), .0022, "Chest")
 part("frame", frame_f, METAL, *bc((.055, .27, 1.475), (.20, .24, .34)), .0024, "Chest")

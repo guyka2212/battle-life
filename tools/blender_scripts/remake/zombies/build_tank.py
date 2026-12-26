@@ -10,8 +10,8 @@ ROOT = r"C:/Users/User/Documents/battle life/battle lifebattle life/"; D = ROOT 
 for f in ("zsdf.py", "tank_skin.py", "tank_head.py", "tank_garments.py", "tank_parts.py", "zbake.py", "tank_paint.py"): exec(open(D + f, encoding="utf-8").read())
 def tick(n): log[n] = round(time.time() - T00)
 scol = bpy.data.collections.new("BL_Tank_v2"); bpy.context.scene.collection.children.link(scol)
-CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"coat": (2250, .9), "pants": (1450, .9)}; CSLOT = {"coat": JACKET, "pants": PANTS}; THICK = {"coat": .0042, "pants": .0036}
-BUD = dict(head=2700, teeth=760, gums=150, eyes=80, masseter=160, helmet=1250, shield=110, chin=110, body=3500, handR=1300, glove=1450, knuckles=240, nailR=130, nailL=50, bootL=760, bootR=800, soleL=400, soleR=400, straps=520, belt=380, tank=900, frame=480, mask=600, hose=460, lamp=180, wrap=1000, coupling=240, pus=850)
+CL = {n: dict(np.load(CACHE + "/cloth_%s.npz" % n)) for n in GARMENTS}; CB = {"coat": (2350, .9), "pants": (1700, .9)}; CSLOT = {"coat": JACKET, "pants": PANTS}; THICK = {"coat": .0042, "pants": .0036}
+BUD = dict(head=2700, teeth=760, gums=150, eyes=80, masseter=160, helmet=1250, shield=110, chin=340, body=3500, handR=1300, glove=1450, knuckles=240, nailR=130, nailL=50, bootL=760, bootR=800, soleL=400, soleR=400, straps=820, belt=520, tank=900, frame=480, mask=600, hose=460, lamp=180, wrap=1000, coupling=240, pus=850)
 # ---------------------------------------------------------------- dense meshes of the fields
 MS = {}
 for n, p in PARTS.items():
@@ -66,7 +66,7 @@ def biggest(v, q):
     c = np.bincount(lab[q[:, 0]], minlength=len(lab)); return q[c[lab[q[:, 0]]] >= 400]          # islands of skin inside a torn hem or a hole stay
 def tris4(n): v, q = MS[n]; return v, np.concatenate([q[:, :3], q[:, [0, 2, 3]]])
 OCC = {"body": (cl, .050), "head": (cl + [tris4("helmet")], .030), "bootR": (cl + [tris4("body"), tris4("bootR")], .022)}
-LIE = {"straps": lambda p: smin(trunk0(canon(p)), neck_f(p), .03), "belt": lambda p: trunk0(canon(p)), "wrap": lambda p: arm_f(p, "R")}          # what each band lies on: only the face against it goes
+LIE = {"wrap": lambda p: arm_f(p, "R")}          # what each band lies on: only the face against it goes. Straps and belt stay whole: the coat gives way under them when he bends
 def open_(P): c = GARMENTS["coat"]["clip"](P); return np.where(isarm(P), c, np.minimum(c, GARMENTS["pants"]["clip"](P)))          # > 0 where no cloth lies over this spot, else minus the distance to the next hem or hole
 for n, (v, q) in MS.items():
     if n in OCC: oc, mg = OCC[n]; k = visible(v[q].mean(1), quadn(v, q), bvh(oc), mg); k |= (open_(v[q].mean(1)) > -.085) if n == "body" else (GARMENTS["pants"]["clip"](v[q].mean(1)) > -.16) if n[:4] == "boot" else False; INFO["cull_" + n] = round(float(1 - k.mean()), 2); q = q[k]
@@ -91,7 +91,9 @@ for n, g in CL.items():
     for _ in range(3): av = np.zeros(len(v)); np.add.at(av, e[:, 0], cvv[e[:, 1]]); np.add.at(av, e[:, 1], cvv[e[:, 0]]); cvv = .5 * cvv + .5 * av / k_
     g["cv"] = np.clip(cvv, -1, 1).astype(F); tt = t
     if n == "pants": k = visible(v[t].mean(1), fn, bvh([(CL["coat"]["v"], CL["coat"]["t"])]), .075); INFO["cull_" + n] = round(float(1 - k.mean()), 2); tt = t[k]
-    u, inv = np.unique(tt, return_inverse=True); o = mesh_obj(n, v[u], inv.reshape(tt.shape).astype(np.int32), scol); m = o.modifiers.new("d", 'DECIMATE'); m.ratio = CB[n][0] / len(tt); m.use_collapse_triangulate = True; activate(o); bpy.ops.object.modifier_apply(modifier="d")
+    u, inv = np.unique(tt, return_inverse=True); o = mesh_obj(n, v[u], inv.reshape(tt.shape).astype(np.int32), scol); m = o.modifiers.new("d", 'DECIMATE'); m.ratio = CB[n][0] / len(tt); m.use_collapse_triangulate = True
+    if n == "pants": g_ = o.vertex_groups.new(name="_g"); [g_.add([i], float(1 - w_), 'REPLACE') for i, w_ in enumerate(np.exp(-((v[u][:, 2] - .690) / .110) ** 2) * (v[u][:, 1] < .02))]; m.vertex_group = "_g"; m.vertex_group_factor = 2.          # rounder knees
+    activate(o); bpy.ops.object.modifier_apply(modifier="d"); o.vertex_groups.clear()
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.delete(bm, geom=[w for w in bm.verts if not w.link_faces], context='VERTS'); bm.to_mesh(o.data); bm.free(); g["tree"] = BVHTree.FromPolygons(v.tolist(), t.tolist()); lv = arr(o.data, "vertices", "co", 3); i, bc, _ = near_rest(lv, v, t, r, g["tree"]); a = o.data.attributes.new("rest", 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set("vector", (r[t[i]] * bc[:, :, None]).sum(1).astype(F).ravel()); src[n] = o
 NM = list(src); objs = [src[n] for n in NM]; result["tris_outer"] = {n: len(src[n].data.polygons) for n in NM}; tick("cloth low")
 # ---------------------------------------------------------------- UVs: cloth is unfolded in its undraped shape
@@ -127,7 +129,7 @@ def shell(n):
     o = src[n]; me = o.data; v = arr(me, "vertices", "co", 3); t = arr(me, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2); nl = np.array([c.vector for c in me.corner_normals], F).reshape(-1, 3, 3); vn_ = vnorm(v, t); rv = restv(o); th = THICK[n]; vi_ = v - vn_ * th
     fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); occ = bvh(cl + [(MS["body"][0], np.concatenate([MS["body"][1][:, :3], MS["body"][1][:, [0, 2, 3]]]))]); vis = np.array([sum(occ.ray_cast(Vector((c - f * .008).tolist()), Vector((-(s_ * h[0] + t_ * h[1] + f * h[2])).tolist()), .9)[0] is None for h in HEM) >= 5 for c, f, s_, t_ in zip(v[t].mean(1), fn, *tang(fn.astype(F)))])
     if n == "coat": c_ = v[t].mean(1); vis |= (c_[:, 0] < -.20) & (c_[:, 2] > 1.55) | (c_[:, 2] < 1.10)                              # torn armhole and hem: the inside shows as he swings
-    vis |= GARMENTS[n]["clip"](rv[t].mean(1)) > -.11                                                                                     # and all round every hem and hole
+    vis |= GARMENTS[n]["clip"](rv[t].mean(1)) > (-.30 if n == "pants" else -.11)                                                                                     # and all round every hem and hole
     e = {}; [e.setdefault((min(a, b), max(a, b)), []).append((i, k)) for i, tr in enumerate(t.tolist()) for k, (a, b) in enumerate(((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])))]; bd = [x[0] for x in e.values() if len(x) == 1]
     if n == "pants":                                                           # an edge that only exists because the hidden part was dropped needs no rim
         g = CL[n]; ee = np.sort(np.concatenate([g["t"][:, [0, 1]], g["t"][:, [1, 2]], g["t"][:, [2, 0]]]), 1); u, c_ = np.unique(ee, axis=0, return_counts=True); bv = np.unique(u[c_ == 1]); kd = KDTree(len(bv)); [kd.insert(g["v"][i].tolist(), 0) for i in bv]; kd.balance(); bd = [(i, k) for i, k in bd if kd.find(((v[t[i, k]] + v[t[i, (k + 1) % 3]]) / 2).tolist())[2] < .011]
@@ -150,7 +152,7 @@ def weights(P):
     for sd, nm, sg in (("L", "Left", 1), ("R", "Right", -1)):
         a, b, c = armframe(sd); m = x * sg > 0; d1, d2 = nrm(b - a), nrm(c - b); t1 = (P - a) @ d1; bis = nrm(d1 + d2); dL = np.minimum(dT, leg_f(P, sd)); wa = sstep(-.055, .075, dL - arm_f(P, sd)) * sstep(-.070, .095, t1) * m; wa = np.where(((P - b) @ d2 > -.05) & m, np.maximum(wa, sstep(.0, .07, dL - .03) * sstep(.14, .05, np.minimum(arm_f(P, sd), np.linalg.norm(P - c - d2 * .15, axis=1) - .19))), wa); wl = sstep(-.065, .065, (P - b) @ bis); hf = HF[sd]; wh = sstep(-.032, .032, (P - c) @ nrm(d2 + hf[1]))
         wsh = sstep(.07, .23, x * sg) * sstep(1.62, 1.76, s) * .75 * (1 - wa) * m; w[nm + "UpperArm"] = wa * (1 - wl); w[nm + "LowerArm"] = wa * wl * (1 - wh); w[nm + "Hand"] = wa * wl * wh; w[nm + "Shoulder"] = wsh; tr = tr * (1 - wa) * (1 - wsh)
-        a, b, c = JNT[sd + "Hip"], JNT[sd + "Kne"], JNT[sd + "Ank"]; ff = sstep(1.240, 1.065, z + .30 * np.maximum(.13 - np.abs(x), 0) + .25 * np.maximum(y, 0)) * (left if sg > 0 else 1 - left) * (tr > .5); k_ = sstep(b[2] + .075, b[2] - .075, z); f_ = sstep(.245, .140, z - .20 * np.maximum(-(y - c[1]) - .03, 0)); ty = -.150; to = sstep(ty + .034, ty - .030, y) * (z < .15); w["_" + nm] = ff
+        a, b, c = JNT[sd + "Hip"], JNT[sd + "Kne"], JNT[sd + "Ank"]; ff = sstep(1.240, 1.065, z + .30 * np.maximum(.13 - np.abs(x), 0) + .25 * np.maximum(y, 0)) * (left if sg > 0 else 1 - left) * (tr > .5); k_ = sstep(b[2] + .105, b[2] - .105, z); f_ = sstep(.245, .140, z - .20 * np.maximum(-(y - c[1]) - .03, 0)); ty = -.150; to = sstep(ty + .034, ty - .030, y) * (z < .15); w["_" + nm] = ff
         w[nm + "UpperLeg"] = ff * (1 - k_); w[nm + "LowerLeg"] = ff * k_ * (1 - f_); w[nm + "Foot"] = ff * k_ * f_ * (1 - to); w[nm + "Toes"] = ff * k_ * f_ * to
     lg = w.pop("_Left") + w.pop("_Right"); tr = tr * (1 - lg); c1, c2 = sstep(1.27, 1.45, s), sstep(1.49, 1.68, s); body_ = tr * (1 - wH) * (1 - wN)
     for b_ in list(w):

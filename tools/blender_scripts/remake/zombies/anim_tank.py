@@ -1,6 +1,6 @@
 # md remake: Tank clips on the shipped 21-bone skeleton. Original keyed and procedural motion.
 #   args: <staging folder with SK_Zombie_Tank.fbx> <out folder> [export 0/1] [clip,clip,...]
-#   A_Zombie_Walk = the heavy walk, 1.1 s loop at 1.6 m/s, model at scale 1 (= how the game draws it and its ZombieAI speed). LOOK STAGE: the only clip so far.
+#   A_Zombie_Walk 1.1 s loop at 1.6 m/s, model at scale 1 (= how the game draws it and its ZombieAI speed), Idle, Attack (hammer blow, long warning), Hit, Death (to the knees, then on the face: the air cylinder stays in sight).
 # What the game needs: the avatar has no Chest (its rotation is lost on import, so it is never turned here), elbows and knees are hinges, 60 fps.
 import bpy, json, math, os, numpy as np
 from mathutils import Matrix, Vector
@@ -8,7 +8,7 @@ Z = "C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_sc
 exec(open(Z + "anim_core.py", encoding="utf-8").read()); exec(open(Z + "fbx_takes.py", encoding="utf-8").read())
 ST, OUTD = SCRIPT_ARGS[:2]; assert "Assets" not in OUTD; EXPORT = len(SCRIPT_ARGS) < 3 or SCRIPT_ARGS[2] != "0"; FPS = 60; N_ = "SK_Zombie_Tank"; sc = bpy.context.scene; vl = bpy.context.view_layer; result = {}
 bpy.ops.import_scene.fbx(filepath=ST + "/" + N_ + ".fbx"); rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); LODS = {o.name[-1]: o for o in bpy.data.objects if o.type == 'MESH'}; sc.render.fps = FPS; sc.render.fps_base = 1.
-exec(open(Z + "zombies/anim_tank_clips.py", encoding="utf-8").read())
+exec(open(Z + "zombies/zhands.py", encoding="utf-8").read()); exec(open(Z + "zombies/anim_tank_clips.py", encoding="utf-8").read())
 if EXPORT:
     os.makedirs(OUTD, exist_ok=True)
     for a in [a for a in bpy.data.actions]: bpy.data.actions.remove(a)
