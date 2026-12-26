@@ -9,10 +9,10 @@ def turn(sg):
             w0 = 0.; lift = 0.; droop = 0.
             for (a, b_), k in zip(sw[h], (0, 1)):
                 w0 += .5 * st(a, b_, t); s = (t - a) / (b_ - a)
-                if 0 < s < 1: lift = (.62 if h[0] == "H" else .5) * 6.75 * s * s * (1 - s); droop = 26 * math.sin(math.pi * s ** .7) * (1 - s)
-            wa = sg * 90 * w0; pos = RP[h] * (1.06, 1.06, 1) if 0 < w0 < 1 else RP[h] * 1.; r_ = 1 + .06 * math.sin(math.pi * w0); pos = RP[h] * (r_, r_, 1); foot(q, h, rz(wa - y) @ pos + A3((0, 0, lift)), rz(wa - y) @ tilt(droop))
+                if 0 < s < 1: lift = (.62 if h[0] == "H" else .5) * arcz(s); droop = 26 * peel(s)
+            wa = sg * 90 * w0; pos = RP[h] * (1.06, 1.06, 1) if 0 < w0 < 1 else RP[h] * 1.; r_ = 1 + (.30 if h[0] == "H" else .10) * math.sin(math.pi * w0) ** 2; pos = RP[h] * (r_, r_, 1); foot(q, h, rz(wa - y) @ pos + A3((0, 0, lift)), rz(wa - y) @ tilt(droop))
         return q
-    FIGHT["Turn_L" if sg > 0 else "Turn_R"] = dict(T=TT, f=f, yaw=yaw, plant=lambda t: [h for h in ALLF if not any(a <= t <= b_ for a, b_ in sw[h])], meta=dict(turn_degrees=-90 if sg > 0 else 90, unity_yaw="negative = to its left", yaw_curve="object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees", yaw_every_12_frames=[round(-yaw(k / 60), 1) for k in range(0, 145, 12)]))
+    FIGHT["Turn_L" if sg > 0 else "Turn_R"] = dict(T=TT, f=f, soft=True, yaw=yaw, plant=lambda t: [h for h in ALLF if not any(a <= t <= b_ for a, b_ in sw[h])], meta=dict(turn_degrees=-90 if sg > 0 else 90, unity_yaw="negative = to its left", yaw_curve="object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees", yaw_every_12_frames=[round(-yaw(k / 60), 1) for k in range(0, 145, 12)]))
 turn(1); turn(-1)
 # ---------------------------------------------------------------- worms of their own: reach, splay, jerk back, hang
 E0 = [EXT[i][0] + EXT[i][1] * (.7 * math.sin(PH[i][6]) + .3 * math.sin(PH[i][7])) for i in range(5)]
@@ -71,22 +71,27 @@ def death(t):
 def death_w(t, D): k = eout(0, .1, t) * (1 - st(.15, .4, t)); g = st(.25, .5, t) * (1 - st(1.3, 2.0, t)); A = [wline(i, t, 1 - .6 * k + .7 * g, 1 - .3 * g, .5 * g, .28 * g, 4.4) for i in range(5)]; w = st(1.55, 2.45, t); return mixl(A, limp(D, 1.35), w) if w > 0 else A
 FIGHT["Death"] = dict(T=5.0, f=death, worms=death_w, hold_end=True, plant=lambda t: [h for h, (u, v) in DST.items() if t < u or (v < t < 2.1) or t > 2.95], meta=dict(crash_frame=123, settled_frame=153, last_twitch_frames=[195, 216], worms="own keys: thrash, then hang limp; worm layer stays off", note="holds its last frame"))
 # ---------------------------------------------------------------- entrance over the 8 m wall. Wall inner face WALL_Y behind the root, 1 m thick
-WALL_Y = 8.0; LAND = 4.92
+WALL_Y = 8.0; LAND = 4.92; HD = .50
+EP = dict(uR=2.79, uL=3.35, zR=6.6, zL=7.3, ax=2.81, ay=9.69, az=8.9, tx=2.28, ov=8.15, cr=7.7, px=.67, py=-.2, t_ov=3.3, hx=3.6)      # hind legs over the wall: start times, height on the outer face when each foot lifts, highest point of the arc, place on top, body heights, knee direction
+def ent_set(**k):
+    global HU, ARC, LOE; EP.update(k); HU = {"Foot_R": EP["uR"], "Foot_L": EP["uL"]}; LOE = {"Foot_R": EP["zR"], "Foot_L": EP["zL"]}; ARC = {h: bez([(s_ * 1.7, 9.75, LOE[h]), (s_ * (EP["ax"] - .25), 10.35, LOE[h] * .35 + EP["az"] * .65), (s_ * EP["ax"], EP["ay"], EP["az"]), (s_ * EP["tx"], 8.60, 8.72)], 201) for h, s_ in (("Foot_L", 1), ("Foot_R", -1))}
+ent_set()
 def ent(t):
-    hid = P_(pelvis=(0, 9.5, .45), pelvis_down=-78, neck_down=-5, head_down=10, jaw=4); pk = P_(pelvis=(.1, 9.25, 3.9), pelvis_down=-62, spine_down=6, chest_down=10, neck_down=30, head_down=20, jaw=10); l1 = {**pk, "neck_yaw": 16., "head_yaw": 20., "head_roll": 12., "pelvis": (.15, 9.2, 4.1)}; l2 = {**pk, "neck_yaw": -16., "head_yaw": -22., "head_roll": -12., "pelvis": (-.1, 9.2, 4.15), "jaw": 22.}; ov = P_(pelvis=(0, 7.7, 7.75), pelvis_down=-16, spine_down=4, chest_down=10, neck_down=18, head_down=4, jaw=14); cr = P_(pelvis=(0, 7.35, 7.5), pelvis_down=8, spine_down=5, chest_down=9, neck_down=6, head_down=-12, jaw=30)
-    ld = P_(pelvis=(0, -.10, -1.02), pelvis_down=6, spine_down=5, chest_down=9, neck_down=-8, head_down=-10, jaw=38); q = track(t, [(0, hid), (.62, {**hid, "pelvis": (0, 9.45, .7)}), (1.42, pk), (1.80, l1), (2.35, l2), (3.25, ov), (3.80, cr), (4.04, {**cr, "pelvis": (0, 6.9, 7.75), "pelvis_down": -4., "chest_down": 2.}, "in")])
+    hid = P_(pelvis=(0, 9.5, .45), pelvis_down=-78, neck_down=-5, head_down=10, jaw=4); pk = P_(pelvis=(.1, 9.25, 3.9), pelvis_down=-62, spine_down=6, chest_down=10, neck_down=30, head_down=20, jaw=10); l1 = {**pk, "neck_yaw": 16., "head_yaw": 20., "head_roll": 12., "pelvis": (.15, 9.2, 4.1)}; l2 = {**pk, "neck_yaw": -16., "head_yaw": -22., "head_roll": -12., "pelvis": (-.1, 9.2, 4.15), "jaw": 22.}; ov = P_(pelvis=(0, 7.7, EP["ov"]), pelvis_down=-16, spine_down=4, chest_down=10, neck_down=18, head_down=4, jaw=14); cr = P_(pelvis=(0, 7.35, EP["cr"]), pelvis_down=8, spine_down=5, chest_down=9, neck_down=6, head_down=-12, jaw=30)
+    ld = P_(pelvis=(0, -.10, -1.02), pelvis_down=6, spine_down=5, chest_down=9, neck_down=-8, head_down=-10, jaw=38); q = track(t, [(0, hid), (.62, {**hid, "pelvis": (0, 9.45, .7)}), (1.42, pk), (1.75, l1), (2.24, l2), (EP["t_ov"], ov), (3.80, cr), (4.04, {**cr, "pelvis": (0, 6.9, 8.05), "pelvis_down": -4., "chest_down": 2.}, "in")])
     if t > 4.04:
         x = min(1, (t - 4.04) / (LAND - 4.04)); q = track(t, [(4.04, {**cr, "pelvis_down": -4., "chest_down": 2.}), (4.45, P_(pelvis_down=9, spine_down=2, chest_down=0, neck_down=-10, head_down=-14, jaw=40)), (LAND, P_(pelvis_down=1, chest_down=2, neck_down=-12, head_down=-14, jaw=34)), (5.10, ld, "out"), (5.42, {**ld, "pelvis": (0, -.05, -.86), "jaw": 20.}), (6.0, P_(pelvis=(0, 0, -.22), chest_down=5, jaw=14)), (6.8, P_())])
-        if t <= LAND: tau = t - 4.04; TT = LAND - 4.04; vz = 2.2; g_ = 2 * (7.75 + .45 + vz * TT) / TT ** 2; q["pelvis"] = (0, 6.9 * (1 - x), 7.75 + vz * tau - .5 * g_ * tau * tau)
+        if t <= LAND: tau = t - 4.04; TT = LAND - 4.04; vz = 2.2; g_ = 2 * (8.05 + .45 + vz * TT) / TT ** 2; q["pelvis"] = (0, 6.9 * (1 - x), 8.05 + vz * tau - .5 * g_ * tau * tau)
         elif t < 5.10: z0 = -.45; q["pelvis"] = (0, -.10 * eout(LAND, 5.10, t), z0 + (-1.02 - z0) * eout(LAND, 5.10, t, 3))
     for h in ALLF:
-        s_ = 1 if h[-1] == "L" else -1; hand_ = h[0] == "H"; top = A3((s_ * (3.0 if hand_ else 1.95), 8.95 if hand_ else 8.72, 8.98 if hand_ else 8.72)); ldp = A3((s_ * (2.25 if hand_ else 2.05), -2.75 if hand_ else 2.75, .98 if hand_ else .72)); a_, p_ = 0., 0.
+        s_ = 1 if h[-1] == "L" else -1; hand_ = h[0] == "H"; top = A3((s_ * (EP["hx"] if hand_ else EP["tx"]), 8.95 if hand_ else 8.60, 8.98 if hand_ else 8.72)); ldp = A3((s_ * (2.25 if hand_ else 2.05), -2.75 if hand_ else 2.75, .98 if hand_ else .72)); a_, p_ = 0., 0.
         if hand_:
-            u = .08 if s_ < 0 else .58; w = track(t, [(u, (s_ * 3.2, 11.3, 6.2)), (u + .20, (s_ * 3.1, 10.1, 10.6)), (u + .34, top, "in")]); p_ = track(t, [(u, -50.), (u + .2, -40.), (u + .34, 0., "in")]); a_ = track(t, [(u + .2, 25.), (u + .38, -20.)])
+            u = .08 if s_ < 0 else .58; w = track(t, [(u, (s_ * (EP["hx"] + .2), 11.3, 6.2)), (u + .20, (s_ * (EP["hx"] + .1), 10.1, 10.6)), (u + .34, top, "in")]); p_ = track(t, [(u, -50.), (u + .2, -40.), (u + .34, 0., "in")]); a_ = track(t, [(u + .2, 25.), (u + .38, -20.)])
             if t > 4.0: w = track(t, [(4.02, top), (4.30, (s_ * 2.5, 3.2, 8.7)), (LAND - .02, ldp, "in")]); p_ = track(t, [(4.02, 0.), (4.3, -30.), (LAND - .02, 0., "in")]); a_ = track(t, [(4.02, -20.), (4.2, 26.), (LAND, 0., "in")])
             back = 5.72 if s_ < 0 else 6.12
         else:
-            u = 2.62 if s_ < 0 else 2.98; lo = track(t, [(0, (s_ * 1.3, 9.75, 1.6)), (.62, (s_ * 1.3, 9.75, 1.6)), (1.42, (s_ * 1.3, 9.75, 4.4)), (2.3, (s_ * 1.3, 9.75, 4.6))]); w = lo if t < u else track(t, [(u, (s_ * 1.3, 9.75, 4.6)), (u + .20, (s_ * 2.5, 10.4, 7.6)), (u + .32, (s_ * 2.3, 9.7, 9.6)), (u + .44, top)]); p_ = -70 * (1 - st(u, u + .4, t)); a_ = -14 * st(u + .3, u + .5, t)
+            u = HU[h]; lo = track(t, [(0, (s_ * 1.3, 9.75, 1.6)), (.62, (s_ * 1.3, 9.75, 1.6)), (1.42, (s_ * 1.3, 9.75, 4.4)), (2.2, (s_ * 1.5, 9.75, 4.6)), (u, (s_ * 1.7, 9.75, LOE[h]))]); k_ = min(1, max(0, (t - u) / HD)); k_ = k_ * k_ * (3 - 2 * k_) if 0 < k_ < 1 else k_; w = lo if t < u else ARC[h][min(200, int(k_ * 200))] + (ARC[h][min(200, int(k_ * 200) + 1)] - ARC[h][min(200, int(k_ * 200))]) * (k_ * 200 % 1); p_ = -55 * (1 - st(u, u + HD, t)); a_ = -14 * st(u + HD * .7, u + HD * 1.1, t)        # one arc over the edge, knee up and out
+            q.setdefault("pole", {})[h] = ((s_ * EP["px"], EP["py"], .75), st(1.7, 2.4, t) * (1 - st(4.10, 4.60, t)))
             if t > 4.08: w = track(t, [(4.08, top), (4.42, (s_ * 1.7, 6.2, 7.0)), (LAND + .04, ldp, "in")]); p_ = track(t, [(4.08, 0.), (4.4, 45.), (LAND + .04, 0., "in")]); a_ = 0
             back = 6.28 if s_ > 0 else 5.92
         if t > back: w = hop(t, back, back + .42, ldp, RP[h], .28); s = min(1, (t - back) / .42); p_ = 24 * math.sin(math.pi * s ** .7) * (1 - s)
@@ -97,6 +102,6 @@ def ent_plant(t):
     out = []
     for h in ALLF:
         s_ = 1 if h[-1] == "L" else -1; back = {"Hand_R": 5.72, "Hand_L": 6.12, "Foot_L": 6.28, "Foot_R": 5.92}[h]
-        if LAND + .05 < t < back or t > back + .43 or {"Hand_R": .43, "Hand_L": .93, "Foot_R": 3.07, "Foot_L": 3.43}[h] < t < 4.02: out.append(h)
+        if LAND + .05 < t < back or t > back + .43 or {"Hand_R": .43, "Hand_L": .93, "Foot_R": HU["Foot_R"] + HD, "Foot_L": HU["Foot_L"] + HD}[h] < t < 4.02: out.append(h)
     return out
-FIGHT["Entrance"] = dict(T=6.8, f=ent, free_start=True, plant=ent_plant, meta=dict(wall="8 m high, 1 m thick, inner face 8.0 m behind the root (root = landing point), straight behind it", start_distance_behind_inner_face_m=3.1, end_distance_from_inner_face_m=8.0, hands_grip_frames=[25, 55], looks_over_the_wall_frames=[85, 150], leaves_wall_frame=243, land_frame=295, player_may_be_hit_by_landing_radius_m=4.0, further_in="to land further into the arena, start the object that much closer to the wall (root always 8 m from the inner face) and slide it forward by the extra distance, evenly, from frame 243 to frame 295. Up to about 10 m extra looks right", without_wall="if there is no wall behind it, start at frame 243 with a fade from black or from smoke"))
+FIGHT["Entrance"] = dict(T=6.8, f=ent, free_start=True, plant=ent_plant, meta=dict(wall="8 m high, 1 m thick, inner face 8.0 m behind the root (root = landing point), straight behind it", start_distance_behind_inner_face_m=3.1, end_distance_from_inner_face_m=8.0, hands_grip_frames=[25, 55], looks_over_the_wall_frames=[85, 143], leaves_wall_frame=243, land_frame=295, player_may_be_hit_by_landing_radius_m=4.0, further_in="to land further into the arena, start the object that much closer to the wall (root always 8 m from the inner face) and slide it forward by the extra distance, evenly, from frame 243 to frame 295. Up to about 10 m extra looks right", without_wall="if there is no wall behind it, start at frame 243 with a fade from black or from smoke"))

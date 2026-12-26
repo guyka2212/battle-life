@@ -231,8 +231,8 @@
    "warning_seconds": 1.1,
    "hit_frame": 66,
    "hit_centre_x_forward": [
-    -0.25,
-    4.95
+    -0.07,
+    5.17
    ],
    "hit_radius_m": 3.0,
    "damage": "full inside 1.5 m, less out to 3 m",
@@ -293,6 +293,16 @@
     76
    ],
    "sweep": "its left to its right",
+   "reach_forward_m": 6.6,
+   "reach_side_m": {
+    "left": 5.7,
+    "right": 3.3
+   },
+   "height_band_m": [
+    0.2,
+    1.3
+   ],
+   "height_band_from_frame": 58,
    "note": "open ground only. For players inside a building use Reach_In",
    "on_the_ground_frames": {
     "Hand_L": [],
@@ -340,7 +350,11 @@
     ],
     "best": 4.9
    },
-   "note": "stand the giant square to the opening at that distance (wall 0.4 m thick); it rakes twice inside the room, up to 1.4 m to each side",
+   "note": "stand the giant square to the opening at that distance (wall 0.4 m thick); it rakes twice inside the room, to 1.7 m to its left and 1.1 m to its right",
+   "rake_side_m": {
+    "left": 1.7,
+    "right": 1.1
+   },
    "on_the_ground_frames": {
     "Hand_L": [
      [
@@ -861,7 +875,7 @@
    ],
    "looks_over_the_wall_frames": [
     85,
-    150
+    143
    ],
    "leaves_wall_frame": 243,
    "land_frame": 295,
@@ -899,7 +913,7 @@
     ],
     "Foot_L": [
      [
-      206,
+      232,
       241
      ],
      [
@@ -913,7 +927,7 @@
     ],
     "Foot_R": [
      [
-      185,
+      198,
       241
      ],
      [
@@ -1774,10 +1788,6 @@
   }
  ],
  "hitbox_rule": "a shot goes through all hitboxes on its line until 0.6 m behind the first one it touches, and counts once, with the highest damage among them. The boils sit half inside the body and thigh boxes, so taking only the first box would swallow most weak-spot hits",
- "spawn_notes": {
-  "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
-  "navmesh_radius_m": 2.2
- },
  "lods": {
   "tris": [
    45855,
@@ -1789,5 +1799,9 @@
    40
   ],
   "note": "LOD meshes are in SK_Zombie_Colossus.fbx on the same 117 bones. Distances are for an 80 degree wide view; a short cross-fade of 0.2 s hides the rest"
+ },
+ "spawn_notes": {
+  "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
+  "navmesh_radius_m": 2.2
  }
 }

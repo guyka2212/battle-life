@@ -6,6 +6,12 @@ def skin(D): out = np.zeros((len(_P), 3)); [np.add(out, w[:, None] * (_P4 @ D[n]
 _own = np.array(_gn)[np.stack([_W[n] for n in _gn], 1).argmax(1)]; _E = arr(_m.data, "edges", "vertices", 2, np.int32); _EL = np.linalg.norm(_P[_E[:, 0]] - _P[_E[:, 1]], axis=1)
 def segd(a, b, c, d):
     s = np.linspace(0, 1, 24)[:, None]; return float(np.linalg.norm((a + (b - a) * s)[:, None] - (c + (d - c) * s)[None], axis=2).min())
+def joint_speed(DS, joints, heads, fps=60, lim_v=10., lim_a=.10):
+    """top speed (m/s) and biggest speed change per frame (cm) of each joint, with the frames over the limits; for every monster rig"""
+    o = {}
+    for b in joints:
+        X = np.array([ap(D[b], heads[b]) for D in DS]); v = np.diff(X, axis=0); s = np.linalg.norm(v, axis=1); a = np.linalg.norm(np.diff(v, axis=0), axis=1); o[b] = [round(float(s.max() * fps), 1), round(float(a.max() * 100), 1), sorted(set((np.where(s * fps > lim_v)[0]).tolist() + (np.where(a > lim_a)[0] + 1).tolist()))]
+    return o
 def check(name, ts, ps, DS):
     C = FIGHT[name]; r = {}; OVER.clear(); FOLD.clear(); ang = []
     worst = (9, 0, "")
@@ -29,6 +35,7 @@ def check(name, ts, ps, DS):
     for k in range(0, len(DS), 2):
         s = {(n, x): [ap(DS[k][n + x], HEADP[n + x]) for n in ("FrontUpper_", "FrontLower_", "Hand_", "HindUpper_", "HindLower_", "Foot_")] for x in "LR" for n in [""]} if 0 else {x: {n: ap(DS[k][n + x], HEADP[n + x]) for n in ("FrontUpper_", "FrontLower_", "Hand_", "HindUpper_", "HindLower_", "Foot_")} for x in "LR"}; L, R = s["L"], s["R"]
         d = min(segd(L["FrontLower_"], L["Hand_"], R["FrontLower_"], R["Hand_"]), *[segd(z["FrontLower_"], z["Hand_"], z["HindLower_"], z["Foot_"]) for z in (L, R)]); arms = min(arms, (round(d, 2), k))
+    r["elbows, knees: m/s, change cm, frames over 10 m/s or 10 cm"] = joint_speed(DS, ("FrontLower_L", "FrontLower_R", "HindLower_L", "HindLower_R"), HEADP)
     r["closest limbs m (centre lines)"] = arms; H_ = lambda k, b: ap(DS[k][b], HEADP[b]); j = [(np.linalg.norm(H_(k, b) - 2 * H_(k - 1, b) + H_(k - 2, b)), k, b) for k in range(2, len(DS)) for b in ("Chest", "Head", "Pelvis")]; r["biggest body jerk mm"] = [round(1000 * float(max(j)[0]), 1), max(j)[1], max(j)[2]]
     if name == "Reach_In":
         VS = [skin(DS[k]) for k in range(48, 156, 2)]; r["openings"] = {}

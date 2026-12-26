@@ -3,6 +3,10 @@ import bpy, math, os, json, time, numpy as np
 from mathutils import Matrix, Vector
 R_ = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"; OUTD = SCRIPT_ARGS[0]; N_ = "SK_Zombie_Colossus"; assert "Assets" not in OUTD; T0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=OUTD + "/" + N_ + ".blend"); sc = bpy.context.scene; vl = bpy.context.view_layer; rig = bpy.data.objects[N_ + "_Rig"]
+if rig.animation_data:                                                                        # a second run on the same file starts clean: no old clips, rest pose
+    [rig.animation_data.nla_tracks.remove(t) for t in list(rig.animation_data.nla_tracks)]; rig.animation_data_clear()
+[bpy.data.actions.remove(a) for a in list(bpy.data.actions)]
+for b_ in rig.pose.bones: b_.matrix_basis.identity()
 for f_ in ("zsdf.py", "zbake.py", "monsters_lib.py", "colossus_parts.py", "colossus_rig.py", "colossus_motion.py", "colossus_clips.py", "../fbx_takes.py"): exec(open(R_ + "zombies/" + f_, encoding="utf-8").read())
 result = {}; bad = []; nl = [loop_line(i, 0.) for i in range(5)]; NEU = worm_keys(nl); CL = {}
 def clip(name, secs, f, meta): CL[name] = dict(n=round(secs * FPS), keys=[f(k / FPS) for k in range(round(secs * FPS) + 1)], meta=meta)
