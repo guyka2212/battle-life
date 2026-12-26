@@ -49,6 +49,8 @@ namespace BattleLife.EditorTools
         /// md's four gun models for the first-person view / aim down sights.
         public static void BuildWeaponViews()
         {
+            int glassed = ArtIntegrationBuilder.ShareGunGlass();   // one clear sight glass for every gun
+            if (glassed > 0) Debug.Log($"[Weapons] sight glass shared on {glassed} models");
             var v = AssetDatabase.LoadAssetAtPath<BattleLife.Weapons.WeaponViews>(WeaponViewsPath);
             if (!v)
             {

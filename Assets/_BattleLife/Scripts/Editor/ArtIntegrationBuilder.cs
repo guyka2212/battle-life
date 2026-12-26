@@ -144,6 +144,67 @@ namespace BattleLife.EditorTools
         }
 
         /// WeaponSkins.json -> Resources/WeaponSkinSet.asset.
+        // ------------------------------------------------------------ sight glass
+
+        public const string GunGlassPath = "Assets/_BattleLife/Art/Materials/Weapons/M_Wpn_Glass.mat";
+        public static readonly Color GunGlassColor = new(0.02f, 0.03f, 0.03f, 0.03f);   // alpha never above 0.05
+        public const float GunGlassSmoothness = 0.98f;
+
+        /// One clear HDRP glass for every gun's sight (md's "Glass" slot; the name keeps "Glass" for ViewModel's real-sight
+        /// lookup): transparent, alpha 0.03, black-green tint, no refraction, no preserved specular, no SSR, no shadow.
+        public static Material GunGlass()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(GunGlassPath);
+            if (!m)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GunGlassPath));
+                m = new Material(Shader.Find("HDRP/Lit")) { name = "M_Wpn_Glass" };
+                AssetDatabase.CreateAsset(m, GunGlassPath);
+            }
+            m.shader = Shader.Find("HDRP/Lit");
+            m.SetFloat("_SurfaceType", 1f);   // transparent
+            m.SetFloat("_BlendMode", 0f);     // alpha
+            m.SetFloat("_AlphaCutoffEnable", 0f);
+            m.SetColor("_BaseColor", GunGlassColor);
+            m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_Smoothness", GunGlassSmoothness);
+            m.SetFloat("_RefractionModel", 0f);
+            m.SetFloat("_EnableBlendModePreserveSpecularLighting", 0f);
+            m.SetFloat("_ReceivesSSRTransparent", 0f);
+            m.SetFloat("_TransparentDepthPrepassEnable", 0f);
+            m.SetFloat("_TransparentDepthPostpassEnable", 0f);
+            m.SetFloat("_DoubleSidedEnable", 0f);
+            m.SetColor("_EmissiveColor", Color.black);
+            m.enableInstancing = true;
+            UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m);
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// Points every SM_Wpn_*.fbx's embedded "Glass" material at GunGlass (importer remap: survives re-imports).
+        /// Returns how many models were re-imported.
+        public static int ShareGunGlass()
+        {
+            var glass = GunGlass();
+            AssetDatabase.SaveAssets();
+            var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), "Glass");
+            int n = 0;
+            foreach (var f in Directory.GetFiles("Assets/_BattleLife/Art/Models/Weapons", "SM_Wpn_*.fbx"))
+            {
+                var p = f.Replace('\\', '/');
+                if (AssetImporter.GetAtPath(p) is not ModelImporter mi) continue;
+                bool hasGlass = AssetDatabase.LoadAllAssetsAtPath(p).OfType<Material>().Any(x => x.name == "Glass")
+                                || mi.GetExternalObjectMap().ContainsKey(id);
+                if (!hasGlass) continue;
+                if (mi.GetExternalObjectMap().TryGetValue(id, out var cur) && cur == glass) continue;
+                mi.AddRemap(id, glass);
+                mi.SaveAndReimport();
+                n++;
+            }
+            return n;
+        }
+
         public static void BuildWeaponSkins()
         {
             const string dir = Root + "/Models/Weapons";
