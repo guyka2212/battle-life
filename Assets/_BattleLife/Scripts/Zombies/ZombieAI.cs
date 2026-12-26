@@ -194,7 +194,8 @@ namespace BattleLife.Zombies
                 || Unblocked(fromFeet + Vector3.up * 1.6f, toFeet + Vector3.up * 1.55f, self, target);
         }
 
-        static bool Unblocked(Vector3 a, Vector3 b, Transform self, Transform target)
+        /// A straight line from a to b crosses nothing solid (characters and the two ends don't count).
+        public static bool Unblocked(Vector3 a, Vector3 b, Transform self, Transform target)
         {
             var d = b - a; float len = d.magnitude;
             if (len < 1e-3f) return true;
@@ -252,9 +253,14 @@ namespace BattleLife.Zombies
 
         public static void Use(int agentTypeId) => AgentTypeId = agentTypeId;
 
+        /// The level and bounds the zombie mesh was baked from (the boss bakes its own wide mesh from them).
+        public static Transform Level { get; private set; }
+        public static Bounds LevelBounds { get; private set; }
+
         /// Bakes the climbing navmesh from the colliders under <paramref name="level"/> and makes zombies use it.
         public static NavMeshDataInstance Build(Transform level, Bounds bounds)
         {
+            Level = level; LevelBounds = bounds;
             var settings = Settings();
             var sources = new System.Collections.Generic.List<NavMeshBuildSource>();
             NavMeshBuilder.CollectSources(level, ~(1 << 2), NavMeshCollectGeometry.PhysicsColliders, 0,

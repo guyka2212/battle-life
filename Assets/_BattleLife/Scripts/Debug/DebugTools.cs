@@ -28,6 +28,14 @@ namespace BattleLife.DebugTools
 
             if (GameInput.DebugData.WasPressedThisFrame()) OverlayOn = !OverlayOn;
             if (GameInput.Screenshot.WasPressedThisFrame()) TakeScreenshot();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // F3 tools (debug builds only): B = the next wave is a boss wave (host / offline)
+            if (OverlayOn && UnityEngine.InputSystem.Keyboard.current is { } kb && kb.bKey.wasPressedThisFrame && ZombiesMode.Instance)
+            {
+                ZombiesMode.Instance.DebugNextWaveBoss();
+                _toast = "DEBUG: NEXT WAVE IS A BOSS WAVE"; _toastUntil = Time.unscaledTime + 2.5f;
+            }
+#endif
         }
 
         public void TakeScreenshot()
@@ -119,6 +127,10 @@ namespace BattleLife.DebugTools
             if (rig) yield return ("VIEW", rig.Mode.ToString());
             if (weapons?.Active != null) yield return ("WEAPON", $"{weapons.Active.Stats.name} L{weapons.Active.Level}  ammo {weapons.Active.Ammo}/{weapons.Active.MagazineSize}");
             if (zm) yield return ("ZOMBIES", $"stage {zm.Stage}  alive {ZombieAI.Alive}  to spawn {zm.RemainingToSpawn}  kills {zm.Kills}  ${zm.Money}");
+            if (BossBody.Active is { } boss) yield return ("BOSS", $"{boss.Profile.displayName}  {boss.Health.Current:0}/{boss.Health.max:0}  {boss.Current?.name}  {boss.ClipTime:0.0}s");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (zm) yield return ("DEBUG", "B = next wave is a boss wave");
+#endif
             if (bm) yield return ("BATTLE", $"alive {bm.AliveCount}  teams {bm.TeamsAlive}  phase {bm.Phase}  zone r {bm.ZoneRadius:0}");
             yield return ("BACKEND", $"{BackendService.Status}");
             yield return ("UPDATE", UpdateChecker.UpdateAvailable ? "available " + UpdateChecker.LatestVersion : "none");

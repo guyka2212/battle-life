@@ -154,6 +154,21 @@ namespace BattleLife.UI
             return "MATCH IN PROGRESS";
         }
 
+        /// Boss health and name across the top, under the stage card (ud can restyle it).
+        void BossBar(float w)
+        {
+            var boss = BattleLife.Zombies.BossBody.Active;
+            if (!boss || !boss.Health) return;
+            var r = new Rect(w / 2f - 320, 154, 640, 46);
+            UiStyle.HudCard(r);
+            UiStyle.Text(new Rect(r.x + 16, r.y + 4, r.width - 32, 18), boss.Profile.displayName, UiStyle.TinyCenter, UiStyle.Danger);
+            float k = boss.Health.max > 0 ? Mathf.Clamp01(boss.Health.Current / boss.Health.max) : 0f;
+            var bar = new Rect(r.x + 16, r.y + 26, r.width - 32, 10);
+            UiStyle.Fill(bar, new Color(0, 0, 0, 0.5f));
+            UiStyle.Fill(new Rect(bar.x, bar.y, bar.width * k, bar.height), boss.Landed ? UiStyle.Danger : UiStyle.Muted);
+            UiStyle.Fill(new Rect(bar.x + bar.width * 0.5f - 1, bar.y - 2, 2, bar.height + 4), new Color(1, 1, 1, 0.35f));   // the Roar mark
+        }
+
         void OnGUI()
         {
             if (!player || UpdateChecker.UpdateAvailable) return;
@@ -303,6 +318,7 @@ namespace BattleLife.UI
                 UiStyle.Text(new Rect(b.x, b.y + 42, b.width, 22), between ? _tWave.Get(Mathf.RoundToInt(zm.NextStageIn), n => $"NEXT WAVE IN  {n}") : _tHostiles.Get(zm.ZombiesLeft, n => $"HOSTILES  {n}"), UiStyle.TinyCenter, between ? UiStyle.Accent2 : UiStyle.Ink);
                 Stat(new Rect(w - 248, 24, 220, 70), "CREDITS", _tMoney.Get(zm.Money, n => $"$ {n}"), UiStyle.Good, _tKills.Get(zm.Kills, n => $"KILLS {n}"));
             }
+            BossBar(w);
             var bm = BattleMode.Instance;
             if (bm && _me)
             {

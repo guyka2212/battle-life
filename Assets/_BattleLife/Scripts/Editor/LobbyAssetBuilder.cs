@@ -81,6 +81,7 @@ namespace BattleLife.EditorTools
         public static void Build()
         {
             BuildWeaponViews();
+            BossAssetBuilder.BuildAll();   // md's bosses (Resources/Boss_*.asset)
             FixTextures(Chars + "/Textures");
             FixTextures(Root + "/Textures");
             FixTextures(Root + "/Models/Weapons/Textures");
@@ -188,7 +189,7 @@ namespace BattleLife.EditorTools
             Debug.Log($"[Lobby] assets: {a.skins.Count} skins, {a.zombies.Length} zombies, {a.props.Length} props, clips walk={(bool)a.soldierWalk} fire={(bool)a.soldierFire} zombieWalk={(bool)a.zombieWalk}");
         }
 
-        static void FixTextures(string dir)
+        internal static void FixTextures(string dir)
         {
             if (!Directory.Exists(dir)) return;
             foreach (var f in Directory.GetFiles(dir, "*.png"))

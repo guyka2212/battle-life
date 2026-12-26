@@ -44,6 +44,7 @@ namespace BattleLife.EditorTools
                 go.AddComponent<BattleLife.Network.NetHealth>();
                 go.AddComponent<BattleLife.Network.NetBot>();
             });
+            CreateBossNetworkPrefab();
             SavePrefab("NetMatchState", go =>
             {
                 go.AddComponent<Unity.Netcode.NetworkObject>();
@@ -52,6 +53,26 @@ namespace BattleLife.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[BattleLife] Network prefabs saved to " + NetPrefabDir);
         }
+
+        /// The boss's network prefab on its own (making it does not touch the other prefabs' ids).
+        public static void CreateBossNetworkPrefab()
+        {
+            Directory.CreateDirectory(NetPrefabDir);
+            SavePrefab("NetBoss", go =>
+            {
+                go.AddComponent<Unity.Netcode.NetworkObject>();
+                AddTransform(go, Unity.Netcode.Components.NetworkTransform.AuthorityModes.Server);
+                go.AddComponent<BattleLife.Network.NetHealth>();
+                go.AddComponent<BattleLife.Network.NetBoss>();
+            });
+        }
+
+        // ---------------- Debug: boss waves without playing ten waves (editor only) ----------------
+        [MenuItem("Battle Life/Debug/Zombies Start At Wave 10 (Boss)")]
+        static void DebugStartBoss() { EditorPrefs.SetInt(BattleLife.Zombies.ZombiesMode.DebugStartPref, 10); Debug.Log("[BattleLife] zombies runs start at wave 10 (boss) in the editor"); }
+
+        [MenuItem("Battle Life/Debug/Zombies Start At Wave 1")]
+        static void DebugStartNormal() { EditorPrefs.DeleteKey(BattleLife.Zombies.ZombiesMode.DebugStartPref); Debug.Log("[BattleLife] zombies runs start at wave 1"); }
 
         static void AddTransform(GameObject go, Unity.Netcode.Components.NetworkTransform.AuthorityModes authority)
         {

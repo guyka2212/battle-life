@@ -7,7 +7,8 @@ namespace BattleLife.Weapons
     /// gives head shots x2, credits kills and damage to the shooter's Combatant.</summary>
     public static class WeaponFire
     {
-        static readonly RaycastHit[] Hits = new RaycastHit[16];
+        static readonly RaycastHit[] Hits = new RaycastHit[32];
+        static readonly float[] ZoneDist = new float[32], ZoneMul = new float[32];
         public static readonly Color TracerColor = new(1f, 0.85f, 0.4f);
 
         /// (shooter, start, end) for every pellet: the network layer forwards these so others see the tracers.
@@ -54,10 +55,14 @@ namespace BattleLife.Weapons
                     if (health && !health.IsDead)
                     {
                         float dmg = w.Damage * damageScale * (hit.collider.name == "Head" ? 2f : 1f);
+                        var zone = PickZone(hit, i, n, health);
+                        if (zone) dmg *= ZoneMultiplier;
+                        // a boss's weak spot (boils) counts as a critical hit, like a head shot: the host's boss reads it
+                        bool crit = hit.collider.name == "Head" || (zone && zone.weakSpot && ZoneMultiplier >= zone.multiplier);
                         bool wasAlive = !health.IsDead;
-                        Network.DamageRouter.Apply(health, dmg, shooter, hit.collider.name == "Head");
+                        Network.DamageRouter.Apply(health, dmg, shooter, crit);
                         if (wasAlive && health.IsDead) kills++;   // known immediately on the host; clients see it a moment later
-                        info.target = health; info.head = hit.collider.name == "Head"; info.killed = wasAlive && health.IsDead;
+                        info.target = health; info.head = crit; info.killed = wasAlive && health.IsDead;
                     }
                     Impacted?.Invoke(info);
                     break; // first solid thing stops the bullet
@@ -66,6 +71,25 @@ namespace BattleLife.Weapons
                 Shot?.Invoke(shooter, tracerStart, end);
             }
             return kills;
+        }
+
+        static float ZoneMultiplier;
+
+        /// Boss hit rule: the boxes of the same target this pellet passes through within 0.6 m behind the first
+        /// one count once, with the highest multiplier (the boils sit half inside the body boxes).
+        static HitZone PickZone(RaycastHit first, int index, int count, Health target)
+        {
+            if (!first.collider.TryGetComponent<HitZone>(out var firstZone)) return null;
+            int k = 0; HitZone best = firstZone; float bestMul = firstZone.multiplier;
+            for (int j = index; j < count && k < ZoneDist.Length; j++)
+            {
+                var h = Hits[j];
+                if (!h.collider.TryGetComponent<HitZone>(out var z) || h.collider.GetComponentInParent<Health>() != target) continue;
+                ZoneDist[k] = h.distance; ZoneMul[k] = z.multiplier; k++;
+                if (h.distance <= first.distance + 0.6f && z.multiplier > bestMul) { best = z; bestMul = z.multiplier; }
+            }
+            ZoneMultiplier = Zombies.BossRules.PickMultiplier(ZoneDist, ZoneMul, k);
+            return best;
         }
 
         sealed class HitComparer : System.Collections.Generic.IComparer<RaycastHit>

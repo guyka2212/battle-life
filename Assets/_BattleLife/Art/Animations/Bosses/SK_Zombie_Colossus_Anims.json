@@ -1,0 +1,1807 @@
+{
+ "fps": 60,
+ "axes": "metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox centres are in the rest pose: x left, y backwards (front is negative), z up",
+ "bones": {
+  "total": 117,
+  "worms": 50,
+  "naming": "Worm1_01..Worm5_10 under Head, _01 inside the skull, _10 at the tip"
+ },
+ "clips": [
+  {
+   "clip": "Worm_Loop",
+   "frames": 600,
+   "fps": 60,
+   "seconds": 10.0,
+   "loop": true,
+   "layer": "separate layer, mask = every bone whose name starts with Worm (50 bones), Override",
+   "handover": {
+    "neutral": "frame 0 = last frame = neutral pose; Idle and every other body clip keep the worms in this same pose, and one-shot clips start and end in it",
+    "one_shot_in": "fade the worm layer weight 1 -> 0 over 0.35 s from the first frame of the clip, with a soft start and end: w = 1 - x*x*(3 - 2*x), x = t / 0.35. A straight or shorter fade shows as a twitch",
+    "one_shot_out": "fade 0 -> 1 over the last 0.30 s of the clip with the same soft curve (not after death). Do not restart the loop: any moment of it can be joined, tested at 20 moments",
+    "death": "weight stays 0"
+   },
+   "aiming": "turn Head first (safe, the worms ride on it), then after the animation bend only bones _06 to _10 of each worm towards the player, at most 6 degrees per bone (30 in total). Never turn _01 to _05: they sit in the hole and would cut the skull. Measured over the whole loop: target up to 25 degrees off the face direction keeps 5 cm between worms, 45 degrees keeps 1 cm"
+  },
+  {
+   "clip": "Idle",
+   "frames": 360,
+   "fps": 60,
+   "seconds": 6.0,
+   "loop": true,
+   "note": "palms and feet stay planted; now and then single fingers lift and tap (right hand about 1.1-2.0 s, left hand about 4.0-4.8 s). Worms neutral, the Worm_Loop layer moves them"
+  },
+  {
+   "clip": "Worm_Strike",
+   "frames": 192,
+   "fps": 60,
+   "seconds": 3.2,
+   "loop": false,
+   "warning_seconds": 1.3,
+   "warning": "rears up first with the head raised while the worms pull into the skull (highest at frame 33), then the head and body drop low and both hands step wider (frames 33-73), then it strikes",
+   "sound_and_glow_from_frame": 33,
+   "hand_steps_frames_up_down": {
+    "Hand_R": [
+     [
+      6,
+      27
+     ],
+     [
+      141,
+      165
+     ]
+    ],
+    "Hand_L": [
+     [
+      25,
+      48
+     ],
+     [
+      162,
+      186
+     ]
+    ]
+   },
+   "feet": "hind feet planted throughout",
+   "hit_frames": [
+    86,
+    113
+   ],
+   "hit_seconds": [
+    1.433,
+    1.883
+   ],
+   "worms_back_in_by_frame": 132,
+   "best_damage_window_frames": [
+    86,
+    132
+   ],
+   "worm_tips_at_hit_x_forward_height": [
+    [
+     -0.06,
+     6.57,
+     1.56
+    ],
+    [
+     0.32,
+     6.1,
+     1.49
+    ],
+    [
+     0.55,
+     6.3,
+     1.13
+    ],
+    [
+     0.19,
+     6.21,
+     0.93
+    ],
+    [
+     -0.57,
+     6.04,
+     1.08
+    ]
+   ],
+   "reach_from_root_m": 6.57,
+   "height_band_m": {
+    "3 m ahead": [
+     1.44,
+     2.02
+    ],
+    "4 m ahead": [
+     1.27,
+     1.89
+    ],
+    "5 m ahead": [
+     1.12,
+     1.65
+    ],
+    "6 m ahead": [
+     0.96,
+     1.59
+    ]
+   },
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     3.6,
+     5.95
+    ],
+    "window_sill_1_0_top_2_2": [
+     3.6,
+     4.3
+    ],
+    "note": "stand the giant square to the opening, its root this far from the outside of the wall (0.4 m thick); its hands need at least 3.6 m"
+   },
+   "damage_test": "use a short sphere sweep along each worm bone chain, radius 0.12 m, not one cone"
+  },
+  {
+   "clip": "Walk",
+   "frames": 216,
+   "fps": 60,
+   "seconds": 3.6,
+   "loop": true,
+   "worm_layer": "stays on",
+   "speed_mps": 3.0,
+   "contacts": {
+    "Hand_L": [
+     0.11,
+     0.61
+    ],
+    "Hand_R": [
+     0.36,
+     0.86
+    ],
+    "Foot_L": [
+     0.0,
+     0.5
+    ],
+    "Foot_R": [
+     0.25,
+     0.75
+    ]
+   },
+   "contacts_note": "phase 0..1 of the 3.6 s clip where each hand or foot lands (two strides per loop); it stays down for 0.30 of the clip",
+   "suggested_speed_mps": [
+    3.6,
+    4.0
+   ],
+   "suggested_rate": [
+    1.2,
+    1.33
+   ],
+   "speed_note": "player: walk 5.0, sprint 8.5. At 3.6-4.0 a walking player just gets away, but crouching, aiming or stopping lets it catch up. Set rate = real speed / 3.0",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      25,
+      88
+     ],
+     [
+      133,
+      196
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      34
+     ],
+     [
+      79,
+      142
+     ],
+     [
+      187,
+      216
+     ]
+    ],
+    "Foot_L": [
+     [
+      1,
+      64
+     ],
+     [
+      109,
+      172
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      10
+     ],
+     [
+      55,
+      118
+     ],
+     [
+      163,
+      216
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Hand_Slam",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.1,
+   "hit_frame": 66,
+   "hit_centre_x_forward": [
+    -0.07,
+    5.17
+   ],
+   "hit_radius_m": 3.0,
+   "damage": "full inside 1.5 m, less out to 3 m",
+   "hand_stuck_frames": [
+    66,
+    99
+   ],
+   "weak_spot_open_frames": [
+    20,
+    99
+   ],
+   "note": "the raised right arm opens the boils on its right side",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      7
+     ],
+     [
+      28,
+      105
+     ],
+     [
+      129,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      68,
+      97
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Sweep",
+   "frames": 132,
+   "fps": 60,
+   "seconds": 2.2,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 0.9,
+   "hit_frames": [
+    55,
+    76
+   ],
+   "sweep": "its left to its right",
+   "reach_forward_m": 6.6,
+   "reach_side_m": {
+    "left": 5.7,
+    "right": 3.3
+   },
+   "height_band_m": [
+    0.2,
+    1.3
+   ],
+   "height_band_from_frame": 58,
+   "note": "open ground only. For players inside a building use Reach_In",
+   "on_the_ground_frames": {
+    "Hand_L": [],
+    "Hand_R": [
+     [
+      0,
+      132
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      132
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      132
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Reach_In",
+   "frames": 180,
+   "fps": 60,
+   "seconds": 3.0,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.0,
+   "hit_frames": [
+    74,
+    119
+   ],
+   "reach_from_root_m": 8.2,
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     4.65,
+     5.35
+    ],
+    "window_1_6x1_2_sill_1_0": [
+     4.45,
+     5.35
+    ],
+    "best": 4.9
+   },
+   "note": "stand the giant square to the opening at that distance (wall 0.4 m thick); it rakes twice inside the room, to 1.7 m to its left and 1.1 m to its right",
+   "rake_side_m": {
+    "left": 1.7,
+    "right": 1.1
+   },
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      6
+     ],
+     [
+      28,
+      147
+     ],
+     [
+      171,
+      180
+     ]
+    ],
+    "Hand_R": [],
+    "Foot_L": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      180
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Turn_L",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "turn_degrees": -90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees",
+   "yaw_every_12_frames": [
+    -0.0,
+    -0.1,
+    -1.8,
+    -7.3,
+    -16.9,
+    -30.0,
+    -45.0,
+    -60.0,
+    -73.1,
+    -82.7,
+    -88.2,
+    -89.9,
+    -90.0
+   ],
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Turn_R",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "worm_layer": "stays on",
+   "turn_degrees": 90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.10) / 2.20, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle and the stick stays close enough down to about 45 degrees",
+   "yaw_every_12_frames": [
+    0.0,
+    0.1,
+    1.8,
+    7.3,
+    16.9,
+    30.0,
+    45.0,
+    60.0,
+    73.1,
+    82.7,
+    88.2,
+    89.9,
+    90.0
+   ],
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      7
+     ],
+     [
+      34,
+      70
+     ],
+     [
+      98,
+      144
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      38
+     ],
+     [
+      65,
+      103
+     ],
+     [
+      131,
+      144
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Notice",
+   "frames": 108,
+   "fps": 60,
+   "seconds": 1.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "note": "plays once when it first sees the player; worms stretch towards him from frame 24, longest at frame 44-75",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      108
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      108
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Roar",
+   "frames": 168,
+   "fps": 60,
+   "seconds": 2.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "roar_frames": [
+    56,
+    122
+   ],
+   "note": "once at half health; sound starts at frame 56",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      168
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Hit",
+   "frames": 42,
+   "fps": 60,
+   "seconds": 0.7,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself (use 0.08 s for this one)",
+   "note": "worms jerk back into the holes in 0.08 s. Use at most every 3 s, and not during an attack",
+   "cross_fade_in": 0.05,
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      42
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      42
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Stagger",
+   "frames": 168,
+   "fps": 60,
+   "seconds": 2.8,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself",
+   "weak_spot_open_frames": [
+    42,
+    120
+   ],
+   "note": "after a boil cluster breaks; the head hangs low and the worms go slack",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      7
+     ],
+     [
+      35,
+      128
+     ],
+     [
+      158,
+      168
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      168
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      168
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Body_Drop",
+   "frames": 288,
+   "fps": 60,
+   "seconds": 4.8,
+   "loop": false,
+   "worm_layer": "stays on",
+   "warning_seconds": 1.6,
+   "hit_frame": 97,
+   "shockwave_radius_m": 5.0,
+   "shockwave": "ring on the ground from the root, jump or roll over it, or be more than 5 m away",
+   "weak_spot_open_frames": [
+    100,
+    190
+   ],
+   "note": "1.5 s lying flat with every boil in reach",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      25
+     ],
+     [
+      98,
+      205
+     ],
+     [
+      231,
+      288
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      25
+     ],
+     [
+      98,
+      233
+     ],
+     [
+      260,
+      288
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      76
+     ],
+     [
+      98,
+      248
+     ],
+     [
+      274,
+      288
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      76
+     ],
+     [
+      98,
+      219
+     ],
+     [
+      245,
+      288
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Death",
+   "frames": 300,
+   "fps": 60,
+   "seconds": 5.0,
+   "loop": false,
+   "worm_layer": "fade out, the clip moves the worms itself; stays off",
+   "crash_frame": 123,
+   "settled_frame": 153,
+   "last_twitch_frames": [
+    195,
+    216
+   ],
+   "worms": "own keys: thrash, then hang limp; worm layer stays off",
+   "note": "holds its last frame",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      0,
+      77
+     ],
+     [
+      104,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Hand_R": [
+     [
+      0,
+      61
+     ],
+     [
+      85,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Foot_L": [
+     [
+      0,
+      85
+     ],
+     [
+      112,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ],
+    "Foot_R": [
+     [
+      0,
+      93
+     ],
+     [
+      119,
+      125
+     ],
+     [
+      178,
+      300
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Entrance",
+   "frames": 408,
+   "fps": 60,
+   "seconds": 6.8,
+   "loop": false,
+   "worm_layer": "stays on",
+   "wall": "8 m high, 1 m thick, inner face 8.0 m behind the root (root = landing point), straight behind it",
+   "start_distance_behind_inner_face_m": 3.1,
+   "end_distance_from_inner_face_m": 8.0,
+   "hands_grip_frames": [
+    25,
+    55
+   ],
+   "looks_over_the_wall_frames": [
+    85,
+    143
+   ],
+   "leaves_wall_frame": 243,
+   "land_frame": 295,
+   "player_may_be_hit_by_landing_radius_m": 4.0,
+   "further_in": "to land further into the arena, start the object that much closer to the wall (root always 8 m from the inner face) and slide it forward by the extra distance, evenly, from frame 243 to frame 295. Up to about 10 m extra looks right",
+   "without_wall": "if there is no wall behind it, start at frame 243 with a fade from black or from smoke",
+   "on_the_ground_frames": {
+    "Hand_L": [
+     [
+      56,
+      241
+     ],
+     [
+      299,
+      367
+     ],
+     [
+      394,
+      408
+     ]
+    ],
+    "Hand_R": [
+     [
+      26,
+      241
+     ],
+     [
+      299,
+      343
+     ],
+     [
+      369,
+      408
+     ]
+    ],
+    "Foot_L": [
+     [
+      232,
+      241
+     ],
+     [
+      299,
+      376
+     ],
+     [
+      403,
+      408
+     ]
+    ],
+    "Foot_R": [
+     [
+      198,
+      241
+     ],
+     [
+      299,
+      355
+     ],
+     [
+      382,
+      408
+     ]
+    ]
+   }
+  }
+ ],
+ "hitboxes": [
+  {
+   "name": "Boils side",
+   "bone": "Shoulder_R",
+   "shape": "sphere",
+   "centre": [
+    -0.73,
+    0.36,
+    3.64
+   ],
+   "radius": 0.42,
+   "damage": 2.0
+  },
+  {
+   "name": "Boils hip",
+   "bone": "Hip_L",
+   "shape": "sphere",
+   "centre": [
+    0.56,
+    0.96,
+    2.93
+   ],
+   "radius": 0.28,
+   "damage": 2.0
+  },
+  {
+   "name": "Boils belly",
+   "bone": "Spine",
+   "shape": "sphere",
+   "centre": [
+    0.01,
+    0.53,
+    2.36
+   ],
+   "radius": 0.3,
+   "damage": 2.0
+  },
+  {
+   "name": "Worms",
+   "bone": "Worm1_01..Worm5_10",
+   "shape": "capsule per 2 bones",
+   "radius": 0.1,
+   "damage": 1.5,
+   "note": "only the part outside the skull"
+  },
+  {
+   "name": "Mask",
+   "bone": "Head",
+   "shape": "capsule",
+   "start": [
+    -0.01,
+    -1.43,
+    3.83
+   ],
+   "end": [
+    -0.13,
+    -1.7,
+    2.72
+   ],
+   "radius": 0.38,
+   "damage": 0.5
+  },
+  {
+   "name": "Jaw left",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    -0.4,
+    -1.62,
+    3.02
+   ],
+   "end": [
+    -0.34,
+    -2.0,
+    2.11
+   ],
+   "radius": 0.11,
+   "damage": 0.5
+  },
+  {
+   "name": "Jaw right",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    0.19,
+    -1.62,
+    2.96
+   ],
+   "end": [
+    0.02,
+    -1.95,
+    2.19
+   ],
+   "radius": 0.11,
+   "damage": 0.5
+  },
+  {
+   "name": "Chin",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    -0.34,
+    -2.0,
+    2.11
+   ],
+   "end": [
+    0.02,
+    -1.95,
+    2.19
+   ],
+   "radius": 0.12,
+   "damage": 0.5
+  },
+  {
+   "name": "Body",
+   "bone": "Chest",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    -0.7,
+    3.35
+   ],
+   "end": [
+    0.0,
+    0.1,
+    3.45
+   ],
+   "radius": 0.88,
+   "damage": 1.0
+  },
+  {
+   "name": "Hump",
+   "bone": "Spine",
+   "shape": "capsule",
+   "start": [
+    0.12,
+    -0.1,
+    3.95
+   ],
+   "end": [
+    0.12,
+    0.6,
+    3.75
+   ],
+   "radius": 0.52,
+   "damage": 1.0
+  },
+  {
+   "name": "Hips",
+   "bone": "Pelvis",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    0.7,
+    3.0
+   ],
+   "end": [
+    0.0,
+    1.5,
+    2.95
+   ],
+   "radius": 0.48,
+   "damage": 1.0
+  },
+  {
+   "name": "FrontUpper_L",
+   "bone": "FrontUpper_L",
+   "shape": "capsule",
+   "start": [
+    0.62,
+    -0.55,
+    3.05
+   ],
+   "end": [
+    1.72,
+    -0.28,
+    4.72
+   ],
+   "radius": 0.26,
+   "damage": 0.7
+  },
+  {
+   "name": "FrontLower_L",
+   "bone": "FrontLower_L",
+   "shape": "capsule",
+   "start": [
+    1.72,
+    -0.28,
+    4.72
+   ],
+   "end": [
+    1.38,
+    -1.62,
+    0.98
+   ],
+   "radius": 0.2,
+   "damage": 0.7
+  },
+  {
+   "name": "HindUpper_L",
+   "bone": "HindUpper_L",
+   "shape": "capsule",
+   "start": [
+    0.42,
+    1.42,
+    2.85
+   ],
+   "end": [
+    1.3,
+    2.02,
+    4.62
+   ],
+   "radius": 0.23,
+   "damage": 0.7
+  },
+  {
+   "name": "HindLower_L",
+   "bone": "HindLower_L",
+   "shape": "capsule",
+   "start": [
+    1.3,
+    2.02,
+    4.62
+   ],
+   "end": [
+    1.42,
+    2.62,
+    0.72
+   ],
+   "radius": 0.15,
+   "damage": 0.7
+  },
+  {
+   "name": "Hand_L",
+   "bone": "Hand_L",
+   "shape": "capsule",
+   "start": [
+    1.38,
+    -1.62,
+    0.98
+   ],
+   "end": [
+    1.35,
+    -1.75,
+    0.62
+   ],
+   "radius": 0.17,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 1 upper",
+   "bone": "Hand_L_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    1.27,
+    -1.85,
+    0.62
+   ],
+   "end": [
+    1.06,
+    -2.12,
+    0.98
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 1 lower",
+   "bone": "Hand_L_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    1.06,
+    -2.12,
+    0.98
+   ],
+   "end": [
+    0.71,
+    -2.56,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 2 upper",
+   "bone": "Hand_L_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    1.33,
+    -1.88,
+    0.62
+   ],
+   "end": [
+    1.26,
+    -2.26,
+    1.04
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 2 lower",
+   "bone": "Hand_L_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    1.26,
+    -2.26,
+    1.04
+   ],
+   "end": [
+    1.15,
+    -2.91,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 3 upper",
+   "bone": "Hand_L_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    1.4,
+    -1.87,
+    0.62
+   ],
+   "end": [
+    1.54,
+    -2.18,
+    0.99
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 3 lower",
+   "bone": "Hand_L_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    1.54,
+    -2.18,
+    0.99
+   ],
+   "end": [
+    1.78,
+    -2.72,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 4 upper",
+   "bone": "Hand_L_Digit4_1",
+   "shape": "capsule",
+   "start": [
+    1.23,
+    -1.7,
+    0.62
+   ],
+   "end": [
+    0.99,
+    -1.61,
+    0.86
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_L finger 4 lower",
+   "bone": "Hand_L_Digit4_2",
+   "shape": "capsule",
+   "start": [
+    0.99,
+    -1.61,
+    0.86
+   ],
+   "end": [
+    0.59,
+    -1.44,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L",
+   "bone": "Foot_L",
+   "shape": "capsule",
+   "start": [
+    1.42,
+    2.62,
+    0.72
+   ],
+   "end": [
+    1.44,
+    2.64,
+    0.34
+   ],
+   "radius": 0.14,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 1 upper",
+   "bone": "Foot_L_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    1.5,
+    2.53,
+    0.34
+   ],
+   "end": [
+    1.61,
+    2.32,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 1 lower",
+   "bone": "Foot_L_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    1.61,
+    2.32,
+    0.44
+   ],
+   "end": [
+    1.79,
+    1.98,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 2 upper",
+   "bone": "Foot_L_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    1.36,
+    2.54,
+    0.34
+   ],
+   "end": [
+    1.24,
+    2.38,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 2 lower",
+   "bone": "Foot_L_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    1.24,
+    2.38,
+    0.44
+   ],
+   "end": [
+    1.03,
+    2.12,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 3 upper",
+   "bone": "Foot_L_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    1.48,
+    2.76,
+    0.34
+   ],
+   "end": [
+    1.54,
+    2.93,
+    0.42
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_L finger 3 lower",
+   "bone": "Foot_L_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    1.54,
+    2.93,
+    0.42
+   ],
+   "end": [
+    1.65,
+    3.21,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "FrontUpper_R",
+   "bone": "FrontUpper_R",
+   "shape": "capsule",
+   "start": [
+    -0.62,
+    -0.55,
+    3.05
+   ],
+   "end": [
+    -1.62,
+    -0.42,
+    4.86
+   ],
+   "radius": 0.26,
+   "damage": 0.7
+  },
+  {
+   "name": "FrontLower_R",
+   "bone": "FrontLower_R",
+   "shape": "capsule",
+   "start": [
+    -1.62,
+    -0.42,
+    4.86
+   ],
+   "end": [
+    -1.3,
+    -2.0,
+    0.98
+   ],
+   "radius": 0.2,
+   "damage": 0.7
+  },
+  {
+   "name": "HindUpper_R",
+   "bone": "HindUpper_R",
+   "shape": "capsule",
+   "start": [
+    -0.42,
+    1.42,
+    2.85
+   ],
+   "end": [
+    -1.38,
+    1.75,
+    4.74
+   ],
+   "radius": 0.23,
+   "damage": 0.7
+  },
+  {
+   "name": "HindLower_R",
+   "bone": "HindLower_R",
+   "shape": "capsule",
+   "start": [
+    -1.38,
+    1.75,
+    4.74
+   ],
+   "end": [
+    -1.52,
+    2.18,
+    0.72
+   ],
+   "radius": 0.15,
+   "damage": 0.7
+  },
+  {
+   "name": "Hand_R",
+   "bone": "Hand_R",
+   "shape": "capsule",
+   "start": [
+    -1.3,
+    -2.0,
+    0.98
+   ],
+   "end": [
+    -1.27,
+    -2.13,
+    0.62
+   ],
+   "radius": 0.17,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 1 upper",
+   "bone": "Hand_R_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    -1.34,
+    -2.24,
+    0.62
+   ],
+   "end": [
+    -1.5,
+    -2.53,
+    0.98
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 1 lower",
+   "bone": "Hand_R_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    -1.5,
+    -2.53,
+    0.98
+   ],
+   "end": [
+    -1.79,
+    -3.02,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 2 upper",
+   "bone": "Hand_R_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    -1.27,
+    -2.26,
+    0.62
+   ],
+   "end": [
+    -1.25,
+    -2.65,
+    1.04
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 2 lower",
+   "bone": "Hand_R_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    -1.25,
+    -2.65,
+    1.04
+   ],
+   "end": [
+    -1.23,
+    -3.31,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 3 upper",
+   "bone": "Hand_R_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    -1.2,
+    -2.24,
+    0.62
+   ],
+   "end": [
+    -1.02,
+    -2.53,
+    0.99
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 3 lower",
+   "bone": "Hand_R_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    -1.02,
+    -2.53,
+    0.99
+   ],
+   "end": [
+    -0.71,
+    -3.03,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 4 upper",
+   "bone": "Hand_R_Digit4_1",
+   "shape": "capsule",
+   "start": [
+    -1.15,
+    -2.08,
+    0.62
+   ],
+   "end": [
+    -0.91,
+    -1.99,
+    0.86
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Hand_R finger 4 lower",
+   "bone": "Hand_R_Digit4_2",
+   "shape": "capsule",
+   "start": [
+    -0.91,
+    -1.99,
+    0.86
+   ],
+   "end": [
+    -0.51,
+    -1.82,
+    0.01
+   ],
+   "radius": 0.085,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R",
+   "bone": "Foot_R",
+   "shape": "capsule",
+   "start": [
+    -1.52,
+    2.18,
+    0.72
+   ],
+   "end": [
+    -1.54,
+    2.2,
+    0.34
+   ],
+   "radius": 0.14,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 1 upper",
+   "bone": "Foot_R_Digit1_1",
+   "shape": "capsule",
+   "start": [
+    -1.6,
+    2.09,
+    0.34
+   ],
+   "end": [
+    -1.71,
+    1.88,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 1 lower",
+   "bone": "Foot_R_Digit1_2",
+   "shape": "capsule",
+   "start": [
+    -1.71,
+    1.88,
+    0.44
+   ],
+   "end": [
+    -1.89,
+    1.54,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 2 upper",
+   "bone": "Foot_R_Digit2_1",
+   "shape": "capsule",
+   "start": [
+    -1.46,
+    2.1,
+    0.34
+   ],
+   "end": [
+    -1.34,
+    1.94,
+    0.44
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 2 lower",
+   "bone": "Foot_R_Digit2_2",
+   "shape": "capsule",
+   "start": [
+    -1.34,
+    1.94,
+    0.44
+   ],
+   "end": [
+    -1.13,
+    1.68,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 3 upper",
+   "bone": "Foot_R_Digit3_1",
+   "shape": "capsule",
+   "start": [
+    -1.58,
+    2.32,
+    0.34
+   ],
+   "end": [
+    -1.64,
+    2.49,
+    0.42
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  },
+  {
+   "name": "Foot_R finger 3 lower",
+   "bone": "Foot_R_Digit3_2",
+   "shape": "capsule",
+   "start": [
+    -1.64,
+    2.49,
+    0.42
+   ],
+   "end": [
+    -1.75,
+    2.77,
+    0.01
+   ],
+   "radius": 0.075,
+   "damage": 0.6
+  }
+ ],
+ "hitbox_rule": "a shot goes through all hitboxes on its line until 0.6 m behind the first one it touches, and counts once, with the highest damage among them. The boils sit half inside the body and thigh boxes, so taking only the first box would swallow most weak-spot hits",
+ "lods": {
+  "tris": [
+   45855,
+   14848,
+   4972
+  ],
+  "switch_distance_m": [
+   18,
+   40
+  ],
+  "note": "LOD meshes are in SK_Zombie_Colossus.fbx on the same 117 bones. Distances are for an 80 degree wide view; a short cross-fade of 0.2 s hides the rest"
+ },
+ "spawn_notes": {
+  "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
+  "navmesh_radius_m": 2.2
+ }
+}

@@ -1,0 +1,932 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ecdd5cbbb699f64aa9d052b02a9eb2b, type: 3}
+  m_Name: Boss_Colossus
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Zombies.BossProfile
+  displayName: THE COLOSSUS
+  model: {fileID: 919132149155446097, guid: db838c2a9f760c645bfac412af32802c, type: 3}
+  material: {fileID: 2100000, guid: fd981f4ce44c13d48a99468de11b7be8, type: 2}
+  emission: 8
+  clips:
+  - name: Worm_Loop
+    clip: {fileID: 2933884469768744352, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Idle
+    clip: {fileID: -3100369314251171874, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.3
+  - name: Worm_Strike
+    clip: {fileID: 1871478548110962316, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Walk
+    clip: {fileID: 2667949614841947897, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.28
+  - name: Hand_Slam
+    clip: {fileID: 493590298007557380, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Sweep
+    clip: {fileID: 5310515003798896905, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Reach_In
+    clip: {fileID: -5660912640767119854, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Turn_L
+    clip: {fileID: -5069567925139958177, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.15
+  - name: Turn_R
+    clip: {fileID: -317490499389676881, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.15
+  - name: Notice
+    clip: {fileID: -1042841457395006061, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Roar
+    clip: {fileID: 5874199474891123731, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Hit
+    clip: {fileID: -1304387373167265313, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.08
+    wormFadeOut: 0.3
+    fade: 0.05
+  - name: Stagger
+    clip: {fileID: -4784048632722871850, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Body_Drop
+    clip: {fileID: 7947387903667553933, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Death
+    clip: {fileID: 4348485665485846014, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 1
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.2
+  - name: Entrance
+    clip: {fileID: -5509788093068647497, guid: e0abd6452f745eb46a63926ce0b8d929, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.01
+  wormLoop: Worm_Loop
+  wormBonePrefix: Worm
+  wormAimFirst: 6
+  wormAimLast: 10
+  wormAimDegPerBone: 6
+  headYawLimit: 25
+  headPitchLimit: 15
+  walkClipSpeed: 3
+  moveSpeed: 3.8
+  navRadius: 2.2
+  navHeight: 5.5
+  navClimb: 0.45
+  turnDegrees: 90
+  turnStart: 0.1
+  turnDuration: 2.2
+  minTurn: 45
+  entranceClip: Entrance
+  entranceRootFromWall: 8
+  entranceSlideFrom: 4.05
+  entranceSlideTo: 4.9166665
+  entranceLand: 4.9166665
+  entranceLandRadius: 4
+  entranceMaxExtra: 10
+  baseHealth: 11000
+  stagger: 0.1
+  hitReactEvery: 3
+  attacks:
+  - clip: Worm_Strike
+    shape: 2
+    warning: 1.3
+    hits:
+    - 1.4333333
+    - 1.8833333
+    windowEnd: 2.2
+    length: 3.2
+    centre: {x: 0, y: 0}
+    radius: 0.12
+    fullRadius: 0
+    reach: 6.57
+    minForward: 0
+    left: 0
+    right: 0
+    heightMin: 0
+    heightMax: 0
+    damage: 25
+    edgeDamage: 0
+    weakOpen: {x: 0, y: 0}
+    indoor: 0
+  - clip: Hand_Slam
+    shape: 0
+    warning: 1.1
+    hits:
+    - 1.1
+    windowEnd: 0
+    length: 2.4
+    centre: {x: 0.07, y: 5.17}
+    radius: 3
+    fullRadius: 1.5
+    reach: 0
+    minForward: 0
+    left: 0
+    right: 0
+    heightMin: 0
+    heightMax: 0
+    damage: 40
+    edgeDamage: 15
+    weakOpen: {x: 0.33333334, y: 1.65}
+    indoor: 0
+  - clip: Sweep
+    shape: 1
+    warning: 0.9
+    hits:
+    - 0.9166667
+    - 1.2666667
+    windowEnd: 0
+    length: 2.2
+    centre: {x: 0, y: 0}
+    radius: 0
+    fullRadius: 0
+    reach: 6.6
+    minForward: 0
+    left: 5.7
+    right: 3.3
+    heightMin: 0.2
+    heightMax: 1.3
+    damage: 30
+    edgeDamage: 0
+    weakOpen: {x: 0, y: 0}
+    indoor: 0
+  - clip: Reach_In
+    shape: 4
+    warning: 1
+    hits:
+    - 1.2333333
+    - 1.9833333
+    windowEnd: 0
+    length: 3
+    centre: {x: 0, y: 0}
+    radius: 0
+    fullRadius: 0
+    reach: 8.2
+    minForward: 4.4
+    left: 1.7
+    right: 1.1
+    heightMin: 0
+    heightMax: 0
+    damage: 30
+    edgeDamage: 0
+    weakOpen: {x: 0, y: 0}
+    indoor: 1
+  - clip: Body_Drop
+    shape: 3
+    warning: 1.6
+    hits:
+    - 1.6166667
+    windowEnd: 0
+    length: 4.8
+    centre: {x: 0, y: 0}
+    radius: 5
+    fullRadius: 0
+    reach: 0
+    minForward: 0
+    left: 0
+    right: 0
+    heightMin: 0
+    heightMax: 0
+    damage: 35
+    edgeDamage: 0
+    weakOpen: {x: 1.6666666, y: 3.1666667}
+    indoor: 0
+  hitboxes:
+  - name: Boils side
+    bone: Shoulder_R
+    capsule: 0
+    a: {x: 0.73, y: 3.64, z: -0.36}
+    b: {x: 0, y: 0, z: 0}
+    radius: 0.42
+    multiplier: 2
+    weakSpot: 1
+  - name: Boils hip
+    bone: Hip_L
+    capsule: 0
+    a: {x: -0.56, y: 2.93, z: -0.96}
+    b: {x: 0, y: 0, z: 0}
+    radius: 0.28
+    multiplier: 2
+    weakSpot: 1
+  - name: Boils belly
+    bone: Spine
+    capsule: 0
+    a: {x: -0.01, y: 2.36, z: -0.53}
+    b: {x: 0, y: 0, z: 0}
+    radius: 0.3
+    multiplier: 2
+    weakSpot: 1
+  - name: Mask
+    bone: Head
+    capsule: 1
+    a: {x: 0.01, y: 3.83, z: 1.43}
+    b: {x: 0.13, y: 2.72, z: 1.7}
+    radius: 0.38
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Jaw left
+    bone: Jaw
+    capsule: 1
+    a: {x: 0.4, y: 3.02, z: 1.62}
+    b: {x: 0.34, y: 2.11, z: 2}
+    radius: 0.11
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Jaw right
+    bone: Jaw
+    capsule: 1
+    a: {x: -0.19, y: 2.96, z: 1.62}
+    b: {x: -0.02, y: 2.19, z: 1.95}
+    radius: 0.11
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Chin
+    bone: Jaw
+    capsule: 1
+    a: {x: 0.34, y: 2.11, z: 2}
+    b: {x: -0.02, y: 2.19, z: 1.95}
+    radius: 0.12
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Body
+    bone: Chest
+    capsule: 1
+    a: {x: -0, y: 3.35, z: 0.7}
+    b: {x: -0, y: 3.45, z: -0.1}
+    radius: 0.88
+    multiplier: 1
+    weakSpot: 0
+  - name: Hump
+    bone: Spine
+    capsule: 1
+    a: {x: -0.12, y: 3.95, z: 0.1}
+    b: {x: -0.12, y: 3.75, z: -0.6}
+    radius: 0.52
+    multiplier: 1
+    weakSpot: 0
+  - name: Hips
+    bone: Pelvis
+    capsule: 1
+    a: {x: -0, y: 3, z: -0.7}
+    b: {x: -0, y: 2.95, z: -1.5}
+    radius: 0.48
+    multiplier: 1
+    weakSpot: 0
+  - name: FrontUpper_L
+    bone: FrontUpper_L
+    capsule: 1
+    a: {x: -0.62, y: 3.05, z: 0.55}
+    b: {x: -1.72, y: 4.72, z: 0.28}
+    radius: 0.26
+    multiplier: 0.7
+    weakSpot: 0
+  - name: FrontLower_L
+    bone: FrontLower_L
+    capsule: 1
+    a: {x: -1.72, y: 4.72, z: 0.28}
+    b: {x: -1.38, y: 0.98, z: 1.62}
+    radius: 0.2
+    multiplier: 0.7
+    weakSpot: 0
+  - name: HindUpper_L
+    bone: HindUpper_L
+    capsule: 1
+    a: {x: -0.42, y: 2.85, z: -1.42}
+    b: {x: -1.3, y: 4.62, z: -2.02}
+    radius: 0.23
+    multiplier: 0.7
+    weakSpot: 0
+  - name: HindLower_L
+    bone: HindLower_L
+    capsule: 1
+    a: {x: -1.3, y: 4.62, z: -2.02}
+    b: {x: -1.42, y: 0.72, z: -2.62}
+    radius: 0.15
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Hand_L
+    bone: Hand_L
+    capsule: 1
+    a: {x: -1.38, y: 0.98, z: 1.62}
+    b: {x: -1.35, y: 0.62, z: 1.75}
+    radius: 0.17
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 1 upper
+    bone: Hand_L_Digit1_1
+    capsule: 1
+    a: {x: -1.27, y: 0.62, z: 1.85}
+    b: {x: -1.06, y: 0.98, z: 2.12}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 1 lower
+    bone: Hand_L_Digit1_2
+    capsule: 1
+    a: {x: -1.06, y: 0.98, z: 2.12}
+    b: {x: -0.71, y: 0.01, z: 2.56}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 2 upper
+    bone: Hand_L_Digit2_1
+    capsule: 1
+    a: {x: -1.33, y: 0.62, z: 1.88}
+    b: {x: -1.26, y: 1.04, z: 2.26}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 2 lower
+    bone: Hand_L_Digit2_2
+    capsule: 1
+    a: {x: -1.26, y: 1.04, z: 2.26}
+    b: {x: -1.15, y: 0.01, z: 2.91}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 3 upper
+    bone: Hand_L_Digit3_1
+    capsule: 1
+    a: {x: -1.4, y: 0.62, z: 1.87}
+    b: {x: -1.54, y: 0.99, z: 2.18}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 3 lower
+    bone: Hand_L_Digit3_2
+    capsule: 1
+    a: {x: -1.54, y: 0.99, z: 2.18}
+    b: {x: -1.78, y: 0.01, z: 2.72}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 4 upper
+    bone: Hand_L_Digit4_1
+    capsule: 1
+    a: {x: -1.23, y: 0.62, z: 1.7}
+    b: {x: -0.99, y: 0.86, z: 1.61}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_L finger 4 lower
+    bone: Hand_L_Digit4_2
+    capsule: 1
+    a: {x: -0.99, y: 0.86, z: 1.61}
+    b: {x: -0.59, y: 0.01, z: 1.44}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L
+    bone: Foot_L
+    capsule: 1
+    a: {x: -1.42, y: 0.72, z: -2.62}
+    b: {x: -1.44, y: 0.34, z: -2.64}
+    radius: 0.14
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 1 upper
+    bone: Foot_L_Digit1_1
+    capsule: 1
+    a: {x: -1.5, y: 0.34, z: -2.53}
+    b: {x: -1.61, y: 0.44, z: -2.32}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 1 lower
+    bone: Foot_L_Digit1_2
+    capsule: 1
+    a: {x: -1.61, y: 0.44, z: -2.32}
+    b: {x: -1.79, y: 0.01, z: -1.98}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 2 upper
+    bone: Foot_L_Digit2_1
+    capsule: 1
+    a: {x: -1.36, y: 0.34, z: -2.54}
+    b: {x: -1.24, y: 0.44, z: -2.38}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 2 lower
+    bone: Foot_L_Digit2_2
+    capsule: 1
+    a: {x: -1.24, y: 0.44, z: -2.38}
+    b: {x: -1.03, y: 0.01, z: -2.12}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 3 upper
+    bone: Foot_L_Digit3_1
+    capsule: 1
+    a: {x: -1.48, y: 0.34, z: -2.76}
+    b: {x: -1.54, y: 0.42, z: -2.93}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_L finger 3 lower
+    bone: Foot_L_Digit3_2
+    capsule: 1
+    a: {x: -1.54, y: 0.42, z: -2.93}
+    b: {x: -1.65, y: 0.01, z: -3.21}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: FrontUpper_R
+    bone: FrontUpper_R
+    capsule: 1
+    a: {x: 0.62, y: 3.05, z: 0.55}
+    b: {x: 1.62, y: 4.86, z: 0.42}
+    radius: 0.26
+    multiplier: 0.7
+    weakSpot: 0
+  - name: FrontLower_R
+    bone: FrontLower_R
+    capsule: 1
+    a: {x: 1.62, y: 4.86, z: 0.42}
+    b: {x: 1.3, y: 0.98, z: 2}
+    radius: 0.2
+    multiplier: 0.7
+    weakSpot: 0
+  - name: HindUpper_R
+    bone: HindUpper_R
+    capsule: 1
+    a: {x: 0.42, y: 2.85, z: -1.42}
+    b: {x: 1.38, y: 4.74, z: -1.75}
+    radius: 0.23
+    multiplier: 0.7
+    weakSpot: 0
+  - name: HindLower_R
+    bone: HindLower_R
+    capsule: 1
+    a: {x: 1.38, y: 4.74, z: -1.75}
+    b: {x: 1.52, y: 0.72, z: -2.18}
+    radius: 0.15
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Hand_R
+    bone: Hand_R
+    capsule: 1
+    a: {x: 1.3, y: 0.98, z: 2}
+    b: {x: 1.27, y: 0.62, z: 2.13}
+    radius: 0.17
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 1 upper
+    bone: Hand_R_Digit1_1
+    capsule: 1
+    a: {x: 1.34, y: 0.62, z: 2.24}
+    b: {x: 1.5, y: 0.98, z: 2.53}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 1 lower
+    bone: Hand_R_Digit1_2
+    capsule: 1
+    a: {x: 1.5, y: 0.98, z: 2.53}
+    b: {x: 1.79, y: 0.01, z: 3.02}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 2 upper
+    bone: Hand_R_Digit2_1
+    capsule: 1
+    a: {x: 1.27, y: 0.62, z: 2.26}
+    b: {x: 1.25, y: 1.04, z: 2.65}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 2 lower
+    bone: Hand_R_Digit2_2
+    capsule: 1
+    a: {x: 1.25, y: 1.04, z: 2.65}
+    b: {x: 1.23, y: 0.01, z: 3.31}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 3 upper
+    bone: Hand_R_Digit3_1
+    capsule: 1
+    a: {x: 1.2, y: 0.62, z: 2.24}
+    b: {x: 1.02, y: 0.99, z: 2.53}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 3 lower
+    bone: Hand_R_Digit3_2
+    capsule: 1
+    a: {x: 1.02, y: 0.99, z: 2.53}
+    b: {x: 0.71, y: 0.01, z: 3.03}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 4 upper
+    bone: Hand_R_Digit4_1
+    capsule: 1
+    a: {x: 1.15, y: 0.62, z: 2.08}
+    b: {x: 0.91, y: 0.86, z: 1.99}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Hand_R finger 4 lower
+    bone: Hand_R_Digit4_2
+    capsule: 1
+    a: {x: 0.91, y: 0.86, z: 1.99}
+    b: {x: 0.51, y: 0.01, z: 1.82}
+    radius: 0.085
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R
+    bone: Foot_R
+    capsule: 1
+    a: {x: 1.52, y: 0.72, z: -2.18}
+    b: {x: 1.54, y: 0.34, z: -2.2}
+    radius: 0.14
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 1 upper
+    bone: Foot_R_Digit1_1
+    capsule: 1
+    a: {x: 1.6, y: 0.34, z: -2.09}
+    b: {x: 1.71, y: 0.44, z: -1.88}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 1 lower
+    bone: Foot_R_Digit1_2
+    capsule: 1
+    a: {x: 1.71, y: 0.44, z: -1.88}
+    b: {x: 1.89, y: 0.01, z: -1.54}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 2 upper
+    bone: Foot_R_Digit2_1
+    capsule: 1
+    a: {x: 1.46, y: 0.34, z: -2.1}
+    b: {x: 1.34, y: 0.44, z: -1.94}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 2 lower
+    bone: Foot_R_Digit2_2
+    capsule: 1
+    a: {x: 1.34, y: 0.44, z: -1.94}
+    b: {x: 1.13, y: 0.01, z: -1.68}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 3 upper
+    bone: Foot_R_Digit3_1
+    capsule: 1
+    a: {x: 1.58, y: 0.34, z: -2.32}
+    b: {x: 1.64, y: 0.42, z: -2.49}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Foot_R finger 3 lower
+    bone: Foot_R_Digit3_2
+    capsule: 1
+    a: {x: 1.64, y: 0.42, z: -2.49}
+    b: {x: 1.75, y: 0.01, z: -2.77}
+    radius: 0.075
+    multiplier: 0.6
+    weakSpot: 0
+  - name: Worm1_03
+    bone: Worm1_03
+    capsule: 1
+    a: {x: 0.15622218, y: 3.5409808, z: 1.7443562}
+    b: {x: 0.15685649, y: 3.5877151, z: 1.9388185}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_04
+    bone: Worm1_04
+    capsule: 1
+    a: {x: 0.15685649, y: 3.5877151, z: 1.9388185}
+    b: {x: 0.15749077, y: 3.63445, z: 2.1332805}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_05
+    bone: Worm1_05
+    capsule: 1
+    a: {x: 0.15749077, y: 3.63445, z: 2.1332805}
+    b: {x: 0.15812509, y: 3.6811848, z: 2.3277419}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_06
+    bone: Worm1_06
+    capsule: 1
+    a: {x: 0.15812509, y: 3.6811848, z: 2.3277419}
+    b: {x: 0.1587594, y: 3.727919, z: 2.5222042}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_07
+    bone: Worm1_07
+    capsule: 1
+    a: {x: 0.1587594, y: 3.727919, z: 2.5222042}
+    b: {x: 0.15939373, y: 3.7746534, z: 2.7166655}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_08
+    bone: Worm1_08
+    capsule: 1
+    a: {x: 0.15939373, y: 3.7746534, z: 2.7166655}
+    b: {x: 0.16002804, y: 3.8213878, z: 2.9111278}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm1_09
+    bone: Worm1_09
+    capsule: 1
+    a: {x: 0.16002804, y: 3.8213878, z: 2.9111278}
+    b: {x: 0.16066235, y: 3.8681226, z: 3.1055896}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_03
+    bone: Worm2_03
+    capsule: 1
+    a: {x: -0.16451104, y: 3.6414595, z: 1.6508787}
+    b: {x: -0.17688343, y: 3.6798568, z: 1.8160219}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_04
+    bone: Worm2_04
+    capsule: 1
+    a: {x: -0.17688343, y: 3.6798568, z: 1.8160219}
+    b: {x: -0.1892558, y: 3.7182546, z: 1.9811664}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_05
+    bone: Worm2_05
+    capsule: 1
+    a: {x: -0.1892558, y: 3.7182546, z: 1.9811664}
+    b: {x: -0.2016282, y: 3.7566514, z: 2.1463106}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_06
+    bone: Worm2_06
+    capsule: 1
+    a: {x: -0.2016282, y: 3.7566514, z: 2.1463106}
+    b: {x: -0.2140006, y: 3.7950492, z: 2.311455}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_07
+    bone: Worm2_07
+    capsule: 1
+    a: {x: -0.2140006, y: 3.7950492, z: 2.311455}
+    b: {x: -0.22637299, y: 3.833446, z: 2.4765985}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_08
+    bone: Worm2_08
+    capsule: 1
+    a: {x: -0.22637299, y: 3.833446, z: 2.4765985}
+    b: {x: -0.23874538, y: 3.8718438, z: 2.641743}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm2_09
+    bone: Worm2_09
+    capsule: 1
+    a: {x: -0.23874538, y: 3.8718438, z: 2.641743}
+    b: {x: -0.25111777, y: 3.9102411, z: 2.8068874}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_03
+    bone: Worm3_03
+    capsule: 1
+    a: {x: -0.1678532, y: 3.362265, z: 1.7374692}
+    b: {x: -0.18279563, y: 3.4027133, z: 1.9122286}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_04
+    bone: Worm3_04
+    capsule: 1
+    a: {x: -0.18279563, y: 3.4027133, z: 1.9122286}
+    b: {x: -0.19773807, y: 3.4431605, z: 2.0869868}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_05
+    bone: Worm3_05
+    capsule: 1
+    a: {x: -0.19773807, y: 3.4431605, z: 2.0869868}
+    b: {x: -0.21268053, y: 3.4836078, z: 2.2617462}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_06
+    bone: Worm3_06
+    capsule: 1
+    a: {x: -0.21268053, y: 3.4836078, z: 2.2617462}
+    b: {x: -0.22762299, y: 3.524056, z: 2.436505}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_07
+    bone: Worm3_07
+    capsule: 1
+    a: {x: -0.22762299, y: 3.524056, z: 2.436505}
+    b: {x: -0.24256545, y: 3.5645037, z: 2.6112645}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_08
+    bone: Worm3_08
+    capsule: 1
+    a: {x: -0.24256545, y: 3.5645037, z: 2.6112645}
+    b: {x: -0.25750786, y: 3.6049519, z: 2.786023}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm3_09
+    bone: Worm3_09
+    capsule: 1
+    a: {x: -0.25750786, y: 3.6049519, z: 2.786023}
+    b: {x: -0.27245033, y: 3.6453996, z: 2.9607818}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_04
+    bone: Worm4_04
+    capsule: 1
+    a: {x: -0.038528048, y: 3.1903706, z: 1.9360299}
+    b: {x: -0.047665276, y: 3.2291222, z: 2.101302}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_05
+    bone: Worm4_05
+    capsule: 1
+    a: {x: -0.047665276, y: 3.2291222, z: 2.101302}
+    b: {x: -0.056802496, y: 3.2678733, z: 2.2665741}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_06
+    bone: Worm4_06
+    capsule: 1
+    a: {x: -0.056802496, y: 3.2678733, z: 2.2665741}
+    b: {x: -0.06593973, y: 3.306625, z: 2.4318464}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_07
+    bone: Worm4_07
+    capsule: 1
+    a: {x: -0.06593973, y: 3.306625, z: 2.4318464}
+    b: {x: -0.075076915, y: 3.3453765, z: 2.5971177}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_08
+    bone: Worm4_08
+    capsule: 1
+    a: {x: -0.075076915, y: 3.3453765, z: 2.5971177}
+    b: {x: -0.08421413, y: 3.3841276, z: 2.7623904}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm4_09
+    bone: Worm4_09
+    capsule: 1
+    a: {x: -0.08421413, y: 3.3841276, z: 2.7623904}
+    b: {x: -0.09335136, y: 3.4228787, z: 2.9276626}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_04
+    bone: Worm5_04
+    capsule: 1
+    a: {x: 0.17295614, y: 3.1165657, z: 1.9278586}
+    b: {x: 0.17303471, y: 3.1539135, z: 2.083439}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_05
+    bone: Worm5_05
+    capsule: 1
+    a: {x: 0.17303471, y: 3.1539135, z: 2.083439}
+    b: {x: 0.17311324, y: 3.1912603, z: 2.23902}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_06
+    bone: Worm5_06
+    capsule: 1
+    a: {x: 0.17311324, y: 3.1912603, z: 2.23902}
+    b: {x: 0.17319183, y: 3.2286077, z: 2.3946002}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_07
+    bone: Worm5_07
+    capsule: 1
+    a: {x: 0.17319183, y: 3.2286077, z: 2.3946002}
+    b: {x: 0.17327036, y: 3.2659545, z: 2.5501807}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_08
+    bone: Worm5_08
+    capsule: 1
+    a: {x: 0.17327036, y: 3.2659545, z: 2.5501807}
+    b: {x: 0.1733489, y: 3.3033013, z: 2.7057607}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Worm5_09
+    bone: Worm5_09
+    capsule: 1
+    a: {x: 0.1733489, y: 3.3033013, z: 2.7057607}
+    b: {x: 0.17342742, y: 3.3406482, z: 2.8613408}
+    radius: 0.1
+    multiplier: 1.5
+    weakSpot: 0
+  lodHeights:
+  - 0.4
+  - 0.18
+  - 0.012
+  lodReferenceSize: 6.7
+  lodCrossFade: 0.2

@@ -17,6 +17,13 @@ namespace BattleLife.Zombies
         public List<Vector3> spawnPoints = new();
         public float breakBetweenStages = 8f;
         public int maxAliveAtOnce = 24;
+        /// Distance from the arena centre to the perimeter wall's inner face (the boss climbs in over it).
+        public float wallInnerHalf = 44.5f;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// Debug only (F3 + B, the editor menu, tests): the run starts at this stage (10 = straight into the first boss).
+        public static int DebugStartStage;
+#endif
 
         public int Stage { get; private set; }
         public int Money { get; private set; } = 500;     // this player's money (each player has their own)
@@ -25,7 +32,7 @@ namespace BattleLife.Zombies
         public float NextStageIn { get; private set; }
         public bool RunOver => _localStop || _runOver;
         /// Zombies still to kill this stage (spawned + waiting), valid on every peer.
-        public int ZombiesLeft => IsHostOrOffline ? ZombieAI.Alive + RemainingToSpawn : NetMatchState.Instance ? NetMatchState.Instance.ZombiesLeft.Value : 0;
+        public int ZombiesLeft => IsHostOrOffline ? ZombieAI.Alive + BossAI.Alive + RemainingToSpawn : NetMatchState.Instance ? NetMatchState.Instance.ZombiesLeft.Value : 0;
 
         static bool Networked => NetBootstrap.IsRunning;
         static bool IsHostOrOffline => !Networked || NetworkManager.Singleton.IsServer;
@@ -85,7 +92,7 @@ namespace BattleLife.Zombies
             {
                 if (!_state) return;
                 _state.Stage.Value = Stage;
-                _state.ZombiesLeft.Value = ZombieAI.Alive + RemainingToSpawn;
+                _state.ZombiesLeft.Value = ZombieAI.Alive + BossAI.Alive + RemainingToSpawn;
                 if (Mathf.Abs(_state.NextStageIn.Value - NextStageIn) > 0.2f || NextStageIn == 0) _state.NextStageIn.Value = NextStageIn;
                 _state.RunOver.Value = _runOver;
                 // Everyone down = run over
@@ -103,6 +110,54 @@ namespace BattleLife.Zombies
                 Stage = st.Stage.Value;
                 NextStageIn = st.NextStageIn.Value;
                 _runOver = st.RunOver.Value;
+            }
+        }
+
+        public const string DebugStartPref = "BattleLife.DebugStartStage";
+
+        /// F3 + B (debug builds): the next wave is a boss wave.
+        public void DebugNextWaveBoss()
+        {
+            int next = ((Stage / BossRules.Every) + 1) * BossRules.Every;
+            Stage = next - 1;
+            Debug.Log($"[Zombies] debug: next wave is {next} (boss)");
+        }
+
+        /// The boss for a boss wave (the Colossus; md's Brood will take turns with him once it is in).
+        public static BossProfile BossFor(int stage) => Resources.Load<BossProfile>("Boss_Colossus");
+
+        /// Host / offline: the boss climbs in over the wall at the start of a boss wave.
+        public BossAI SpawnBoss()
+        {
+            var profile = BossFor(Stage);
+            if (!profile) { Debug.LogWarning("[Zombies] no boss profile (Resources/Boss_Colossus)"); return null; }
+            BossNav.Ensure(profile);
+            var players = new List<Vector3>();
+            foreach (var p in GameObject.FindGameObjectsWithTag("Player")) players.Add(p.transform.position);
+            var entry = BossAI.PickEntry(profile, wallInnerHalf, players);
+            int count = Networked ? Mathf.Max(1, NetworkManager.Singleton.ConnectedClientsIds.Count) : 1;
+            var prefab = Networked ? NetBootstrap.Prefab("NetBoss") : null;
+            if (prefab)
+            {
+                var go = Object.Instantiate(prefab, entry.start, Quaternion.LookRotation(entry.forward));
+                var nb = go.GetComponent<NetBoss>();
+                nb.Init(profile.name, Stage, count, entry);
+                nb.NetworkObject.Spawn(true);
+                return go.GetComponent<BossAI>();
+            }
+            var root = new GameObject("Boss_" + profile.name);
+            return BossAI.Create(root, profile, Stage, count, entry);
+        }
+
+        /// Runs where the boss's AI runs. Every player gets the boss reward (a team kill).
+        public void OnBossKilled(BossAI boss, GameObject killer)
+        {
+            int money = BossRules.Reward(boss.Stage);
+            if (!Networked) { AddLocalReward(money); return; }
+            foreach (var np in FindObjectsByType<NetPlayer>())
+            {
+                if (np.IsOwner) AddLocalReward(money);
+                else np.ZombieRewardRpc(money);
             }
         }
 
@@ -127,11 +182,19 @@ namespace BattleLife.Zombies
 
         IEnumerator StageLoop()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            int start = DebugStartStage;
+#if UNITY_EDITOR
+            if (start <= 0) start = UnityEditor.EditorPrefs.GetInt(DebugStartPref, 0);
+#endif
+            if (start > 1) { Stage = start - 1; Money += 300 * Stage; Debug.Log($"[Zombies] debug start at stage {start}"); }
+#endif
             while (!RunOver)
             {
                 Stage++;
                 ReviveDownedPlayers();
-                RemainingToSpawn = ZombiesRules.ZombiesInStage(Stage);
+                RemainingToSpawn = BossRules.ZombiesInStage(Stage);   // about half on a boss wave
+                if (BossRules.IsBossWave(Stage)) SpawnBoss();
                 float hpScale = ZombiesRules.HealthScale(Stage);
                 while (RemainingToSpawn > 0 && !RunOver)
                 {
@@ -151,7 +214,7 @@ namespace BattleLife.Zombies
                     }
                     yield return new WaitForSeconds(Mathf.Max(0.25f, 1.2f - Stage * 0.05f));
                 }
-                while (ZombieAI.Alive > 0 && !RunOver) yield return null;
+                while ((ZombieAI.Alive > 0 || BossAI.Alive > 0) && !RunOver) yield return null;   // a boss wave ends with him
                 for (NextStageIn = breakBetweenStages; NextStageIn > 0 && !RunOver; NextStageIn -= Time.deltaTime) yield return null;
                 NextStageIn = 0;
             }

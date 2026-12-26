@@ -12,7 +12,7 @@ namespace BattleLife.Core
     public class GrayboxArena : MonoBehaviour
     {
         UnityEngine.AI.NavMeshDataInstance _nav;
-        void OnDestroy() { _nav.Remove(); Zombies.ZombieNav.Use(0); }
+        void OnDestroy() { _nav.Remove(); Zombies.ZombieNav.Use(0); Zombies.BossNav.Clear(); }
 
         public float size = 90f;
 
@@ -50,6 +50,7 @@ namespace BattleLife.Core
             BlinkTeleport.MapBounds = new Bounds(new Vector3(0, 20, 0), new Vector3(size - 2, 44, size - 2));
 
             var mode = new GameObject("ZombiesMode").AddComponent<ZombiesMode>();
+            mode.wallInnerHalf = h - 0.5f;   // the 8 m perimeter wall's inner face (the boss climbs over it)
             float s = h - 5f;
             mode.spawnPoints.AddRange(new[] { new Vector3(-s, 0, -s), new Vector3(s, 0, -s), new Vector3(-s, 0, s), new Vector3(s, 0, s), new Vector3(0, 0, s) });
 
