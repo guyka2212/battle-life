@@ -1777,5 +1777,17 @@
  "spawn_notes": {
   "waves": "10, 20, 30 ...; about half the usual zombies in a boss wave",
   "navmesh_radius_m": 2.2
+ },
+ "lods": {
+  "tris": [
+   45855,
+   14848,
+   4972
+  ],
+  "switch_distance_m": [
+   18,
+   40
+  ],
+  "note": "LOD meshes are in SK_Zombie_Colossus.fbx on the same 117 bones. Distances are for an 80 degree wide view; a short cross-fade of 0.2 s hides the rest"
  }
 }

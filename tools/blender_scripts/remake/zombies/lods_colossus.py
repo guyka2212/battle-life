@@ -1,4 +1,5 @@
 # md: LOD1 (15k) and LOD2 (5k) of the Colossus from the finished pieces in the .blend; LOD0, rig, weights, clips and maps stay as they are. args: <SK_Zombie_Colossus.blend> <out folder>
+#   the plaid and blue cloth keeps nearly all its pieces: losing a coloured patch shows at the switch.
 #   strips (hair, rags, wraps): whole strips are left out first, longest kept, then the rest is reduced, so none turns into shreds. Worms and joints keep rings to bend with.
 import bpy, bmesh, math, os, numpy as np
 from mathutils import Vector, Matrix
@@ -11,8 +12,8 @@ for o in list(OBJ):
     o.hide_set(False); o.hide_viewport = o.hide_render = False
     if o.type == 'MESH' and o.name[-5:] in ("_LOD1", "_LOD2"): OBJ.remove(o, do_unlink=True)
 LR = lambda n, k: {n + "_L": k, n + "_R": k}
-T1 = dict(Body=2450, Spine=400, **LR("FrontArm", 900), **LR("HindLeg", 580), **LR("Hand", 760), **LR("Foot", 320), Mask=1900, Jaw=470, **{"Reach_%d" % i: 165 for i in range(1, 5)}, Sign=60, Hair=480, RagsHead=400, RagsBelly=480, JawStrings=110, ClothScraps=320, ArmSkin=190, ArmWrap=200, **{"Worm_%d" % i: 330 for i in range(1, 6)})
-T2 = dict(Body=1000, Spine=130, **LR("FrontArm", 360), **LR("HindLeg", 230), **LR("Hand", 260), **LR("Foot", 90), Mask=560, Jaw=170, **{"Reach_%d" % i: 40 for i in range(1, 5)}, Sign=24, Hair=110, RagsHead=100, RagsBelly=160, ClothScraps=60, ArmSkin=50, **{"Worm_%d" % i: 110 for i in range(1, 6)})
+T1 = dict(Body=2450, Spine=400, **LR("FrontArm", 900), **LR("HindLeg", 580), **LR("Hand", 760), **LR("Foot", 320), Mask=1900, Jaw=470, **{"Reach_%d" % i: 165 for i in range(1, 5)}, Sign=60, Hair=480, RagsHead=400, RagsBelly=480, JawStrings=110, ClothScraps=400, ArmSkin=190, ArmWrap=200, **{"Worm_%d" % i: 330 for i in range(1, 6)})
+T2 = dict(Body=1070, Spine=130, **LR("FrontArm", 360), **LR("HindLeg", 230), **LR("Hand", 250), **LR("Foot", 90), Mask=560, Jaw=170, **{"Reach_%d" % i: 40 for i in range(1, 5)}, Sign=24, Hair=80, RagsHead=100, RagsBelly=160, ClothScraps=140, ArmSkin=50, **{"Worm_%d" % i: 122 for i in range(1, 6)})
 STR_ = ("Hair", "RagsHead", "RagsBelly", "JawStrings", "ClothScraps", "ArmSkin", "ArmWrap")
 def islands_(o):
     p = list(range(len(o.data.vertices)))
@@ -44,7 +45,7 @@ def normals_from(o, src, rad):
 def make(L, T, rad, fac):
     out = []; cnt = {}
     for n, k in T.items():
-        s = PCS[n]; o = s.copy(); o.data = s.data.copy(); SC.objects.link(o); o.modifiers.clear(); st_ = thin(o, k, fac) if n in STR_ else None; reduce_(o, k); normals_from(o, s, rad); out.append(o); cnt[n] = [len(o.data.polygons)] + (["%d of %d strips" % st_] if st_ else [])
+        s = PCS[n]; o = s.copy(); o.data = s.data.copy(); SC.objects.link(o); o.modifiers.clear(); st_ = thin(o, k, 4.5 if n == "ClothScraps" else fac) if n in STR_ else None; reduce_(o, k); normals_from(o, s, rad); out.append(o); cnt[n] = [len(o.data.polygons)] + (["%d of %d strips" % st_] if st_ else [])
     activate(out[0]); [o.select_set(True) for o in out]; bpy.ops.object.join(); j = out[0]; j.name = j.data.name = N_ + "_LOD%d" % L; ng = len(j.data.polygons); j.data.validate(); activate(j); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
     j.parent = RIG; j.matrix_parent_inverse = Matrix.Identity(4); m = j.modifiers.new("Armature", 'ARMATURE'); m.object = RIG; bm = bmesh.new(); bm.from_mesh(j.data); thin_ = sum(f.calc_area() < 1e-9 for f in bm.faces); bm.free()
     result["LOD%d" % L] = dict(tris=len(j.data.polygons), verts=len(j.data.vertices), double_faces_removed=ng - len(j.data.polygons), empty_faces=thin_, most_bones=max(len(v.groups) for v in j.data.vertices), least_bones=min(len(v.groups) for v in j.data.vertices), pieces=cnt); return j
