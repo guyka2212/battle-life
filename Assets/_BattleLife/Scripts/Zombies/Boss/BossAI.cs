@@ -45,10 +45,12 @@ namespace BattleLife.Zombies
         readonly HashSet<Health> _struck = new();
         // turn
         Quaternion _turnFrom;
+        float _noTurnUntil;
         float _turnDeg;
         // indoor targets
         Vector3? _spot;
-        float _nextSpot;
+        float _nextSpot, _atSpotSince = -1f;
+        readonly List<Vector3> _badSpots = new();
         // stuck watchdog
         Vector3 _stuckFrom;
         float _stuckSince;
@@ -168,14 +170,15 @@ namespace BattleLife.Zombies
         {
             if (!_roared && _hp.Current <= _hp.max * 0.5f) { _roared = true; Stop(); Go(State.React, "Roar"); return; }
             if (_staggerQueued) { _staggerQueued = false; Stop(); Go(State.React, "Stagger"); return; }
-            if (!_target) { Stop(); Idle(); return; }
+            if (!_target || DebugHold) { Stop(); Idle(); return; }
 
-            bool indoor = !BossNav.Connected(transform.position, _target.position);
-            Vector3 goal = _target.position;
+            bool indoor = !CanWalkUpTo(_target.position, out var near);
+            Vector3 goal = indoor ? _target.position : near;
             if (indoor)
             {
                 if (_spot == null || Time.time >= _nextSpot) { _spot = FindReachSpot(_target.position); _nextSpot = Time.time + 3f; }
                 if (_spot is { } s) goal = s;
+                else if (BossNav.Sample(_target.position, 12f, out var closest)) goal = closest;   // no spot reaches him: wait as close as he can get
             }
             else _spot = null;
 
@@ -192,8 +195,8 @@ namespace BattleLife.Zombies
             }
 
             // move
-            float stopAt = indoor ? 0.8f : 4.2f;
-            float dist = Flat(goal - transform.position).magnitude;
+            float stopAt = indoor ? 1.0f : 4.2f;
+            float dist = Flat((indoor ? goal : _target.position) - transform.position).magnitude;
             if (!_agent || !_agent.isOnNavMesh) { Idle(); return; }
             if (dist > stopAt)
             {
@@ -203,7 +206,7 @@ namespace BattleLife.Zombies
                 if (want.sqrMagnitude > 0.01f)
                 {
                     float a = Vector3.SignedAngle(transform.forward, Flat(want), Vector3.up);
-                    if (Mathf.Abs(a) > 75f && _agent.velocity.magnitude < 0.6f) { StartTurn(a); return; }
+                    if (Mathf.Abs(a) > 75f && _agent.velocity.magnitude < 0.6f && Time.time > _noTurnUntil) { StartTurn(a); return; }
                     Face(transform.position + want, 45f);
                 }
                 float speed = Flat(_agent.velocity).magnitude;
@@ -216,7 +219,14 @@ namespace BattleLife.Zombies
                 Face(_target.position, 40f);
                 Idle();
                 _stuckFrom = transform.position; _stuckSince = Time.time;
+                // at a reach spot that turned out not to work: try another
+                if (indoor && _spot is { } here)
+                {
+                    if (_atSpotSince < 0f) _atSpotSince = Time.time;
+                    else if (Time.time - _atSpotSince > 3f) { _badSpots.Add(here); if (_badSpots.Count > 12) _badSpots.RemoveAt(0); _spot = null; _atSpotSince = -1f; }
+                }
             }
+            if (dist > stopAt) _atSpotSince = -1f;
         }
 
         void Idle() { if (_body.Current == null || _body.Current.name != "Idle") _body.Play("Idle"); }
@@ -239,6 +249,16 @@ namespace BattleLife.Zombies
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), degPerSec * Time.deltaTime);
         }
 
+        /// The player stands where he can walk up to: his wide mesh comes within 4 m of the player's feet at the same
+        /// level (a player tucked against cover still counts as outside; one in a building or on a storey does not).
+        bool CanWalkUpTo(Vector3 target, out Vector3 near)
+        {
+            near = target;
+            if (!BossNav.Sample(target, 4.5f, out near)) return false;
+            if (Flat(near - target).magnitude > 4f || Mathf.Abs(near.y - target.y) > 1.5f) return false;
+            return BossNav.Connected(transform.position, near);
+        }
+
         /// Never stuck for good: no progress for 5 s -> a fresh path; 10 s -> back onto the mesh where it stands.
         void Watchdog(Vector3 goal)
         {
@@ -259,6 +279,16 @@ namespace BattleLife.Zombies
 
         public int Unsticks { get; private set; }
 
+        /// Tests and the video probe: he stands still until DebugAttack starts one of his attacks.
+        public bool DebugHold { get; set; }
+        public bool DebugAttack(string clip)
+        {
+            var a = P.Attack(clip);
+            if (a == null || Now != State.Chase) return false;
+            StartAttack(a);
+            return true;
+        }
+
         // ------------------------------------------------------------------ turns
 
         void StartTurn(float degrees)
@@ -273,7 +303,7 @@ namespace BattleLife.Zombies
         {
             float t = _body.ClipTime;
             transform.rotation = _turnFrom * Quaternion.Euler(0f, BossRules.TurnYaw(_turnDeg, t, P.turnStart, P.turnDuration), 0f);
-            if (t >= P.turnStart + P.turnDuration) Go(State.Chase);
+            if (t >= P.turnStart + P.turnDuration) { _noTurnUntil = Time.time + 1.5f; Go(State.Chase); }
         }
 
         // ------------------------------------------------------------------ attacks
@@ -441,13 +471,16 @@ namespace BattleLife.Zombies
         Vector3? FindReachSpot(Vector3 target)
         {
             Vector3? best = null; float bestD = float.MaxValue;
-            foreach (float r in new[] { 5.3f, 6.2f, 7.2f })
+            foreach (float r in new[] { 5.3f, 6.2f, 7.0f, 7.6f })
                 for (int k = 0; k < 24; k++)
                 {
                     float ang = k * 15f * Mathf.Deg2Rad;
                     var c = target + new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * r;
                     if (!BossNav.Sample(c - Vector3.up * 1.5f, 3f, out var on)) continue;
                     if (target.y - on.y > MaxReachUp + 0.5f) continue;   // an upper storey: no spot reaches it
+                    float fd = Flat(target - on).magnitude;
+                    if (fd < 4.9f || fd > 7.7f) continue;              // where Reach_In / the worms actually reach
+                    if (_badSpots.Exists(b => (b - on).sqrMagnitude < 2f * 2f)) continue;
                     var dir = Flat(target - on).normalized;
                     var probe = on + dir * 4.4f + Vector3.up * 1.3f;
                     if (Physics.CheckSphere(probe, 0.25f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;

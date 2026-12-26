@@ -64,7 +64,7 @@ namespace BattleLife.Zombies
 
         public static bool Connected(Vector3 from, Vector3 to)
         {
-            if (!Sample(from, 3f, out var a) || !Sample(to, 1.5f, out var b)) return false;
+            if (!Sample(from, 3f, out var a) || !Sample(to, 1f, out var b)) return false;
             return NavMesh.CalculatePath(a, b, Filter, Path) && Path.status == NavMeshPathStatus.PathComplete;
         }
     }
