@@ -28,6 +28,22 @@ namespace BattleLife.Network
         /// The owner's gun in hand, so the others see the right model and hold.
         public readonly NetworkVariable<FixedString32Bytes> WeaponId = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        /// The owner is rolling (its synced roll flag; read on the host for the giant's shockwave dodge). The flag
+        /// counts for a moment after it drops, so the trip from client to host does not cost a well-timed roll.
+        public bool IsRolling => RollFlag || Time.time - _rollSeenAt < RollGrace;
+
+        public const float RollGrace = 0.15f;
+        float _rollSeenAt = -10f;
+
+        bool RollFlag
+        {
+            get
+            {
+                CharacterAnimMath.UnpackState(AnimState.Value, out int flags, out _);
+                return (flags & CharacterAnimMath.FlagRoll) != 0;
+            }
+        }
+
         CharacterAnimator _avatar;
         bool _wasRolling;
         WeaponHolder _holder;
@@ -113,7 +129,11 @@ namespace BattleLife.Network
                 var wid = _holder ? _holder.Active?.Stats.id : null;
                 if (wid != null && WeaponId.Value.ToString() != wid) WeaponId.Value = wid;
             }
-            else if (_avatar)
+            else
+            {
+                if (RollFlag) _rollSeenAt = Time.time;
+            }
+            if (!IsOwner && _avatar)
             {
                 CharacterAnimMath.UnpackState(AnimState.Value, out int flags, out float pitch);
                 _avatar.Crouch = (flags & CharacterAnimMath.FlagCrouch) != 0 ? 1f : 0f;

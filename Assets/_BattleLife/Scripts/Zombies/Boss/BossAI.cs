@@ -450,12 +450,15 @@ namespace BattleLife.Zombies
             a = p + Vector3.up * r; b = p + Vector3.up * Mathf.Max(r, height - r);
         }
 
-        /// Jumped over the shockwave: feet clear of the ground (works for remote players too), or rolling (local).
+        /// Jumped or rolled over the shockwave. The host's own player reads its motor; a client's player is a copy
+        /// on the host with no motor running, so its roll comes from the flag its owner sends (NetPlayer.AnimState).
         static bool Airborne(Health h)
         {
-            if (h.TryGetComponent<PlayerMotor>(out var m) && m.enabled && m.State == MoveState.Roll) return true;
+            bool localRoll = h.TryGetComponent<PlayerMotor>(out var m) && m.enabled && m.State == MoveState.Roll;
+            bool remoteRoll = h.TryGetComponent<NetPlayer>(out var np) && np.IsSpawned && !np.IsOwner && np.IsRolling;
             var p = h.transform.position + Vector3.up * 0.2f;
-            return !Physics.Raycast(p, Vector3.down, 0.6f, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            bool grounded = Physics.Raycast(p, Vector3.down, 0.6f, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            return BossRules.DodgesShockwave(localRoll, remoteRoll, grounded);
         }
 
         void Hurt(Health h, float dmg, string what)

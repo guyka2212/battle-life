@@ -80,6 +80,10 @@ namespace BattleLife.Zombies
         }
 
         /// Is a point (boss-local x right, z forward) inside a sweep / reach box?
+        /// The shockwave misses a player who is rolling (own motor or the owner's synced roll flag) or off the ground.
+        public static bool DodgesShockwave(bool localRolling, bool remoteRollFlag, bool grounded) =>
+            localRolling || remoteRollFlag || !grounded;
+
         public static bool InBand(Vector2 local, float minForward, float reach, float left, float right) =>
             local.y >= minForward && local.y <= reach && local.x >= -left && local.x <= right;
 

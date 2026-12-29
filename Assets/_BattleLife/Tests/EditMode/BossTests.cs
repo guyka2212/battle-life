@@ -160,5 +160,18 @@ namespace BattleLife.Tests
             }
             finally { Object.DestroyImmediate(go); }
         }
+    
+        [Test]
+        public void Shockwave_RollDodges_ForTheHostAndForAClient()
+        {
+            Assert.IsTrue(BossRules.DodgesShockwave(localRolling: true, remoteRollFlag: false, grounded: true));    // host's own roll
+            Assert.IsTrue(BossRules.DodgesShockwave(localRolling: false, remoteRollFlag: true, grounded: true));    // client's synced roll (qa #3)
+            Assert.IsTrue(BossRules.DodgesShockwave(false, false, grounded: false));                               // jump
+            Assert.IsFalse(BossRules.DodgesShockwave(false, false, grounded: true));                               // standing: hit
+            // the roll flag survives the pack that NetPlayer sends
+            var packed = BattleLife.Characters.CharacterAnimMath.PackState(BattleLife.Characters.CharacterAnimMath.FlagRoll, 10f);
+            BattleLife.Characters.CharacterAnimMath.UnpackState(packed, out int flags, out _);
+            Assert.AreNotEqual(0, flags & BattleLife.Characters.CharacterAnimMath.FlagRoll);
+        }
     }
 }
