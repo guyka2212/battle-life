@@ -9,7 +9,7 @@ B = [(c, s, d, "zombies " + k) for k, (c, s, d) in C["ZB"].items()] + [(c, s, d,
 B += [((0, 0, 0), (x, h, z), d, "size %dx%d door %d" % (x, z, d)) for x in range(6, 17, 2) for z in range(6, 17, 2) for h in (10,) for d in range(4)] if len(a) < 2 else []
 if len(a) > 1 and "x" in a[1]: q = [int(v) for v in a[1].split("x")]; B = [((0, 0, 0), (q[0], h, q[1]), d, "size %dx%d h %d door %d" % (*q, h, d)) for h in (7, 10) for d in range(4)]          # one footprint only, for example 8x8
 for c, s, d, name in B:
-    it, (sx, h, sz) = layout(c, s, d, props=False, ivy=False); n = round(h / 3.5); st = stairs(sx, sz, n, d); nm = [(k, y) for k, p, y in it if k.startswith("Wall")]; base = [(k.replace("SM_Env_", ""), y) for k, p, y in modular(c, s, d)[0]]
+    it, (sx, h, sz) = layout(c, s, d, props=False, ivy=False, room=False); n = round(h / 3.5); st = stairs(sx, sz, n, d); nm = [(k, y) for k, p, y in it if k.startswith("Wall")]; base = [(k.replace("SM_Env_", ""), y) for k, p, y in modular(c, s, d)[0]]
     if [y for _, y in nm] != [y for _, y in base] or any(q != b and "Damaged" not in b[0] for q, b in zip(nm, base)): bad.append(name + ": wall draws changed")
     if n < 2: continue
     if not st: none.append("%dx%d" % (sx, sz)); continue
@@ -41,6 +41,14 @@ for c, s, d, name in B:
         N = nav(bx, (-sx / 2 - 2, -sz / 2 - 2), (sx / 2 + 2, sz / 2 + 2), st, r); fl = floors(N, [.05 + 3.5 * q for q in range(n if has else 1)], (-sx / 2, -sz / 2, sx / 2, sz / 2)); m = min(q[0] for q in fl)
         if m < worst.get(r, (9,))[0]: worst[r] = (m, name)
         if m < .97 or min(q[1] for q in fl) < 3 or not N["start"]: bad.append("%s: colliders, body %.2f m: floors reached %s start %d" % (name, r, fl, N["start"]))
+for k in OUTPOST:                                                                                # the ready-made outposts, from their own collider list
+    it, (sx, h, sz) = outpost(k); dr = next((p, y) for q, p, y in it if q.startswith("WallDoor")); t = math.radians(dr[1]); bx = boxes([("Outpost_" + k, np.zeros(3), 0)], C["SHIPPED"] + "/EnvColliders.json", a[0] + "/BldColliders.json")
+    for r in (.36, .5):
+        N = nav(bx, (-sx / 2 - 2, -sz / 2 - 2), (sx / 2 + 2, sz / 2 + 2), dr[0] + np.array((math.sin(t), 0, math.cos(t))) * 1.3, r); fl = floors(N, [.05 + 3.5 * q for q in range(round(h / 3.5))], (-sx / 2, -sz / 2, sx / 2, sz / 2)); print("WALK Outpost", k, r, fl)
+        if min(q[0] for q in fl) < .97: bad.append("Outpost %s: body %.2f m: %s" % (k, r, fl))
+for k, st, y, b in (("WatchTower", (4.1, 0, 3.2), 6.0, (-2.2, -2.2, 2.2, 2.2)), ("Platform_Ramp", (0, 0, -13.9), 4.3, (-5, -4, 5, 4))):
+    bx = boxes([(k, np.zeros(3), 0)], C["SHIPPED"] + "/EnvColliders.json", a[0] + "/BldColliders.json"); fl = [floors(nav(bx, (-7, -15), (7, 6), st, r), [y], b)[0] for r in (.36, .5)]; print("WALK", k, "share and m2 reached on top:", fl)
+    if fl[0][0] < .97: bad.append("%s: top not reached %s" % (k, fl))
 print("WALK colliders: %d buildings, smallest reached share of the free floor per body radius: %s" % (cnt, worst))
 for b in sorted(set(bad))[:20]: print("WALK BAD", b)
 print("WALK", "FAIL %d" % len(bad) if bad else "PASS"); sys.exit(1 if bad else 0)

@@ -1,6 +1,6 @@
 {
  "fps": 60,
- "note": "speed = natural ground speed in m/s at playback rate 1 and model scale 1; contacts are clip phases 0..1 [down, up]; draft clips are not used by the game yet",
+ "note": "speed = natural ground speed in m/s at playback rate 1 and model scale 1; contacts are clip phases 0..1 [down, up]; hit_second = when an attack lands, in seconds from the clip start",
  "clips": [
   {
    "clip": "A_Zombie_Walk",

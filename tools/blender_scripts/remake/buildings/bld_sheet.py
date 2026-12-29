@@ -5,7 +5,7 @@ from mathutils import Vector, Matrix
 for f in ("_bl_tex.py", "remake/buildings/bld_parts.py", "remake/buildings/bld_layout.py"): exec(compile(open(D + f, encoding="utf-8").read(), f, "exec"))
 KIT, TEX, OUT = SCRIPT_ARGS[:3]; SH = SCRIPT_ARGS[3].split(","); TH = int(SCRIPT_ARGS[4]) if len(SCRIPT_ARGS) > 4 else 620; SMP = int(SCRIPT_ARGS[5]) if len(SCRIPT_ARGS) > 5 else 32; os.makedirs(OUT, exist_ok=True); result = {}
 OLD = PR + "Assets/_BattleLife/Art/Models/Environment/"; sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.use_persistent_data = True; sc.render.threads_mode = "FIXED"; sc.render.threads = 8; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
-NEW = kitmats(TEX); CACHE = {}
+NEW = [kitmats(TEX, k)[0] for k in ("", "B", "C", "D")]; CACHE = {}
 def oldmat(n):
     m = bpy.data.materials.get("OLD_" + n)
     if m: return m
@@ -19,16 +19,24 @@ def oldmat(n):
 def mesh(n, new):
     if (n, new) in CACHE: return CACHE[n, new]
     base = KIT + "/" if new else OLD; p = next(q for q in (base + s + "/SM_Env_" + n + ".fbx" for s in ("Walls", "Buildings", "Ground")) if os.path.exists(q)); b = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); ob = [o for o in bpy.data.objects if o not in b]; o = next((q for q in ob if q.type == "MESH" and q.name.split(".")[0].endswith("LOD0")), next(q for q in ob if q.type == "MESH")); me = o.data; me.transform(o.matrix_world)
-    for i, m in enumerate(me.materials): q = m.name.split(".")[0]; me.materials[i] = NEW[{"M_Bld_Light": 1, "M_Bld_Warm_Light": 2}.get(q, 0)] if q.startswith("M_Bld") else oldmat(q)
+    for i, m in enumerate(me.materials): q = m.name.split(".")[0]; me.materials[i] = NEW[0] if q.startswith("M_Bld") else oldmat(q)
     for q in ob: bpy.data.objects.remove(q)
     CACHE[n, new] = me; return me
-def place(items, new, off=(0, 0)):
-    for n, p, y in items: o = bpy.data.objects.new(n, mesh(n, new)); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation((-p[0] + off[0], -p[2] + off[1], p[1])) @ Matrix.Rotation(-math.radians(y), 4, "Z"); o["grp"] = "new" if new else "old"
-items, (sx, h, sz) = layout(*SAMPLE); place(items, True); OX = 21.
+def place(items, new, off=(0, 0), look=0):
+    for n, p, y in items:
+        o = bpy.data.objects.new(n, mesh(n, new)); sc.collection.objects.link(o)
+        if new and look: o.material_slots[0].link = "OBJECT"; o.material_slots[0].material = NEW[look]
+        o.matrix_world = Matrix.Translation((-p[0] + off[0], -p[2] + off[1], p[1])) @ Matrix.Rotation(-math.radians(y), 4, "Z"); o["grp"] = "new" if new else "old"
+VIL = any(s_.startswith("v_") for s_ in SH); items, (sx, h, sz) = layout(*SAMPLE); OX = 21.      # v_ shots: a small settlement with every new thing in it
+if VIL:
+    P0 = [((0, 0, 0), (10, 7, 12), 0, 0), ((-17, 0, 1), (12, 10, 10), 0, 1), ((17, 0, 1), (8, 7, 10), 0, 2), ((33, 0, 0), (14, 10, 8), 0, 3)]
+    for c, s_, d, k in P0: place(layout(c, s_, d)[0], True, look=k)
+    place([("Outpost_TwoStory", (-38, 0, 24), 0), ("Outpost_Wide", (-20, 0, 24), 0), ("WatchTower", (0, 0, 26), 0), ("Platform_Ramp", (24, 0, 24), 180)], True)
+else: place(items, True)
 result["pieces"] = {k: sum(1 for i in items if i[0] == k) for k in sorted({i[0] for i in items})}; result["tris"] = sum(len(mesh(i[0], True).loop_triangles) or len(mesh(i[0], True).polygons) for i in items)
 if any(s.startswith(("vs", "corner_old", "window_old")) for s in SH):
     P, B, _ = modular(*SAMPLE); place([(n.replace("SM_Env_", ""), p, y) for n, p, y in P], False, (OX, 0)); bpy.ops.mesh.primitive_cube_add(size=1, location=(OX, 0, B[0][1][1])); o = bpy.context.object; o.scale = (B[0][2][0], B[0][2][2], B[0][2][1]); o.data.materials.append(oldmat("M_Env_ConcreteWall"))
-G = [("Ground_DirtGravel_4x4", (4. * i, -.035, 4. * j), 0) for i in range(-14, 12) for j in range(-10, 13) if not (abs(4 * i) < sx / 2 - 1 and abs(4 * j) < sz / 2 - 1)]; place(G, False)
+G = [("Ground_DirtGravel_4x4", (4. * i, -.035, 4. * j), 0) for i in range(-14, 12) for j in range(-10, 13) if VIL or not (abs(4 * i) < sx / 2 - 1 and abs(4 * j) < sz / 2 - 1)]; place(G, False)
 def soldier(x, y, yaw):
     b = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=D + "remake/final/SK_Player_Soldier.fbx"); s = [o for o in bpy.data.objects if o not in b]; d = D + "remake/final/Textures/T_Player_Soldier"; m = bpy.data.materials.new("s"); m.use_nodes = True; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + "_Recruit_BaseColor.png"); nt.links.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .55; t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + "_Normal.png"); t.image.colorspace_settings.name = "Non-Color"; nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(t.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], b.inputs["Normal"])
     for o in s:
@@ -44,10 +52,10 @@ w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; nt = w.node_tree
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sc.collection.objects.link(sun); cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .05; cam.data.sensor_fit = "VERTICAL"; LAMPS = []
 def tod(night):
     e = rp.color_ramp.elements
-    if night: e[0].color = (.030, .042, .075, 1); e[1].color = (.012, .020, .050, 1); bg.inputs[1].default_value = 1.; sun.data.energy = .32; sun.data.color = (.6, .75, 1); sun.data.angle = .02; NEW[1].node_tree.nodes; sc.view_settings.exposure = 1.2
+    if night: e[0].color = (.030, .042, .075, 1); e[1].color = (.012, .020, .050, 1); bg.inputs[1].default_value = 1.; sun.data.energy = .32; sun.data.color = (.6, .75, 1); sun.data.angle = .02; sc.view_settings.exposure = 1.2
     else: e[0].color = (.62, .68, .74, 1); e[1].color = (.13, .27, .55, 1); bg.inputs[1].default_value = .85; sun.data.energy = 4.2; sun.data.color = (1, .93, .82); sun.data.angle = .009; sc.view_settings.exposure = -.1
     sun.rotation_euler = (math.radians(52), 0, math.radians(-38))
-    for m, a, b in ((NEW[1], 14, 7), (NEW[2], 22, 9)): next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = a if night else b
+    for m, a, b in ((m_, 16, 7) for m_ in NEW): next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = a if night else b
 def shot(name, eye, tgt, fov, night=False, sol=None, asp=1.6, ex=0):
     cam.location = eye; cam.rotation_euler = (Vector(tgt) - Vector(eye)).to_track_quat("-Z", "Y").to_euler(); cam.data.angle = math.radians(fov); tod(night); sc.view_settings.exposure += ex
     for o in SOL: o.location = Vector((sol[0], sol[1], sol[3] if sol and len(sol) > 3 else 0)) if sol else Vector((0, 0, -50)); o.rotation_euler.z = math.radians(sol[2]) if sol else 0
@@ -64,9 +72,11 @@ S_ = dict(outside=((16, -23.5, 9.5), (0, 0, 4.9), 40, 0, (3.4, -9.5, 20)), eye=(
 def find(k, storey=0, side=None): return [(-p[0], -p[2], p[1], y) for n, p, y in items if n.startswith(k) and round(p[1] / 3.5) == storey and (side is None or y == side)]
 def front(p, d, up, dx=0): a = -math.radians(p[3]); n = Vector((math.sin(a), -math.cos(a), 0)); t = Vector((math.cos(a), math.sin(a), 0)); return Vector((p[0], p[1], 0)) + n * d + t * dx + Vector((0, 0, up))
 wn = (find("WallWindow_4m", 0) + find("WallWindow_4m", 1) + find("WallWindow", 0))[0]; S_["window"] = (tuple(front(wn, 3.4, wn[2] + 1.7, 1.1)), tuple(front(wn, 0, wn[2] + 1.72)), 46, 0, None); S_["window_in"] = (tuple(front(wn, -3.0, wn[2] + 1.65, .9)), tuple(front(wn, 0, wn[2] + 1.7)), 50, 0, None)
+S_.update(v_row=((-2, -34, 13), (8, 2, 3.6), 44, 0, (0, -9, 20)), v_eye=((9, -19, 1.7), (17, 0, 4.2), 62, 0, (12.5, -12, 20)), v_two=((25, -36, 5), (38, -23, 3.4), 42, 0, (34, -30.5, 10)), v_wide=((8, -39, 5), (19, -24, 1.6), 42, 0, (17, -31, 0)), v_tower=((-11, -37, 4.5), (1.2, -26, 4.6), 52, 0, (3.4, -31, 10)), v_stage=((-9, -41, 6.5), (-24, -26, 2.2), 48, 0, (-17, -37, 20)), v_all=((-14, -58, 24), (4, -12, 2), 52, 0, (0, -34, 0)))
+for f in range(3): S_["room%d" % f] = ((sx0 + 4.4, 5.0, 1.75 + 3.5 * f), (-3.4, 1.2, 1.1 + 3.5 * f), 70, 0, None); S_["roomb%d" % f] = ((-6.0, 5.0, 1.75 + 3.5 * f), (3.4, 1.2, 1.1 + 3.5 * f), 70, 0, None)
 br = find("WallDamaged", round(h / 3.5) - 1)
 if br: b = br[0]; S_["broken"] = (tuple(front(b, 5.4, b[2] + 1.9, 1.8)), tuple(front(b, 0, b[2] + 1.7)), 42, 0, None)
 result["windows"] = [tuple(round(float(v), 1) for v in q) for q in find("WallWindow", 0)]; result["broken"] = [tuple(round(float(v), 1) for v in q) for q in br]
 for s in SH:
     if s == "none": continue
-    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.9 if s.endswith("_night") else 2.7) if k.startswith(("floor", "stairs", "window_in")) else 0)
+    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.9 if s.endswith("_night") else 2.7) if k.startswith(("floor", "room", "stairs", "window_in")) else 0)
