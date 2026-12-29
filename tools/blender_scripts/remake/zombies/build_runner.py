@@ -89,6 +89,21 @@ for n, g in CL.items():
         occ = bvh([(CL["singlet"]["v"], CL["singlet"]["t"])] + ([(CL["shorts"]["v"], CL["shorts"]["t"])] if n == "tights" else [])); k = visible(v[t].mean(1), fn, occ, .045 if n == "tights" else .060); INFO["cull_" + n] = round(float(1 - k.mean()), 2); tt = t[k]
     u, inv = np.unique(tt, return_inverse=True); o = mesh_obj(n, v[u], inv.reshape(tt.shape).astype(np.int32), scol); m = o.modifiers.new("d", 'DECIMATE'); m.ratio = CB[n][0] / len(tt); m.use_collapse_triangulate = True; activate(o); bpy.ops.object.modifier_apply(modifier="d")
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.delete(bm, geom=[w for w in bm.verts if not w.link_faces], context='VERTS'); bm.to_mesh(o.data); bm.free(); g["tree"] = BVHTree.FromPolygons(v.tolist(), t.tolist()); lv = arr(o.data, "vertices", "co", 3); i, bc, _ = near_rest(lv, v, t, r, g["tree"]); a = o.data.attributes.new("rest", 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set("vector", (r[t[i]] * bc[:, :, None]).sum(1).astype(F).ravel()); src[n] = o
+def apart(inner, outer, gap, n=4):
+    """the reduced sheets cut through each other at the hems (dark shorts specks on the shirt): pull the inner one in and the outer one out until there is a gap"""
+    def push(o, ref, sg):
+        v, t = arr(o.data, "vertices", "co", 3).astype(float), arr(o.data, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); rv, rt = arr(ref.data, "vertices", "co", 3), arr(ref.data, "loops", "vertex_index", 1, np.int32).reshape(-1, 3); T = BVHTree.FromPolygons(rv.tolist(), rt.tolist()); mv = np.zeros_like(v); mx = np.zeros(len(v)); k = 0
+        for f in t:
+            for w in ((1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.33, .33, .34)):
+                p = np.dot(w, v[f]); h = T.find_nearest(p.tolist(), .02)
+                if h[0] is None: continue
+                q = p - np.array(h[0]); m = np.array(h[1]); s = q @ m * sg; side = np.linalg.norm(q - (q @ m) * m)
+                if s < gap and side < .003:
+                    for j, c in zip(f, w):
+                        if c > .2 and gap - s > mx[j]: mx[j] = gap - s; mv[j] = m * sg * (gap - s); k += 1
+        o.data.vertices.foreach_set("co", (v + mv * .6).astype(F).ravel()); o.data.update(); return k
+    return [(push(inner, outer, -1), push(outer, inner, 1)) for _ in range(n)]
+INFO["shirt over shorts"] = apart(src["shorts"], src["singlet"], .0045)
 (hv, ht), hr_ = locks(); o = mesh_obj("hair", hv, ht, scol); a = o.data.attributes.new("rest", 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set("vector", hr_.ravel()); src["hair"] = o
 NM = list(src); objs = [src[n] for n in NM]; result["tris_outer"] = {n: len(src[n].data.polygons) for n in NM}; tick("cloth low")
 # ---------------------------------------------------------------- UVs: cloth is unfolded in its undraped shape
