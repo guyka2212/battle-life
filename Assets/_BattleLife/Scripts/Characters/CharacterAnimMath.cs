@@ -63,11 +63,16 @@ namespace BattleLife.Characters
         public const float SoldierCrouchWalkSpeed = 2.0f;
         /// Walker 2.0: md's remade dragging walk (SK_Zombie_Walker_Anims.json speed 2.0, 2026-12-24), played at rate 1 by the
         /// 2 m/s AI. Tank 1.6: md's remade Tank (SK_Zombie_Tank_Anims.json speed 1.6, 2026-12-29), rate 1 at the AI's 1.6 m/s.
-        /// Runner 2.4 unchanged.
-        public static readonly float[] ZombieNaturalSpeeds = { 2.0f, 2.4f, 1.6f };   // Walker, Runner, Tank
+        /// Runner 5.2: md's remade Runner (SK_Zombie_Runner_Anims.json speed 5.2, 2026-12-29), a full run at rate 1 at the
+        /// AI's 5.2 m/s.
+        public static readonly float[] ZombieNaturalSpeeds = { 2.0f, 5.2f, 1.6f };   // Walker, Runner, Tank
 
-        /// md's remade zombies: own idle / attack / hit, the head sphere on the measured skull.
-        public static bool RemadeZombie(int zombieType) => zombieType == 0 || zombieType == 2;
+        /// md's remade zombies (all three now): own idle / attack / hit, the head sphere on the measured skull.
+        public static bool RemadeZombie(int zombieType) => zombieType >= 0 && zombieType <= 2;
+
+        /// Body hit capsule height (m) when the neck bone's bind height is wrong for the moving pose: the Runner runs
+        /// bent forward, his head about 1.3 m up, so a 1.55 m capsule would swallow head shots from behind. 0 = neck height.
+        public static float ZombieBodyHeight(int zombieType) => zombieType == 1 ? 1.30f : 0f;
 
         /// The Tank's strike swings the whole body (his feet plant); the others claw with the upper body over the walk.
         public static bool FullBodyAttack(int zombieType) => zombieType == 2;

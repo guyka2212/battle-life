@@ -1,0 +1,54 @@
+{
+ "fps": 60,
+ "note": "speed = natural ground speed in m/s at playback rate 1 and model scale 1; contacts are clip phases 0..1 [down, up]; hit_second = when an attack lands, in seconds from the clip start",
+ "clips": [
+  {
+   "clip": "A_Zombie_Walk",
+   "frames": 30,
+   "fps": 60,
+   "seconds": 0.5,
+   "loop": true,
+   "speed": 5.2,
+   "contacts": {
+    "left": [
+     0.5,
+     0.78
+    ],
+    "right": [
+     0.0,
+     0.29
+    ]
+   }
+  },
+  {
+   "clip": "A_Zombie_Idle",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": true
+  },
+  {
+   "clip": "A_Zombie_Attack",
+   "frames": 60,
+   "fps": 60,
+   "seconds": 1.0,
+   "loop": false,
+   "hit_second": 0.4
+  },
+  {
+   "clip": "A_Zombie_Hit",
+   "frames": 24,
+   "fps": 60,
+   "seconds": 0.4,
+   "loop": false
+  },
+  {
+   "clip": "A_Zombie_Death",
+   "frames": 90,
+   "fps": 60,
+   "seconds": 1.5,
+   "loop": false,
+   "settled_second": 1.0
+  }
+ ]
+}

@@ -197,7 +197,8 @@ namespace BattleLife.Characters
             if (mat)
                 foreach (var r in ca.Renderers) r.sharedMaterial = mat;
             ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f,
-                CharacterAnimMath.RemadeZombie((int)type) ? a.ZombieHead(i) : Vector4.zero);   // md's remade Walker / Tank: the sphere on the skull
+                CharacterAnimMath.RemadeZombie((int)type) ? a.ZombieHead(i) : Vector4.zero,   // md's remade zombies: the sphere on the skull
+                CharacterAnimMath.ZombieBodyHeight((int)type));
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             // md's idle (only types that have one; the others keep the slow walk sway), attack swing and hit flinch
@@ -460,10 +461,11 @@ namespace BattleLife.Characters
         /// A capsule from the floor to the neck and a sphere on the head bone, named for WeaponFire's head shot check.
         /// headFit: the head sphere measured from the model (centre in the head bone's space, radius; LobbyAssets.zombieHeads),
         /// or zero for the generic placement (sphere centre 0.8 radius above the head bone).
-        void AddHitboxes(float bodyRadius, float headRadius, Vector4 headFit = default)
+        void AddHitboxes(float bodyRadius, float headRadius, Vector4 headFit = default, float bodyHeight = 0f)
         {
             var headBone = _anim.GetBoneTransform(HumanBodyBones.Head);
             float neckY = headBone ? transform.InverseTransformPoint(headBone.position).y : 1.6f;
+            if (bodyHeight > 0f) neckY = bodyHeight;
             var body = new GameObject("Body") { layer = gameObject.layer };
             body.transform.SetParent(transform, false);
             BodyHitbox = body.AddComponent<CapsuleCollider>();

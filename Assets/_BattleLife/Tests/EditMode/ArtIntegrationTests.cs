@@ -117,7 +117,7 @@ namespace BattleLife.Tests
         [Test] public void ZombieClipSpeeds_ArePerType()
         {
             Assert.AreEqual(2.0f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker), "md's remade Walker walk (json speed 2.0)");
-            Assert.AreEqual(2.4f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Runner));
+            Assert.AreEqual(5.2f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Runner));
             Assert.AreEqual(1.6f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Tank), "md's remade Tank walk (json speed 1.6)");
             Assert.AreEqual(1.35f, CharacterAnimator.SoldierClipSpeed, "md's walk v2 natural speed");
             Assert.AreEqual(1.2f, CharacterAnimMath.ClipSpeedOr(1.2f, 9f));

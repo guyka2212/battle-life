@@ -119,13 +119,14 @@ namespace BattleLife.Tests
             Assert.AreEqual(1f, ZombieAI.MoveSpeed(ZombieType.Walker) / CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker), 1e-4f);
         }
 
-        [Test] public void WalkerAndTank_HaveOwnIdleAttackHit_RunnerBorrowsNothing()
+        [Test] public void AllThreeZombies_HaveOwnIdleAttackHit()
         {
             var a = LobbyAssets.Load();
             int w = System.Array.FindIndex(a.zombies, z => z && z.name == "SK_Zombie_Walker");
+            int r = System.Array.FindIndex(a.zombies, z => z && z.name == "SK_Zombie_Runner");
             int t = System.Array.FindIndex(a.zombies, z => z && z.name == "SK_Zombie_Tank");
-            Assert.GreaterOrEqual(w, 0); Assert.GreaterOrEqual(t, 0);
-            foreach (int k in new[] { w, t })
+            Assert.GreaterOrEqual(w, 0); Assert.GreaterOrEqual(r, 0); Assert.GreaterOrEqual(t, 0);
+            foreach (int k in new[] { w, r, t })
             {
                 Assert.AreEqual("A_Zombie_Idle", a.ZombieIdle(k).name);
                 Assert.AreEqual("A_Zombie_Attack", a.ZombieAttack(k).name);
@@ -134,18 +135,15 @@ namespace BattleLife.Tests
             }
             Assert.AreEqual(0.35f, a.ZombieAttackHit(w), 1e-4f, "md's hit_second");
             Assert.AreEqual(1.6f, a.ZombieDeath(w).length, 0.02f);
+            Assert.AreEqual(0.40f, a.ZombieAttackHit(r), 1e-4f, "Runner: md's hit_second");
+            Assert.AreEqual(1.0f, a.ZombieAttack(r).length, 0.02f);
+            Assert.AreEqual(1.5f, a.ZombieDeath(r).length, 0.02f);
+            Assert.AreEqual(5.2f, a.ZombieWalkSpeed(r), 1e-3f, "Runner: md's run speed from his JSON");
             Assert.AreEqual(0.75f, a.ZombieAttackHit(t), 1e-4f, "Tank: md's hit_second");
             Assert.AreEqual(1.8f, a.ZombieAttack(t).length, 0.02f);
             Assert.AreEqual(2.2f, a.ZombieDeath(t).length, 0.02f);
             Assert.AreNotSame(a.ZombieAttack(w), a.ZombieAttack(t), "each its own swing");
-            for (int i = 0; i < a.zombies.Length; i++)
-            {
-                if (i == w || i == t) continue;
-                Assert.IsNull(a.ZombieIdle(i), a.zombies[i].name); Assert.IsNull(a.ZombieAttack(i), a.zombies[i].name); Assert.IsNull(a.ZombieHit(i), a.zombies[i].name);
-                Assert.AreEqual(0f, a.ZombieAttackHit(i));
-                Assert.AreNotSame(a.ZombieWalk(w), a.ZombieWalk(i), a.zombies[i].name + " keeps its own walk");
-                Assert.AreNotSame(a.ZombieDeath(w), a.ZombieDeath(i), a.zombies[i].name + " keeps its own death");
-            }
+            Assert.AreNotSame(a.ZombieAttack(w), a.ZombieAttack(r), "each its own swing");
         }
 
         [Test] public void Walker_ThreeLods_ActionsWired_OthersAsBefore()
@@ -158,13 +156,20 @@ namespace BattleLife.Tests
                     var ca = CharacterAnimator.AttachZombie(go, t, 0);
                     Assert.IsNotNull(ca, t.ToString());
                     var lods = ca.Model.GetComponent<LODGroup>().GetLODs();
-                    bool walker = t == ZombieType.Walker || t == ZombieType.Tank;   // md's remade ones
+                    bool walker = CharacterAnimMath.RemadeZombie((int)t);   // md's remade ones: all three since the Runner (25b7bf8)
+                    Assert.IsTrue(walker, t + " remade"); 
                     if (walker)
                     {
                         Assert.AreEqual(3, lods.Length);
                         for (int i = 0; i < 3; i++)
                             Assert.IsTrue(lods[i].renderers.Length > 0 && lods[i].renderers.All(r => CharacterRig.LodLevel(r.name) == i), "LOD" + i + " by name");
-                        Assert.AreEqual(t == ZombieType.Tank ? 0.75f : 0.35f, ca.AttackHitSeconds, 1e-4f);
+                        Assert.AreEqual(t == ZombieType.Tank ? 0.75f : t == ZombieType.Runner ? 0.40f : 0.35f, ca.AttackHitSeconds, 1e-4f);
+                        if (t == ZombieType.Runner)
+                        {
+                            // Bent-over run: the body capsule stops at 1.30 m so head shots from behind reach the skull.
+                            Assert.AreEqual(1.30f, ca.BodyHitbox.height, 1e-3f);
+                            Assert.AreEqual(1f, ZombieAI.MoveSpeed(t) / CharacterAnimMath.ZombieNaturalSpeed((int)t), 1e-4f, "run at rate 1");
+                        }
                         Assert.AreEqual(t == ZombieType.Tank, ca.FullBodyAttack, "the Tank strikes with the whole body");
                         var fit = LobbyAssets.Load().ZombieHead(System.Array.FindIndex(LobbyAssets.Load().zombies, m => m.name == "SK_Zombie_" + t));
                         Assert.Greater(fit.w, 0f, t + " skull measured");
@@ -233,7 +238,7 @@ namespace BattleLife.Tests
         [Test] public void WalkerEmission_LikeMdsRenders_OthersUnchanged()
         {
             Assert.AreEqual(4f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Walker"));
-            Assert.AreEqual(8f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Runner"));
+            Assert.AreEqual(4f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Runner"), "remade Runner glows at 4 too");
             Assert.AreEqual(4f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Tank"), "remade Tank glows at 4 too");
         }
 

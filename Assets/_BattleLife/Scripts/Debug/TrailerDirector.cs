@@ -450,7 +450,8 @@ namespace BattleLife.DebugTools
             const float len = 12f;
             var (from, dir) = FindLane(near, len, 2.2f);
             var cam = from + dir * len;
-            var types = new[] { ZombieType.Walker, ZombieType.Walker, ZombieType.Runner, ZombieType.Walker, ZombieType.Tank, ZombieType.Walker, ZombieType.Walker };
+            // No Runner: md's remade Runner is a full sprint (5.2 m/s at rate 1), this shot walks them slowly.
+            var types = new[] { ZombieType.Walker, ZombieType.Walker, ZombieType.Walker, ZombieType.Walker, ZombieType.Tank, ZombieType.Walker, ZombieType.Walker };
             var offsets = new[] { new Vector2(0, 0), new Vector2(-1.6f, -1.8f), new Vector2(1.5f, -1.2f), new Vector2(-0.6f, -3.6f), new Vector2(2.4f, -4.4f), new Vector2(-2.6f, -5f), new Vector2(0.8f, -6.2f) };
             Shots.Add(new Shot
             {

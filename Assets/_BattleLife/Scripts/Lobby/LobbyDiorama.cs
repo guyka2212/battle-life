@@ -289,6 +289,9 @@ namespace BattleLife.Lobby
         {
             if (_a.zombies.Length == 0) return;
             int type = _rng.Next(_a.zombies.Length);
+            // md's remade Runner sprints (5.2 m/s at rate 1): too fast for the slow-walking diorama, so it walks the others.
+            if (_a.zombies[type] && _a.zombies[type].name.Contains("Runner") && _a.zombies.Length > 1)
+                type = (type + 1 + _rng.Next(_a.zombies.Length - 1)) % _a.zombies.Length;
             var go = Instantiate(_a.zombies[type], transform);
             var zmat = _a.ZombieMaterial(type, _rng.Next(_a.ZombieVariantCount(type)));   // md's variants too
             if (zmat)
@@ -297,7 +300,7 @@ namespace BattleLife.Lobby
             go.transform.position = new Vector3(-3.6f - (float)_rng.NextDouble() * 1.8f, 0, 2.2f + (float)_rng.NextDouble() * 1.8f);
             var look = -go.transform.position; look.y = 0;
             go.transform.rotation = Quaternion.LookRotation(look);
-            // Each type's own walk at rate 1 and its natural ground speed (Walker 2.0, Runner 2.4, Tank 0.7 m/s), so the feet stick.
+            // Each type's own walk at rate 1 and its natural ground speed (Walker 2.0, Tank 1.6 m/s; no Runner here), so the feet stick.
             int zt = go.name.Contains("Runner") ? 1 : go.name.Contains("Tank") ? 2 : 0;
             float natural = CharacterAnimMath.ClipSpeedOr(_a.ZombieWalkSpeed(type), CharacterAnimMath.ZombieNaturalSpeed(zt));
             // md's remade Walker walks 2 m/s at rate 1: here it drags slowly (owner), its walk played slower to match

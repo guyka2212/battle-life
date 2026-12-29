@@ -178,7 +178,15 @@ namespace BattleLife.EditorTools
             a.soldierRunSpeed = rifleSet != null && rifleSet.runSpeed > 0f ? rifleSet.runSpeed : ArtIntegrationBuilder.MeasureWalkSpeed(a.soldier, rifleSet?.run);
             Debug.Log("[Lobby] clip speeds " + string.Join("; ", a.soldierSets.Select(x => $"{x.set} walk {x.walkSpeed:F2} run {x.runSpeed:F2} crouch {x.crouchWalkSpeed:F2}")));
             Debug.Log($"[Lobby] soldier run {a.soldierRunSpeed:F2} m/s; zombie variants {string.Join(", ", a.zombieVariants.Select(v => v.type + ":" + string.Join("/", v.names)))}");
-            a.zombieWalkSpeeds = a.zombies.Select((z, i) => ArtIntegrationBuilder.MeasureWalkSpeed(z, a.ZombieWalk(i))).ToArray();
+            // md's speed from SK_Zombie_<Type>_Anims.json when he gives one (the Runner's full run measures 4.85 from the
+            // feet but plants them at his 5.2), else measured from the clip.
+            a.zombieWalkSpeeds = a.zombies.Select((z, i) =>
+            {
+                var json = $"{AnimDir}/{z.name}_Anims.json";
+                var walk = a.ZombieWalk(i);
+                if (walk && File.Exists(json) && ArtIntegrationBuilder.ClipSpeeds(File.ReadAllText(json)).TryGetValue(walk.name, out var v) && v > 0f) return v;
+                return ArtIntegrationBuilder.MeasureWalkSpeed(z, walk);
+            }).ToArray();
             a.zombieHeads = a.zombies.Select(ArtIntegrationBuilder.MeasureHead).ToArray();
             Debug.Log($"[Lobby] zombie heads (head-bone space, centre / radius): {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {(Vector3)a.zombieHeads[i]:F3}/{a.zombieHeads[i].w:F3}"))}");
             Debug.Log($"[Lobby] walk speeds: soldier {a.soldierWalkSpeed:F2} m/s, zombies {string.Join(", ", a.zombies.Select((z, i) => $"{z.name} {a.zombieWalkSpeeds[i]:F2}"))}; soldier sets {string.Join(",", a.soldierSets.Select(x => x.set))}");

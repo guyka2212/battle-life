@@ -105,8 +105,8 @@ namespace BattleLife.EditorTools
         }
 
         /// Emission (nits) of a zombie type's eyes, boils and wounds. md's remade Walker and Tank glow like his renders
-        /// at 4; the Runner keeps its 8.
-        public static float ZombieEmission(string type) => type == "Walker" || type == "Tank" ? WalkerEmission : 8f;
+        /// at 4, and so does the remade Runner.
+        public static float ZombieEmission(string type) => WalkerEmission;   // all three remade zombies (Runner 8 -> 4, 2026-12-29)
         public const float WalkerEmission = 4f;
 
         /// Arms takes that loop: idle, walk and the aimed hold (A_FP_*_ADS); shots, reloads and the draw play once.
