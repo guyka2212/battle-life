@@ -17,8 +17,10 @@ namespace BattleLife.Core
         public float size = 90f;
 
         /// Kept open for the giant (2.2 m radius) and the Brood: the alley between zA's east wall (x -13) and the
-        /// platform (x -5), so they can reach its windows (qa: the window at (-16, 16) was out of reach). x, z, width, depth.
-        public static readonly Rect[] GiantLanes = { new Rect(-12.6f, 6f, 6.2f, 19f) };
+        /// platform (x -5), so they can reach its windows (qa: the window at (-16, 16) was out of reach), and on past
+        /// the platform's north-west corner, so the ground north of the deck (his slam spots for a player on it) and
+        /// the north of the map join the rest. x, z, width, depth.
+        public static readonly Rect[] GiantLanes = { new Rect(-12.6f, 6f, 6.2f, 25f) };
 
         void Awake()
         {
