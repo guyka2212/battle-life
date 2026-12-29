@@ -24,6 +24,12 @@ namespace BattleLife.Core
         public Material roofSkin;
         public Material groundSkin;
 
+        [Header("md's building kit: M_Bld_Kit and its three other colour sets (_B, _C, _D), picked per building")]
+        public Material[] buildingLooks = new Material[0];
+
+        /// The material a building in this look wears instead of M_Bld_Kit, or null to keep it.
+        public Material Look(int look) => look > 0 && look < buildingLooks.Length ? buildingLooks[look] : null;
+
         Dictionary<string, GameObject> _map;
 
         static EnvironmentKit _loaded;

@@ -30,12 +30,17 @@ namespace BattleLife.Core
             GrayboxBuilder.HollowBuilding(level, new Vector3(18, 0, -20), new Vector3(16, 6, 10), 2);
             GrayboxBuilder.HollowBuilding(level, new Vector3(-22, 0, -18), new Vector3(10, 6, 10), 3);
             EnvironmentDresser.ZombiesStructures(level);   // md's enterable outposts (no-op without the kit)
-            // Two-level platform with a ramp
-            GrayboxBuilder.Box(level, "Platform", new Vector3(0, 4, 22), new Vector3(10, 0.6f, 8), GrayboxBuilder.BuildingColor);
-            GrayboxBuilder.Box(level, "PlatformLegA", new Vector3(-4.5f, 2, 22), new Vector3(1, 4, 1), GrayboxBuilder.WallColor);
-            GrayboxBuilder.Box(level, "PlatformLegB", new Vector3(4.5f, 2, 22), new Vector3(1, 4, 1), GrayboxBuilder.WallColor);
-            var ramp = GrayboxBuilder.Box(level, "Ramp", new Vector3(0, 2, 13.6f), new Vector3(4, 0.5f, 9.5f), GrayboxBuilder.BuildingColor);
-            ramp.transform.rotation = Quaternion.Euler(-25f, 0, 0);
+            // Two-level platform with a ramp: md's Platform_Ramp when the kit has it (same deck, legs and ramp
+            // as the boxes), else the graybox boxes.
+            if (EnvironmentDresser.Kit && EnvironmentDresser.Kit.Has("Platform_Ramp")) EnvironmentDresser.Place(level, "Platform_Ramp", new Vector3(0, 0, 22), 0);
+            else
+            {
+                GrayboxBuilder.Box(level, "Platform", new Vector3(0, 4, 22), new Vector3(10, 0.6f, 8), GrayboxBuilder.BuildingColor);
+                GrayboxBuilder.Box(level, "PlatformLegA", new Vector3(-4.5f, 2, 22), new Vector3(1, 4, 1), GrayboxBuilder.WallColor);
+                GrayboxBuilder.Box(level, "PlatformLegB", new Vector3(4.5f, 2, 22), new Vector3(1, 4, 1), GrayboxBuilder.WallColor);
+                var ramp = GrayboxBuilder.Box(level, "Ramp", new Vector3(0, 2, 13.6f), new Vector3(4, 0.5f, 9.5f), GrayboxBuilder.BuildingColor);
+                ramp.transform.rotation = Quaternion.Euler(-25f, 0, 0);
+            }
             var rng = new System.Random(7);
             GrayboxBuilder.Cover(level, rng, h, 26, 8f);
             GrayboxBuilder.Grass(level, rng, h, 12);

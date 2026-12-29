@@ -32,7 +32,7 @@ namespace BattleLife.EditorTools
         static readonly string[] BrokenLods = { };
 
         // Emission in nits, tuned for the arenas' dusk exposure (EV ~10-12).
-        public const float LampNits = 9000f, StripNits = 1400f;
+        public const float LampNits = 9000f, StripNits = 1400f, KitNits = 1400f;
         // Street light: warm sodium-white spot under the lamp head.
         public const float LampLumen = 90000f, LampRange = 24f, LampAngle = 115f, LampFade = 70f;
         public static readonly Color LampColor = new(1f, 0.78f, 0.52f);
@@ -46,6 +46,10 @@ namespace BattleLife.EditorTools
             Directory.CreateDirectory(PrefabDir);
 
             var colliders = JObject.Parse(File.ReadAllText(EnvDir + "/EnvColliders.json"))["models"] as JObject;
+            // md's building kit brings its own boxes (rotated ones included); they replace the older entries.
+            if (colliders != null && File.Exists(EnvDir + "/BldColliders.json"))
+                foreach (var e in (JObject)JObject.Parse(File.ReadAllText(EnvDir + "/BldColliders.json"))["models"])
+                    colliders[e.Key] = e.Value;
             var mats = new Dictionary<string, Material>();
             var kit = AssetDatabase.LoadAssetAtPath<EnvironmentKit>(KitPath);
             if (!kit)
@@ -65,6 +69,7 @@ namespace BattleLife.EditorTools
                     if (prefab) kit.pieces.Add(new EnvironmentKit.Piece { id = EnvironmentKit.IdFor(name), prefab = prefab });
                 }
 
+            kit.buildingLooks = BuildingLooks(mats);
             kit.wallSkin = WorldMaterial("M_Env_ConcreteWall_World", "Env_ConcreteWall", 0.25f, triplanar: true);
             kit.roofSkin = WorldMaterial("M_Env_Roof_World", "Env_ConcreteWall", 0.5f, triplanar: true);
             kit.groundSkin = WorldMaterial("M_Ground_DirtGravel_World", "Ground_DirtGravel", 0.25f, triplanar: false);
@@ -94,12 +99,16 @@ namespace BattleLife.EditorTools
 
         // ------------------------------------------------------------------ prefabs
 
-        enum Kind { Building, Wall, Cover, Ground, Grass, Foliage, Tree, Rock, Prop, Lamp }
+        enum Kind { Building, Kit, Wall, Cover, Ground, Grass, Foliage, Tree, Rock, Prop, Lamp }
+
+        // md's building kit (walls aside): floors, slabs, stairs, roof pieces, room props, rubble and ivy.
+        static readonly string[] KitPrefixes = { "SM_Env_Building_", "SM_Env_Floor_", "SM_Env_Stair", "SM_Env_Roof_", "SM_Env_Room_", "SM_Env_Rubble", "SM_Env_Ivy" };
 
         static Kind KindOf(string name)
         {
-            if (name.Contains("Outpost") || name.Contains("WatchTower")) return Kind.Building;
+            if (name.Contains("Outpost") || name.Contains("WatchTower") || name.Contains("Platform_Ramp")) return Kind.Building;
             if (name.StartsWith("SM_Env_Wall")) return Kind.Wall;
+            if (KitPrefixes.Any(name.StartsWith)) return Kind.Kit;   // before Ground: Building_FloorPlate_* is not a ground tile
             if (name.Contains("Ground_") || name.Contains("FloorPlate")) return Kind.Ground;
             if (name.Contains("Grass")) return Kind.Grass;
             if (name.Contains("Bush")) return Kind.Foliage;
@@ -108,6 +117,32 @@ namespace BattleLife.EditorTools
             if (name == "SM_Prop_StreetLight") return Kind.Lamp;
             if (name.StartsWith("SM_Env_")) return Kind.Cover;
             return Kind.Prop;
+        }
+
+        /// mt's rule for the building kit: a piece switches LOD where its longest side covers
+        /// size / (1.62 x distance) of the screen. Kit pieces and walls at 12 m and 40 m, the outposts,
+        /// tower and platform at 14 m and 50 m, and nothing is culled inside the map (450 m covers the
+        /// 300 m battle map's diagonal).
+        public const float LodScreen = 1.62f, CullDistance = 450f;
+        public static float LodHeightAt(float size, float distance) => size / (LodScreen * distance);
+        public static float[] LodDistances(bool building) => building ? new[] { 14f, 50f } : new[] { 12f, 40f };
+
+        static bool ByDistance(Kind k) => k is Kind.Building or Kind.Kit or Kind.Wall;
+
+        /// Transition heights for an object of this size: one per LOD switch, then the cull height, always
+        /// falling and below 1.
+        public static float[] DistanceHeights(float size, int lods, bool building)
+        {
+            var d = LodDistances(building);
+            var h = new float[lods];
+            for (int i = 0; i < lods; i++)
+                h[i] = LodHeightAt(size, i == lods - 1 ? CullDistance : d[Mathf.Min(i, d.Length - 1)]);
+            for (int i = 0; i < lods; i++)
+            {
+                h[i] = Mathf.Min(h[i], 0.95f - 0.05f * i);
+                if (i > 0) h[i] = Mathf.Min(h[i], h[i - 1] * 0.9f);
+            }
+            return h;
         }
 
         /// Screen-relative transition heights per LOD (last = cull).
@@ -212,6 +247,19 @@ namespace BattleLife.EditorTools
             if (!group) group = go.AddComponent<LODGroup>();
             var levels = byLevel.Values.ToList();
             var h = LodHeights(kind, levels.Count);
+            if (ByDistance(kind))
+            {
+                // The rule needs the group's size: set up once, measure, then set the real heights.
+                group.SetLODs(levels.Select((l, i) => new LOD(0.5f / (i + 1), l.ToArray())).ToArray());
+                group.RecalculateBounds();
+                h = DistanceHeights(group.size, levels.Count, kind == Kind.Building);
+                var lodsD = new LOD[levels.Count];
+                for (int i = 0; i < levels.Count; i++) lodsD[i] = new LOD(h[i], levels[i].ToArray());
+                group.SetLODs(lodsD);
+                group.fadeMode = LODFadeMode.None;
+                group.RecalculateBounds();
+                return;
+            }
             var lods = new LOD[levels.Count];
             for (int i = 0; i < levels.Count; i++)
             {
@@ -267,7 +315,7 @@ namespace BattleLife.EditorTools
             if (baseTex)
             {
                 bool foliage = name.Contains("GrassAtlas") || name.Contains("LeafAtlas");
-                m = Lit(name, baseTex, FindTexture(set, "MaskMap"), FindTexture(set, "Normal"), foliage);
+                m = Lit(name, baseTex, FindTexture(set, "MaskMap"), FindTexture(set, "Normal"), foliage, FindTexture(set, "Emission"));
             }
             else
             {
@@ -299,7 +347,22 @@ namespace BattleLife.EditorTools
             return m;
         }
 
-        static Material Lit(string name, Texture2D baseTex, Texture2D mask, Texture2D normal, bool foliage)
+        /// The building kit's other three colour sets: same mask, normal and emission maps as M_Bld_Kit,
+        /// their own base colour. Index = EnvironmentDresser.Style (0 = M_Bld_Kit itself).
+        static Material[] BuildingLooks(Dictionary<string, Material> mats)
+        {
+            if (!mats.TryGetValue("M_Bld_Kit", out var a)) return new Material[0];
+            var looks = new List<Material> { a };
+            foreach (var x in new[] { "B", "C", "D" })
+            {
+                var baseTex = FindTexture($"Bld_Kit_{x}", "BaseColor");
+                if (!baseTex) break;
+                looks.Add(Lit($"M_Bld_Kit_{x}", baseTex, FindTexture("Bld_Kit", "MaskMap"), FindTexture("Bld_Kit", "Normal"), false, FindTexture("Bld_Kit", "Emission")));
+            }
+            return looks.ToArray();
+        }
+
+        static Material Lit(string name, Texture2D baseTex, Texture2D mask, Texture2D normal, bool foliage, Texture2D emission = null)
         {
             var m = LoadOrCreate(name);
             m.SetColor("_BaseColor", Color.white);
@@ -318,7 +381,18 @@ namespace BattleLife.EditorTools
             m.SetFloat("_DoubleSidedNormalMode", 1f);   // mirror: both faces of a card light like its front
             m.SetFloat("_CullMode", foliage ? 0f : 2f);
             m.SetFloat("_UVBase", 0f);
+            // Light strips, lamps and window plates: the emission map in md's colours (blue outside, warm inside).
+            m.SetTexture("_EmissiveColorMap", emission);
             m.SetColor("_EmissiveColor", Color.black);
+            if (emission)
+            {
+                m.SetFloat("_UseEmissiveIntensity", 1f);
+                m.SetFloat("_EmissiveIntensityUnit", 0f);   // nits
+                m.SetFloat("_EmissiveIntensity", KitNits);
+                m.SetColor("_EmissiveColorLDR", Color.white);
+                m.SetColor("_EmissiveColor", Color.white * KitNits);
+                m.SetFloat("_EmissiveExposureWeight", 1f);
+            }
             m.enableInstancing = true;
             HDMaterial.ValidateMaterial(m);
             EditorUtility.SetDirty(m);

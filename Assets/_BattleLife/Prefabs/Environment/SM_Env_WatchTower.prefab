@@ -762,15 +762,7 @@ PrefabInstance:
     - target: {fileID: -5573968143866196583, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: f29c38deb09fb50458e9a7c8ece2e7cf, type: 2}
-    - target: {fileID: -5573968143866196583, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 333d53a5b09264241805a65c3dd8e896, type: 2}
-    - target: {fileID: -5573968143866196583, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[2]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 0e3ad3a46752fed4999886ed4e875435, type: 2}
+      objectReference: {fileID: 2100000, guid: 4a2548da8b8273f4b9d10e7df6b88dea, type: 2}
     - target: {fileID: -2992500130572464330, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 22
@@ -778,23 +770,7 @@ PrefabInstance:
     - target: {fileID: -1247152831967027417, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 333d53a5b09264241805a65c3dd8e896, type: 2}
-    - target: {fileID: -1247152831967027417, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 0e3ad3a46752fed4999886ed4e875435, type: 2}
-    - target: {fileID: -1247152831967027417, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[2]'
-      value: 
-      objectReference: {fileID: 2100000, guid: f29c38deb09fb50458e9a7c8ece2e7cf, type: 2}
-    - target: {fileID: -1247152831967027417, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[3]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 9dd1b9ea3dd85ce4ab45e3f1c615995b, type: 2}
-    - target: {fileID: -1247152831967027417, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[4]'
-      value: 
-      objectReference: {fileID: 2100000, guid: a0ff40b5b62703d409d74ff2f91f0e8d, type: 2}
+      objectReference: {fileID: 2100000, guid: 4a2548da8b8273f4b9d10e7df6b88dea, type: 2}
     - target: {fileID: 38734414892278021, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 22
@@ -810,26 +786,18 @@ PrefabInstance:
     - target: {fileID: 2428214003045585097, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: f29c38deb09fb50458e9a7c8ece2e7cf, type: 2}
-    - target: {fileID: 2428214003045585097, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 333d53a5b09264241805a65c3dd8e896, type: 2}
-    - target: {fileID: 2428214003045585097, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
-      propertyPath: 'm_Materials.Array.data[2]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 0e3ad3a46752fed4999886ed4e875435, type: 2}
+      objectReference: {fileID: 2100000, guid: 4a2548da8b8273f4b9d10e7df6b88dea, type: 2}
     - target: {fileID: 4742473837712756890, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
-      value: 0.2
+      value: 0.4431217
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: m_LODs.Array.data[1].screenRelativeHeight
-      value: 0.07
+      value: 0.12407408
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 378422e3fb44de6479647d294729e5c5, type: 3}
       propertyPath: m_LODs.Array.data[2].screenRelativeHeight
-      value: 0.004
+      value: 0.013786009
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

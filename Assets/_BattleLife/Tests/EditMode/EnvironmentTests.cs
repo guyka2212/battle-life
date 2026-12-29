@@ -56,7 +56,7 @@ namespace BattleLife.Tests
             {
                 Assert.AreEqual("FloorPlate_4x4_Hazard", EnvironmentDresser.ZombiesGroundAt(new Vector3(0, 0, -4)));
                 Assert.AreEqual("Ground_Concrete_4x4", EnvironmentDresser.ZombiesGroundAt(new Vector3(0, 0, 30)));
-                Assert.AreEqual("FloorPlate_4x4", EnvironmentDresser.ZombiesGroundAt(new Vector3(-20, 0, 16)));
+                Assert.IsNull(EnvironmentDresser.ZombiesGroundAt(new Vector3(-20, 0, 16)), "buildings bring their own floor plates");
                 StringAssert.StartsWith("Ground_", EnvironmentDresser.ZombiesGroundAt(new Vector3(-36, 0, 36)));
             }
             finally { GrayboxBuilder.Buildings.Clear(); }
@@ -141,10 +141,12 @@ namespace BattleLife.Tests
         {
             // Stair ramps are the rotated collider boxes that tilt up (not the flat ones, not the collapsed roof slab).
             var kit = Kit();
-            foreach (var id in new[] { "Outpost_TwoStory", "WatchTower" })
+            // md's building kit: the flight runs along the box's X (Stair_3m5, the two-storey outpost) or Z (the
+            // tower); railings are the thin boxes beside it.
+            foreach (var id in new[] { "Outpost_TwoStory", "WatchTower", "Stair_3m5" })
             {
                 var ramps = kit.Get(id).GetComponentsInChildren<BoxCollider>(true)
-                    .Where(b => b.transform.name.StartsWith("Box_") && b.size.z > 5f)
+                    .Where(b => b.transform.name.StartsWith("Box_") && Mathf.Max(b.size.x, b.size.z) > 5f && Mathf.Min(b.size.x, b.size.z) > 1f)
                     .Select(b => Vector3.Angle(b.transform.rotation * Vector3.up, Vector3.up)).ToArray();
                 Assert.Greater(ramps.Length, 0, $"{id}: no stair ramp");
                 foreach (var a in ramps)

@@ -21,6 +21,8 @@ MonoBehaviour:
     prefab: {fileID: 3396883134321159829, guid: 22adc0a1aab4b5d4a887015c50de3254, type: 3}
   - id: Wall_CornerPillar
     prefab: {fileID: 6419797655987836380, guid: 53a0f54e4332e3443baa477d6b0f83ee, type: 3}
+  - id: Wall_OpenBay_4m
+    prefab: {fileID: 3595083474531629170, guid: 39d15d77a3337b54b8778ea3e37a028f, type: 3}
   - id: WallDamaged_2m
     prefab: {fileID: 864132893077081633, guid: cb5cd817096f2d742b08ac39f6e52837, type: 3}
   - id: WallDamaged_4m
@@ -45,10 +47,58 @@ MonoBehaviour:
     prefab: {fileID: 5259625540194249941, guid: 9ab47c98c33ac5c48b6d09bf8050d05d, type: 3}
   - id: Sandbags_Curve90
     prefab: {fileID: 4519717122384969814, guid: d4863a2655250284a90f7eb625159829, type: 3}
+  - id: Building_FloorPlate_2x2
+    prefab: {fileID: 6494690658080068776, guid: 37c27255093ec4e4c9af2988365869b4, type: 3}
+  - id: Building_FloorPlate_4x4
+    prefab: {fileID: 8409715337322538357, guid: ff64831d747c73742bf12e7968ada1d2, type: 3}
+  - id: Floor_Slab_2x2
+    prefab: {fileID: 446294142270143494, guid: c6c70c1c5650ffe4ba5fcd27b7b7a5e5, type: 3}
+  - id: Floor_Slab_4x4
+    prefab: {fileID: 5296319051815270972, guid: cbba1db00b3254a4995a11838d501f4d, type: 3}
+  - id: Floor_StairOpening_2x4
+    prefab: {fileID: 1197339342571094179, guid: c6fd1b4d4dad3fc468d9d0edf4ab32a5, type: 3}
+  - id: Ivy_Climb_A
+    prefab: {fileID: 1962654950041317265, guid: 1fbc159884207cf448c95c9747283255, type: 3}
+  - id: Ivy_Climb_B
+    prefab: {fileID: 1597498794293283095, guid: d3ec157bbb503c64694a6d7c2769623b, type: 3}
+  - id: Ivy_Hang
+    prefab: {fileID: 795674130797971896, guid: bf66e1e0ae09b2a4d8dca8e6832e0005, type: 3}
   - id: Outpost_TwoStory
     prefab: {fileID: 170197632660849798, guid: 23d2633db06aca7418cc4951e36f3906, type: 3}
   - id: Outpost_Wide
     prefab: {fileID: 1195153568387877556, guid: 09227bc16b8230642b068a62e6cdb997, type: 3}
+  - id: Platform_Ramp
+    prefab: {fileID: 4329730801475412238, guid: 1c73c10d06bbb0b4288875e228594ae8, type: 3}
+  - id: Roof_AirUnit
+    prefab: {fileID: 4870415237056784552, guid: 56f69ec0ce97e4f4aad7763a9394a95a, type: 3}
+  - id: Roof_Antenna
+    prefab: {fileID: 3608020620762809478, guid: 7ecd5ddf799b4b14599a565738f94ed1, type: 3}
+  - id: Roof_Corner
+    prefab: {fileID: 993542658387299892, guid: 3eeaf0c2c76695e4e84014b6fb60a5f7, type: 3}
+  - id: Roof_Deck_2x2
+    prefab: {fileID: 2688636778249028126, guid: 2e8496b12c9d8eb4ab7d78d98d6f6832, type: 3}
+  - id: Roof_Deck_4x4
+    prefab: {fileID: 7378893885980004797, guid: 5ee1918723daa1a47865df115eb5617b, type: 3}
+  - id: Roof_DeckBroken_4x4
+    prefab: {fileID: 6006822726293825587, guid: df483ac6d908d5f47af3d7d6fd6e3215, type: 3}
+  - id: Roof_Edge_2m
+    prefab: {fileID: 2321325168407547297, guid: cf94af7cbb80e09449e5706a20609913, type: 3}
+  - id: Roof_Edge_4m
+    prefab: {fileID: 5904198783619190685, guid: cd0e43c3b6845b9449deb734daa5eb6e, type: 3}
+  - id: Roof_Hatch
+    prefab: {fileID: 5224799703001383836, guid: f51e58caeeed8084b9abc1bda429fb8b, type: 3}
+  - id: Room_Bunk
+    prefab: {fileID: 2336465455153083723, guid: 72ec0548276ab2a42b1d9e28083d9b38, type: 3}
+  - id: Room_Crates
+    prefab: {fileID: 3616383272499350969, guid: 0481058db9d73b24fa325e9b2fb87ced, type: 3}
+  - id: Room_Desk
+    prefab: {fileID: 5878158578174433311, guid: 28ace956a6928764ba26e83b1a256e0e, type: 3}
+  - id: Room_Shelf
+    prefab: {fileID: 4203673066317933475, guid: bb4a146d020fdc7448a11dd6b4baff6f, type: 3}
+  - id: Rubble_2m
+    prefab: {fileID: 3234535048989329769, guid: e03525a179f33d748b723aaade11c4df, type: 3}
+  - id: Stair_3m5
+    prefab: {fileID: 7308509184856607770, guid: eeb38d6ce1e10b94dad8945062bfd007, type: 3}
   - id: WatchTower
     prefab: {fileID: 4612814642220717646, guid: d59124ad8e79e5546a1eafc3bb1ad1f4, type: 3}
   - id: FloorPlate_4x4
@@ -104,3 +154,8 @@ MonoBehaviour:
   wallSkin: {fileID: 2100000, guid: 4a4a3285f31784b4c8b58bcd40f83275, type: 2}
   roofSkin: {fileID: 2100000, guid: 4a0329761f1deda419dab643c4e9798e, type: 2}
   groundSkin: {fileID: 2100000, guid: 4c0be2b61b0a472458595bec64c0a710, type: 2}
+  buildingLooks:
+  - {fileID: 2100000, guid: 4a2548da8b8273f4b9d10e7df6b88dea, type: 2}
+  - {fileID: 2100000, guid: 8db486532a45867418a8413b23399850, type: 2}
+  - {fileID: 2100000, guid: 9da4c11995c73fe45b93182f4cdf512a, type: 2}
+  - {fileID: 2100000, guid: 989eee81f0ff93a40bb4b657b3c121f5, type: 2}

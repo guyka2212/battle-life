@@ -86,11 +86,11 @@ namespace BattleLife.Core
             return new Bounds(pos + Vector3.up * size.y / 2f, s);
         }
 
-        /// Zombies ground: plates in buildings, hazard spawn pad, concrete streets and plaza, then
+        /// Zombies ground: nothing in buildings (they bring their own floor), hazard spawn pad, concrete streets and plaza, then
         /// patches of grass-dirt in the gravel.
         public static string ZombiesGroundAt(Vector3 c)
         {
-            if (GrayboxBuilder.InsideBuilding(c, -0.5f)) return "FloorPlate_4x4";
+            if (GrayboxBuilder.InsideBuilding(c, -0.5f)) return null;   // the buildings bring their own floor plates
             if (Mathf.Abs(c.x) <= 6f && Mathf.Abs(c.z + 6f) <= 2f) return "FloorPlate_4x4_Hazard";
             bool plaza = Mathf.Abs(c.x) <= 14f && c.z >= -16f && c.z <= 6f;
             bool road = Mathf.Abs(c.x) <= 6f || (c.z >= -10f && c.z <= 2f);
@@ -110,59 +110,64 @@ namespace BattleLife.Core
             return go;
         }
 
-        /// Hollow building out of md's modular walls: 2/4 m panels per 3.5 m storey, a door on doorSide
-        /// (0 N, 1 S, 2 E, 3 W), windows you can shoot through, corner pillars, a concrete roof.
-        /// Registers its bounds like GrayboxBuilder.HollowBuilding.
+        /// Warm room light: one unshadowed point light per storey, faded out with distance so only the
+        /// buildings near the camera pay for it.
+        public const float RoomLumen = 150000f, RoomLightFade = 45f;   // strong enough to read against the daylight exposure (EV 11.6-13.6)
+        public static readonly Color RoomLightColor = new(1f, 0.74f, 0.46f);
+
+        /// md's building kit (BuildingLayout, his placement rules one to one): walls with doors, windows and
+        /// breaches, corner pillars, floor plates, upper floors with stairs, roof deck and edge, room props,
+        /// roof props and ivy, in one of four colour sets; a warm light on every storey. Keeps 1.5 m from
+        /// the buildings already placed. Registers its bounds like GrayboxBuilder.HollowBuilding.
         public static void ModularBuilding(Transform parent, Vector3 center, Vector3 size, int doorSide)
         {
             var kit = Kit;
             float sx = SnapFootprint(size.x), sz = SnapFootprint(size.z);
+            BuildingLayout.FitFootprint(center, ref sx, ref sz, GrayboxBuilder.Buildings);
             int storeys = Storeys(size.y);
-            float h = storeys * Storey;
+            var pieces = BuildingLayout.Layout(center, sx, sz, storeys, doorSide, out var foot, out _);
+            float h = foot.y;
             GrayboxBuilder.Buildings.Add(new Bounds(center + Vector3.up * h / 2f, new Vector3(sx, h, sz)));
             var root = new GameObject("Building").transform;
             root.SetParent(parent, false);
             root.position = center;
-            var rng = new System.Random(SeedFor(center, 11));
-
-            for (int side = 0; side < 4; side++)
+            var look = kit ? kit.Look(BuildingLayout.Style(center)) : null;
+            foreach (var p in pieces)
             {
-                bool alongX = side < 2;
-                float len = alongX ? sx : sz;
-                var normal = side switch { 0 => Vector3.forward, 1 => Vector3.back, 2 => Vector3.right, _ => Vector3.left };
-                var along = alongX ? Vector3.right : Vector3.forward;
-                float yaw = Quaternion.LookRotation(normal).eulerAngles.y;
-                var line = center + Vector3.Scale(normal, new Vector3(sx, 0, sz) / 2f);
-                var pieces = SplitWall(len);
-                int doorIndex = side == doorSide ? pieces.Count / 2 : -1;
-                for (int s = 0; s < storeys; s++)
-                {
-                    float x = -len / 2f;
-                    for (int i = 0; i < pieces.Count; i++)
-                    {
-                        float w = pieces[i];
-                        var pos = line + along * (x + w / 2f) + Vector3.up * (s * Storey);
-                        x += w;
-                        string kind;
-                        if (s == 0 && i == doorIndex) kind = "WallDoor";
-                        else
-                        {
-                            double r = rng.NextDouble();
-                            kind = s == 0
-                                ? (r < 0.5 ? "Wall" : r < 0.88 ? "WallWindow" : "WallDamaged")
-                                : (r < 0.45 ? "WallWindow" : r < 0.9 ? "Wall" : "WallDamaged");
-                        }
-                        Place(root, $"{kind}_{(w > 3f ? "4m" : "2m")}", pos, yaw);
-                    }
-                }
+                var go = Place(root, p.id, p.pos, p.yaw);
+                if (go && look) Restyle(go, look);
             }
-            for (int s = 0; s < storeys; s++)
-                foreach (var cx in new[] { -1f, 1f })
-                    foreach (var cz in new[] { -1f, 1f })
-                        Place(root, "Wall_CornerPillar", center + new Vector3(cx * sx / 2f, s * Storey, cz * sz / 2f), 0);
+            for (int s = 0; s < storeys; s++) RoomLight(root, center + Vector3.up * (s * Storey + 2.9f), Mathf.Max(sx, sz));
+        }
 
-            var roof = GrayboxBuilder.Box(root, "Roof", center + Vector3.up * (h + 0.15f), new Vector3(sx + 0.5f, 0.3f, sz + 0.5f), GrayboxBuilder.BuildingColor);
-            if (kit.roofSkin) roof.GetComponent<Renderer>().sharedMaterial = kit.roofSkin;
+        /// Swaps M_Bld_Kit for another colour set on every renderer of a placed piece.
+        static void Restyle(GameObject go, Material look)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var m = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < m.Length; i++)
+                    if (m[i] && m[i].name == "M_Bld_Kit") { m[i] = look; changed = true; }
+                if (changed) r.sharedMaterials = m;
+            }
+        }
+
+        static void RoomLight(Transform root, Vector3 pos, float span)
+        {
+            var go = new GameObject("RoomLight");
+            go.transform.SetParent(root, false);
+            go.transform.position = pos;
+            var l = go.AddComponent<Light>();
+            var hd = go.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            l.type = LightType.Point;
+            l.lightUnit = UnityEngine.Rendering.LightUnit.Lumen;
+            l.intensity = RoomLumen;
+            l.range = Mathf.Clamp(span * 0.75f, 6f, 11f);
+            l.color = RoomLightColor;
+            l.shadows = LightShadows.None;
+            hd.fadeDistance = RoomLightFade;
+            hd.volumetricDimmer = 0f;
         }
 
         /// md's cover in place of a graybox cover box: ruined walls, jersey barriers and sandbags for the
@@ -478,8 +483,8 @@ namespace BattleLife.Core
             foreach (var t in towns)
             {
                 var c = new Vector3(t.x, 0, t.y);
-                // Concrete pad under each town, plates inside its buildings.
-                GroundTiles(dress, c, 22f, p => GrayboxBuilder.InsideBuilding(p, -0.5f) ? "FloorPlate_4x4" : "Ground_Concrete_4x4", rng);
+                // Concrete pad under each town; the buildings bring their own floor plates.
+                GroundTiles(dress, c, 22f, p => GrayboxBuilder.InsideBuilding(p, -0.5f) ? null : "Ground_Concrete_4x4", rng);
                 foreach (var corner in new[] { new Vector3(21, 0, 21), new Vector3(-21, 0, 21), new Vector3(21, 0, -21), new Vector3(-21, 0, -21) })
                 {
                     var p = c + corner;
