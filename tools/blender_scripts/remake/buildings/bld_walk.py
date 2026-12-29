@@ -1,12 +1,13 @@
 # md remake buildings: can everybody walk the upper floors? For every footprint and door side the maps can make (and the real buildings of both modes) it checks on the real meshes:
 #   head room on the stair, at its foot and top and on every floor; nothing in the way of a 0.54 m body on the route; no stair or opening in front of a door or window; layout draws unchanged.
-#   blender -b --factory-startup -P bld_walk.py -- <kit folder> [quick]
+#   blender -b --factory-startup -P bld_walk.py -- <kit folder> [quick | 8x8]
 import sys, itertools
-a = sys.argv[sys.argv.index("--") + 1:]; D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"
+a = ARG = sys.argv[sys.argv.index("--") + 1:]; D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/remake/"
 exec(compile(open(D + "buildings/bld_layout.py", encoding="utf-8").read(), "lay", "exec")); C = _g; from mathutils import Vector; from mathutils.bvhtree import BVHTree
 C["SHIPPED"] = D + "../../Assets/_BattleLife/Art/Models/Environment"; X0, X1, R = -2.6, 2.0, 3.5; bad = []; low = 9.; wmin = 9.; none = []; tested = 0; door_free = 9.
 B = [(c, s, d, "zombies " + k) for k, (c, s, d) in C["ZB"].items()] + [(c, s, d, "battle %d" % i) for i, (c, s, d) in enumerate(C["battle"]())]
 B += [((0, 0, 0), (x, h, z), d, "size %dx%d door %d" % (x, z, d)) for x in range(6, 17, 2) for z in range(6, 17, 2) for h in (10,) for d in range(4)] if len(a) < 2 else []
+if len(a) > 1 and "x" in a[1]: q = [int(v) for v in a[1].split("x")]; B = [((0, 0, 0), (q[0], h, q[1]), d, "size %dx%d h %d door %d" % (*q, h, d)) for h in (7, 10) for d in range(4)]          # one footprint only, for example 8x8
 for c, s, d, name in B:
     it, (sx, h, sz) = layout(c, s, d, props=False, ivy=False); n = round(h / 3.5); st = stairs(sx, sz, n, d); nm = [(k, y) for k, p, y in it if k.startswith("Wall")]; base = [(k.replace("SM_Env_", ""), y) for k, p, y in modular(c, s, d)[0]]
     if [y for _, y in nm] != [y for _, y in base] or any(q != b and "Damaged" not in b[0] for q, b in zip(nm, base)): bad.append(name + ": wall draws changed")
@@ -33,5 +34,13 @@ for c, s, d, name in B:
                 wx, wz = q[0] + al[0] * e + nin[0] * dist, q[2] + al[1] * e + nin[1] * dist; u = (wx - ox) * dx + (wz - oz) * dz; v = -(wx - ox) * dz + (wz - oz) * dx
                 if X0 - .06 < u < X1 and abs(v) < 1.0: door_free = min(door_free, dist); bad.append("%s: stair %.1f m behind %s" % (name, dist, k))
 print("WALK %d buildings with upper floors, lowest head room %.2f m, narrowest stair %.2f m, too small for a stair: %s" % (tested, low, wmin, sorted(set(none))))
+exec(compile(open(D + "remake/buildings/bld_nav.py", encoding="utf-8").read(), "nav", "exec")); worst = {}; cnt = 0                    # the same buildings again, on the box colliders: bodies of .36 m and .5 m radius
+for c, s, d, name in B:
+    it, (sx, h, sz) = layout((0, 0, 0) if "size" in name else c, s, d); it = [(k, np.array(p, float) - (0 if "size" in name else np.array(c, float)), y) for k, p, y in it]; n = round(h / 3.5); has = stairs(sx, sz, n, d) is not None; bx = boxes(it, C["SHIPPED"] + "/EnvColliders.json", a[0] + "/BldColliders.json"); dr = next((p, y) for k, p, y in it if k.startswith("WallDoor")); t = math.radians(dr[1]); st = dr[0] + np.array((math.sin(t), 0, math.cos(t))) * 1.3; cnt += 1
+    for r in (.36, .5):
+        N = nav(bx, (-sx / 2 - 2, -sz / 2 - 2), (sx / 2 + 2, sz / 2 + 2), st, r); fl = floors(N, [.05 + 3.5 * q for q in range(n if has else 1)], (-sx / 2, -sz / 2, sx / 2, sz / 2)); m = min(q[0] for q in fl)
+        if m < worst.get(r, (9,))[0]: worst[r] = (m, name)
+        if m < .97 or min(q[1] for q in fl) < 3 or not N["start"]: bad.append("%s: colliders, body %.2f m: floors reached %s start %d" % (name, r, fl, N["start"]))
+print("WALK colliders: %d buildings, smallest reached share of the free floor per body radius: %s" % (cnt, worst))
 for b in sorted(set(bad))[:20]: print("WALK BAD", b)
 print("WALK", "FAIL %d" % len(bad) if bad else "PASS"); sys.exit(1 if bad else 0)

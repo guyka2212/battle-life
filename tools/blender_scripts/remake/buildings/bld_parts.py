@@ -49,7 +49,7 @@ class Kit:
         f += [list(range(seg))[::-1], [(len(P) - 1) * seg + k for k in range(seg)]]; return s.raw(v, f, [cell] * len(f), None, tag)
     def bolts(s, pts, n1, fr="out", r=.016, h=.008, cell=MET):
         if s.lod: return
-        for x, z in pts: s.prism([(x + r * math.cos(a * math.pi / 3), z + r * math.sin(a * math.pi / 3)) for a in range(6)], n1 - .01, n1 + h, cell, fr, b=.004)
+        for x, z in pts: s.prism([(x + r * math.cos(a * math.pi / 3), z + r * math.sin(a * math.pi / 3)) for a in range(6)], n1 - .01, n1 + h, cell, fr, b=.004, tag="bolt")
     def chunk(s, c, sz, cell=BRK):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1); R = Matrix.Rotation(s.rnd.uniform(0, 6), 3, Vector((s.rnd.uniform(-1, 1), s.rnd.uniform(-1, 1), .3)).normalized())
         for v in bm.verts: q = Vector([max(-.72, min(.72, x)) for x in v.co]) * s.rnd.uniform(.8, 1.1); v.co = R @ Vector((q.x * sz[0], q.y * sz[1], q.z * sz[2])) + Vector(c)

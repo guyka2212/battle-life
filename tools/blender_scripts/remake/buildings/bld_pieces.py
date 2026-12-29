@@ -75,6 +75,8 @@ def damaged(k, L):
     def hole(sc, j): n = 22; return [(cx + rx * sc * base[i] * (1 + r.uniform(-j, j)) * math.cos(2 * math.pi * i / n) * (1.0 + .12 * (i % 2)), min(3.1, cz + rz * sc * base[i] * (1 + r.uniform(-j, j)) * math.sin(2 * math.pi * i / n) * (1.0 + .10 * (i % 2)))) for i in range(n)]
     hc = hole(.86, .02); hi = hole(1.02, .03); ho = hole(1.0, .03)
     k.cut(lambda p: (hc, BRK) if p["tag"] == "core" else (ho, RST) if p["tag"] in ("plate", "light") and not all(v.z > 3.05 for v in p["v"]) else (hi, RST) if p["tag"] in ("liner", "pipe", "tray", "clamp") else None)
+    def inside(x, z): return any(math.hypot(x - q[0], z - q[1]) < .05 for q in ho) or sum((a[1] > z) != (b[1] > z) and x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(ho, ho[1:] + ho[:1])) % 2 == 1
+    k.P = [p for p in k.P if not (p["tag"] == "bolt" and inside(sum(v.x for v in p["v"]) / len(p["v"]), sum(v.z for v in p["v"]) / len(p["v"])))]      # no bolt may float in the hole
     for i in range(22 if L == 4 else 14):                                                        # bars bent out of the break
         a = r.uniform(0, 2 * math.pi); q = Vector((cx + rx * .88 * math.cos(a), r.choice((-.05, .05)), cz + rz * .88 * math.sin(a))); d = Vector((-math.cos(a), 0, -math.sin(a))); d = (Vector((0, 0, math.copysign(1, d.z))) if abs(d.z) > .7 else Vector((math.copysign(1, d.x), 0, 0))); ln = r.uniform(.16, .5); bend = Vector((r.uniform(-.2, .2), r.uniform(-.35, .35), r.uniform(-.25, .1)))
         k.pipe([q - d * .15, q + d * ln * .35, q + d * ln * .7 + bend * ln * .35, q + d * ln + bend * ln], .0095, RST, 5)
@@ -130,6 +132,8 @@ def opening(k):
     for s in (-1, 1):
         for x in (-1.93, -.65, .65, 1.93): k.rect(x - .03, s * .969 - .024, x + .03, s * .969 + .024, .05, 1.06, MET, "up", b=.008, tag="post")
         for x0, x1 in ((-1.88, -.70), (-.60, .60), (.70, 1.88)): k.prism(octo(x0, .16, x1, .62, .07), -(s * .969 + .012), -(s * .969 - .012), ARD, "out", b=.005, bb=.005, tag="panel")
+        for x, d in ((-1.90, 1), (-.68, -1), (-.62, 1), (.62, -1), (.68, 1), (1.90, -1)):         # clips: every panel is held by the posts at two heights
+            for z in (.25, .49): k.rect(min(x - d * .006, x + d * .05), z, max(x - d * .006, x + d * .05), z + .045, -(s * .969 + .018), -(s * .969 - .018), MET, "out", b=0, tag="clip")
         k.pipe([(-1.97, s * .969, 1.05), (1.97, s * .969, 1.05)], .032, ACC, 8, tag="rail"); k.pipe([(-1.93, s * .969, .82), (1.93, s * .969, .82)], .014, MET, 6, tag="rail")
     k.move(0, Matrix.Rotation(math.pi, 4, "Z"))
 def ivy(k, W, top, seedling, hang=False):
