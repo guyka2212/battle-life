@@ -73,6 +73,18 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: b0b9ea3a1b6faca4f9fc00c2b4d0d0a8, type: 3}
   - itemId: wpn_ar_vanguard__neoncyan
     texture: {fileID: 2800000, guid: eaa72569d6f2fce4c8dbba875db73836, type: 3}
+  - itemId: wpn_ar_vanguard__arcticcamo
+    texture: {fileID: 2800000, guid: a4aded5f7602a464ea0eeb3d13550188, type: 3}
+  - itemId: wpn_ar_vanguard__carbonweave
+    texture: {fileID: 2800000, guid: 7fc9b2b425eada74c8333f3c989f02cc, type: 3}
+  - itemId: wpn_ar_vanguard__emberwasp
+    texture: {fileID: 2800000, guid: 1c9dd78728cc9724fa44189710bb9313, type: 3}
+  - itemId: wpn_ar_vanguard__neonpulse
+    texture: {fileID: 2800000, guid: a4fafb7740670484c88f3d60dafabbf6, type: 3}
+  - itemId: wpn_ar_vanguard__riftline
+    texture: {fileID: 2800000, guid: 74e4a6ccf132a3941a0501381e470d8d, type: 3}
+  - itemId: wpn_ar_vanguard__tigerstripe
+    texture: {fileID: 2800000, guid: 7687e909dda67e44786fd73dc67bbd22, type: 3}
   - itemId: wpn_shotgun_breach__gunmetal
     texture: {fileID: 2800000, guid: 47ee7ede00261eb4398d46f08e25d56c, type: 3}
   - itemId: wpn_shotgun_breach__spartan

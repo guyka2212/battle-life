@@ -306,6 +306,66 @@
       "mesh": "SM_Wpn_AssaultRifle",
       "skin": "NeonCyan"
     },
+    "wpn_ar_vanguard__arcticcamo": {
+      "file": "wpn_ar_vanguard__arcticcamo.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "ArcticCamo"
+    },
+    "wpn_ar_vanguard__carbonweave": {
+      "file": "wpn_ar_vanguard__carbonweave.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "CarbonWeave"
+    },
+    "wpn_ar_vanguard__emberwasp": {
+      "file": "wpn_ar_vanguard__emberwasp.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "EmberWasp"
+    },
+    "wpn_ar_vanguard__neonpulse": {
+      "file": "wpn_ar_vanguard__neonpulse.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "NeonPulse"
+    },
+    "wpn_ar_vanguard__riftline": {
+      "file": "wpn_ar_vanguard__riftline.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "Riftline"
+    },
+    "wpn_ar_vanguard__tigerstripe": {
+      "file": "wpn_ar_vanguard__tigerstripe.png",
+      "kind": "weapon_variant",
+      "size": [
+        512,
+        256
+      ],
+      "mesh": "SM_Wpn_AssaultRifle",
+      "skin": "TigerStripe"
+    },
     "wpn_shotgun_breach__gunmetal": {
       "file": "wpn_shotgun_breach__gunmetal.png",
       "kind": "weapon_variant",
