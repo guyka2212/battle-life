@@ -6,6 +6,7 @@
         "BattleLife.Editor",
         "Unity.Netcode.Runtime",
         "Unity.Collections",
+        "Unity.Networking.Transport",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -37,6 +37,7 @@ namespace BattleLife.Network
             var go = new GameObject("NetworkManager");
             UnityEngine.Object.DontDestroyOnLoad(go);
             var transport = go.AddComponent<UnityTransport>();
+            UnityTransport.s_DriverConstructor = new LanDriverConstructor();   // qa #2: LAN host stays joinable after a client crash
             var nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig
             {
