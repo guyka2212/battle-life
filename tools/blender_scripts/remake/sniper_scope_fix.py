@@ -20,7 +20,7 @@ for n in ("SM_Wpn_Sniper", "SM_Wpn_Sniper_LOD1", "SM_Wpn_Sniper_LOD2"):
             nn = [RX.to_3x3() @ c.vector for c in o.data.corner_normals]; o.data.transform(RX); o.data.normals_split_custom_set([v[:] for v in nn])
     for o in sorted(obs, key=lambda q: q.parent is not None): o.matrix_world = w0[o.name] @ RX.inverted(); bpy.context.view_layer.update()
     me = body.data; co = np.array([v.co[:] for v in me.vertices]); rad = np.hypot(co[:, 0], co[:, 2] - SZ); y = co[:, 1]; nn = [c.vector.copy() for c in me.corner_normals]; inn = np.interp(y, [p[0] for p in IN0], [p[1] for p in IN0]); mats = [m.name.split(".")[0] for m in me.materials]
-    glass = {i for p in me.polygons if mats[p.material_index] == "Glass" for i in p.vertices}; tube = (rad < .0386) & (y > -.1766) & (y < .0646) & (co[:, 2] > .100)
+    glass = {i for p in me.polygons if mats[p.material_index] == "Glass" for i in p.vertices}; tube = (rad < (.0415 if n.endswith("LOD2") else .0386)) & (y > -.1766) & (y < .0646) & (co[:, 2] > .100)
     cross = tube & (np.abs(y - AY) < .0004) & (rad < .0196) & (np.minimum(np.abs(co[:, 0]), np.abs(co[:, 2] - SZ)) < .0006); boreV = tube & ~cross & (np.abs(rad - inn) < .0007); g = np.array([i in glass for i in range(len(co))]); tube |= g; boreV &= ~g; outer = tube & ~cross & ~boreV & ~g & (y < Y0); new = co.copy()
     for i in np.nonzero(cross)[0]:
         x, z = co[i, 0], co[i, 2] - SZ; new[i] = (math.copysign(min(abs(x), POST), x), y[i] + MOVE, SZ + math.copysign(min(abs(z), POST), z))
