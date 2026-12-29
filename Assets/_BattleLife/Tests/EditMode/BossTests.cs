@@ -200,5 +200,26 @@ namespace BattleLife.Tests
             Assert.Greater(BossEntranceFx.ShakeFor(8f), BossEntranceFx.ShakeFor(30f));
             Assert.Greater(BossEntranceFx.ShakeFor(60f), 0.2f);
         }
+    
+        [Test]
+        public void SafeSpots_OpenPlatformInReach_SpotsFitReachIn_AndNoLongWait()
+        {
+            Assert.AreEqual(2.5f, BossRules.ReachUp(false));
+            Assert.GreaterOrEqual(BossRules.ReachUp(true), 4.3f + 0.3f, "the ramp platform (4.3 m) is in reach when open above");
+            var reachIn = new BossAttack { minForward = 4.4f, reach = 8.2f };
+            for (float fd = 5f; fd <= 8f; fd += 0.1f)
+            {
+                if (!BossRules.SpotReaches(fd)) continue;
+                foreach (float off in new[] { -0.5f, 0f, 0.5f })   // he stops up to 0.5 m from the spot
+                {
+                    float d = fd + off;
+                    Assert.IsTrue(d >= reachIn.minForward + 0.5f && d <= reachIn.reach - BossRules.ReachInMargin, $"spot {fd:F1} m, stopped {off} m off");
+                }
+            }
+            Assert.IsFalse(BossRules.SpotReaches(7.7f), "a spot he would wait at out of reach (qa: 8 m at (-16, 16))");
+            Assert.IsTrue(BossRules.PlatformSpotReaches(5.2f) && !BossRules.PlatformSpotReaches(7.5f));
+            Assert.IsFalse(BossRules.GiveUpSpot(5f));
+            Assert.IsTrue(BossRules.GiveUpSpot(6.5f));
+        }
     }
 }

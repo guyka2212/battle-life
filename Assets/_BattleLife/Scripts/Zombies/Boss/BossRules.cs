@@ -80,6 +80,24 @@ namespace BattleLife.Zombies
         }
 
         /// Is a point (boss-local x right, z forward) inside a sweep / reach box?
+        /// qa #7: an open platform up to this high above his feet is in reach of the slam and the worms.
+        public const float OpenReachUp = 4.8f;
+        public static float ReachUp(bool openAbove) => openAbove ? OpenReachUp : 2.5f;
+
+        /// Reach_In starts when the player is this far inside its 8.2 m reach (room to step back during the wind-up).
+        public const float ReachInMargin = 0.3f;
+
+        /// A reach spot this far (flat) from the player still fits Reach_In (4.9..7.9 m) when he stops up to 0.5 m off it.
+        public static bool SpotReaches(float flatDistance) => flatDistance >= 5.4f && flatDistance <= 7.4f;
+
+        /// Beside an open platform: the slam (5.17 m ahead, 2.3 m around) or the worms (3.2..6.2 m) reach from here,
+        /// with 0.5 m for where he stops.
+        public static bool PlatformSpotReaches(float flatDistance) => flatDistance >= 3.7f && flatDistance <= 7.0f;
+
+        /// Close to a player indoors this long without an attack: the spot is no good, try another.
+        public const float GiveUpAfter = 6f;
+        public static bool GiveUpSpot(float secondsWithoutAttack) => secondsWithoutAttack > GiveUpAfter;
+
         /// Entrance spot score: seen by the players first (in view counts most), then 15-30 m away, a little
         /// further in is nicer; never landing on anyone.
         public static float EntryScore(float nearestPlayer, float extra, int playersWhoSee, int playersLooking, float landRadius)

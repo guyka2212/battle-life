@@ -49,7 +49,7 @@ namespace BattleLife.Zombies
         float _turnDeg;
         // indoor targets
         Vector3? _spot;
-        float _nextSpot, _atSpotSince = -1f;
+        float _nextSpot, _atSpotSince = -1f, _lastAttackAt = -100f, _nearTargetSince = -1f;
         readonly List<Vector3> _badSpots = new();
         // stuck watchdog
         Vector3 _stuckFrom;
@@ -173,10 +173,16 @@ namespace BattleLife.Zombies
             if (!_target || DebugHold) { Stop(); Idle(); return; }
 
             bool indoor = !CanWalkUpTo(_target.position, out var near);
+            // qa #7: an open platform above his reach on foot: he stands beside it and slams or bites up onto it
+            bool platform = indoor && OnOpenPlatform(_target.position);
             Vector3 goal = indoor ? _target.position : near;
             if (indoor)
             {
-                if (_spot == null || Time.time >= _nextSpot) { _spot = FindReachSpot(_target.position); _nextSpot = Time.time + 3f; }
+                if (_spot == null || Time.time >= _nextSpot)
+                {
+                    _spot = platform ? FindPlatformSpot(_target.position) : FindReachSpot(_target.position);
+                    _nextSpot = Time.time + 3f;
+                }
                 if (_spot is { } s) goal = s;
                 else if (BossNav.Sample(_target.position, 12f, out var closest)) goal = closest;   // no spot reaches him: wait as close as he can get
             }
@@ -185,7 +191,7 @@ namespace BattleLife.Zombies
             // attack when one fits from here
             if (Time.time >= _nextAttack)
             {
-                var atk = Choose(_target, indoor, out float off);
+                var atk = Choose(_target, indoor && !platform, out float off);
                 if (atk != null)
                 {
                     if (Mathf.Abs(off) <= 20f) { StartAttack(atk); return; }
@@ -195,7 +201,7 @@ namespace BattleLife.Zombies
             }
 
             // move
-            float stopAt = indoor ? 1.0f : 4.2f;
+            float stopAt = indoor ? 0.5f : 4.2f;
             float dist = Flat((indoor ? goal : _target.position) - transform.position).magnitude;
             if (!_agent || !_agent.isOnNavMesh) { Idle(); return; }
             if (dist > stopAt)
@@ -227,6 +233,19 @@ namespace BattleLife.Zombies
                 }
             }
             if (dist > stopAt) _atSpotSince = -1f;
+
+            // qa #7: never stands near a player for long without an attack: the reach spot he is using is no good
+            float flatToTarget = Flat(_target.position - transform.position).magnitude;
+            if (indoor && flatToTarget < 11f)
+            {
+                if (_nearTargetSince < 0f) _nearTargetSince = Time.time;
+                if (BossRules.GiveUpSpot(Time.time - Mathf.Max(_nearTargetSince, _lastAttackAt)) && _spot is { } bad)
+                {
+                    _badSpots.Add(bad); if (_badSpots.Count > 12) _badSpots.RemoveAt(0);
+                    _spot = null; _nearTargetSince = Time.time;
+                }
+            }
+            else _nearTargetSince = -1f;
         }
 
         void Idle() { if (_body.Current == null || _body.Current.name != "Idle") _body.Play("Idle"); }
@@ -332,14 +351,16 @@ namespace BattleLife.Zombies
             if (ignoreAngle) local = new Vector2(0f, local.magnitude);
             // hands and worms reach about 2.5 m up: a player on an upper storey behind a window is out of reach
             float up = target.position.y - transform.position.y;
-            if (a.shape != BossAttackShape.Shockwave && up > MaxReachUp) return false;
+            bool open = up > MaxReachUp && OpenAbove(target.position);
+            if (a.shape != BossAttackShape.Shockwave && up > BossRules.ReachUp(open)) return false;
+            if (open && up > MaxReachUp && a.shape != BossAttackShape.Slam && a.shape != BossAttackShape.Worms) return false;
             switch (a.shape)
             {
                 case BossAttackShape.Slam: return (local - a.centre).magnitude <= a.fullRadius + 0.8f;
                 case BossAttackShape.Sweep: return BossRules.InBand(local, 1.5f, a.reach - 0.8f, a.left * 0.6f, a.right * 0.6f);
-                case BossAttackShape.Worms: return local.y >= 3.2f && local.y <= a.reach - 0.4f && ProbeClear(target, 3.6f);
+                case BossAttackShape.Worms: return local.y >= 3.2f && local.y <= a.reach - 0.4f && (open ? ProbeClearFromAbove(target) : ProbeClear(target, 3.6f));
                 case BossAttackShape.Shockwave: return local.magnitude <= a.radius - 1.2f;
-                case BossAttackShape.ReachIn: return local.y >= a.minForward + 0.5f && local.y <= a.reach - 0.6f && ProbeClear(target, 4.4f);
+                case BossAttackShape.ReachIn: return local.y >= a.minForward + 0.5f && local.y <= a.reach - BossRules.ReachInMargin && ProbeClear(target, 4.4f);
             }
             return false;
         }
@@ -347,6 +368,45 @@ namespace BattleLife.Zombies
         /// How far above his feet a player can stand and still be reached (upper floors are safe from him;
         /// the half wave of normal zombies climbs the stairs).
         public const float MaxReachUp = 2.5f;
+
+        /// qa #7: nothing over the player's head (no roof or upper floor within 10 m): an open platform. He towers
+        /// over it, so the hand slam and the worms reach up to BossRules.OpenReachUp there.
+        public static bool OpenAbove(Vector3 feet)
+        {
+            var from = feet + Vector3.up * 2.0f;
+            int n = Physics.RaycastNonAlloc(from, Vector3.up, UpHits, 10f, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (!UpHits[i].collider.GetComponentInParent<Health>()) return false;   // characters don't count
+            return true;
+        }
+        static readonly RaycastHit[] UpHits = new RaycastHit[8];
+
+        /// Above his reach on foot, within OpenReachUp, nothing overhead.
+        bool OnOpenPlatform(Vector3 target)
+        {
+            float up = target.y - transform.position.y;
+            return up > MaxReachUp && up <= BossRules.OpenReachUp && OpenAbove(target);
+        }
+
+        /// Ground beside an open platform from where the slam or the worms reach the player on it.
+        Vector3? FindPlatformSpot(Vector3 target)
+        {
+            Vector3? best = null; float bestD = float.MaxValue;
+            float groundY = transform.position.y;
+            foreach (float r in new[] { 4.6f, 5.2f, 5.8f, 6.4f, 7.0f })
+                for (int k = 0; k < 24; k++)
+                {
+                    float ang = k * 15f * Mathf.Deg2Rad;
+                    var c = new Vector3(target.x, groundY, target.z) + new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * r;
+                    if (!BossNav.Sample(c, 1.2f, out var on) || Mathf.Abs(on.y - groundY) > 1.5f) continue;
+                    if (!BossRules.PlatformSpotReaches(Flat(target - on).magnitude)) continue;
+                    if (_badSpots.Exists(b => (b - on).sqrMagnitude < 2f * 2f)) continue;
+                    if (!BossNav.Connected(transform.position, on)) continue;
+                    float d = (on - transform.position).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = on; }
+                }
+            return best;
+        }
 
         /// Hands and worms reach through an opening: a clear line from just short of the wall to the target.
         bool ProbeClear(Transform target, float ahead)
@@ -356,10 +416,19 @@ namespace BattleLife.Zombies
             return ZombieAI.Unblocked(probe, target.position + Vector3.up * 1.1f, transform, target);
         }
 
+        /// Onto an open platform: from his head height, a clear line down to the player.
+        bool ProbeClearFromAbove(Transform target)
+        {
+            var dir = Flat(target.position - transform.position).normalized;
+            var probe = transform.position + dir * 2.5f + Vector3.up * (target.position.y - transform.position.y + 2.2f);
+            return ZombieAI.Unblocked(probe, target.position + Vector3.up * 1.1f, transform, target);
+        }
+
         void StartAttack(BossAttack a)
         {
             Stop();
             _atk = a; _hitIndex = 0; _struck.Clear();
+            _lastAttackAt = Time.time;
             LastAttack = a.clip;
             AttackCount[a.clip] = AttackCount.TryGetValue(a.clip, out var n) ? n + 1 : 1;
             Go(State.Attack, a.clip);
@@ -395,9 +464,10 @@ namespace BattleLife.Zombies
                 switch (a.shape)
                 {
                     case BossAttackShape.Slam:
-                        if (rel > 2.5f) continue;
+                        bool onTop = rel > MaxReachUp && OpenAbove(p);
+                        if (rel > BossRules.ReachUp(onTop)) continue;
                         dmg = BossRules.SlamDamage(a, (local - a.centre).magnitude);
-                        from = World(a.centre) + Vector3.up * 0.6f;
+                        from = World(a.centre) + Vector3.up * (onTop ? rel + 2f : 0.6f);   // onto a platform: the hand comes down from above
                         break;
                     case BossAttackShape.Sweep:
                         if (rel > a.heightMax || !BossRules.InBand(local, 0f, a.reach, a.left, a.right)) continue;
@@ -474,7 +544,7 @@ namespace BattleLife.Zombies
         Vector3? FindReachSpot(Vector3 target)
         {
             Vector3? best = null; float bestD = float.MaxValue;
-            foreach (float r in new[] { 5.3f, 6.2f, 7.0f, 7.6f })
+            foreach (float r in new[] { 5.4f, 6.0f, 6.6f, 7.1f, 7.6f })
                 for (int k = 0; k < 24; k++)
                 {
                     float ang = k * 15f * Mathf.Deg2Rad;
@@ -482,7 +552,7 @@ namespace BattleLife.Zombies
                     if (!BossNav.Sample(c - Vector3.up * 1.5f, 3f, out var on)) continue;
                     if (target.y - on.y > MaxReachUp + 0.5f) continue;   // an upper storey: no spot reaches it
                     float fd = Flat(target - on).magnitude;
-                    if (fd < 4.9f || fd > 7.7f) continue;              // where Reach_In / the worms actually reach
+                    if (!BossRules.SpotReaches(fd)) continue;           // where Reach_In / the worms actually reach, with room to stop short
                     if (_badSpots.Exists(b => (b - on).sqrMagnitude < 2f * 2f)) continue;
                     var dir = Flat(target - on).normalized;
                     var probe = on + dir * 4.4f + Vector3.up * 1.3f;
