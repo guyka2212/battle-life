@@ -19,6 +19,36 @@
      0.59
     ]
    }
+  },
+  {
+   "clip": "A_Zombie_Idle",
+   "frames": 240,
+   "fps": 60,
+   "seconds": 4.0,
+   "loop": true
+  },
+  {
+   "clip": "A_Zombie_Attack",
+   "frames": 108,
+   "fps": 60,
+   "seconds": 1.8,
+   "loop": false,
+   "hit_second": 0.75
+  },
+  {
+   "clip": "A_Zombie_Hit",
+   "frames": 30,
+   "fps": 60,
+   "seconds": 0.5,
+   "loop": false
+  },
+  {
+   "clip": "A_Zombie_Death",
+   "frames": 132,
+   "fps": 60,
+   "seconds": 2.2,
+   "loop": false,
+   "settled_second": 1.55
   }
  ]
 }
