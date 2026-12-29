@@ -37,7 +37,7 @@ for name in SEL:
         for k in range(0, len(DS), 2): v = skin(DS[k]); z[k] = [round(float(-v[:, 1].min()), 2), round(float(v[:, 2].max()), 2), np.round(v[np.isin(own, ("Hand_R", "Finger1_2_R", "Finger2_2_R", "Finger3_2_R"))].mean(0), 2).tolist(), np.round(v[np.isin(own, ("Blade_L",))][v[np.isin(own, ("Blade_L",)), 1].argmin()], 2).tolist()]
         r["reach, top, club, blade tip"] = {k: z[k] for k in list(z)[::12] + [56, 62, 64, 70] if k in z}
     if name == "Blade_Stab":
-        VS = {k: skin(DS[k]) for k in range(46, 90, 2)}; r["openings"] = {}
+        VS = {k: skin(DS[k]) for k in range(46, 102)}; r["openings"] = {}
         for nm, (x1, z0, z1) in dict(door=(.75, 0, 2.4), window=(.8, 1., 2.2)).items():
             ok = []
             for w in np.arange(.8, 2.4, .05):

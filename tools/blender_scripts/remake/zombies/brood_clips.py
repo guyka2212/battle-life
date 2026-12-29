@@ -86,12 +86,26 @@ def stab_():
     wd = {**wide, "move": A3((-.12, .30, -.22)), "chest": A3((13, 24, -4)), "spine": A3((8, 9, 0)), "neck": A3((-13, -16, 0)), "head": A3((-6, -18, 8)), "jaw": A3((24, 0, 0))}; point_blade(wd, (.56, .82, .14), (.35, -2.6, 1.40))
     th = pose(move=(.07, -.98, -.12), hips=(7, -6, 0), spine=(14, -11, 0), chest=(16, -30, 4), neck=(-14, 18, 0), head=(-14, 20, -5), jaw=(32, 0, 0), armR=[(-.92, -.30, -.25), (-.25, -.55, -.80)], fingL=[(34, 44)] * 5, blade=BLADE_FIX); aim_blade(th, TIP); return wide, wd, th
 TIP = A3((.0, -3.8, 1.12)); BLADE_FIX = (12, 0, 0); WIDE, WD, THR = stab_(); T_ST = 62 / 60
-STS = {n: ((.74 if n in CH else .80), (1.40 if n in CH else 1.76), (0, -.52, 0)) for n in ALLL}
+STS = {n: ((.74 if n in CH else .80), (1.44 if n in CH else 1.84), (0, -.52, 0)) for n in ALLL}
+STM, UMX = .3, .2; T_B0, T_B1 = 1.27, 1.95
+def stab_keys():
+    """the thrust itself: in between, the blade already points at the target while the arm unfolds behind it, so the tip goes through a door or window in a straight line instead of swinging down through the frame. It comes back out the same way"""
+    un = lambda v: A3(v) / np.linalg.norm(v); u0, u1 = un(WD["armL"][0]), un(THR["armL"][0]); um = un((UMX, -.10, -.36))
+    def key(q, p):
+        point_blade(q, un((1 - p) ** 2 * u0 + 2 * p * (1 - p) * um * 1.2 + p * p * u1), (.12, -4.2, 1.10)); g = p * p; a = WD["armL"] * (1 - g) + THR["armL"] * g; m = STM * math.sin(math.pi * min(1., p / .9)); return q["armL"] * m + a * (1 - m), q["blade"] * m + (WD["blade"] * (1 - g) + THR["blade"] * g) * (1 - m)
+    K = [(.85, WD["armL"], WD["blade"])]
+    for p in (.15, .30, .42, .54, .66, .78, .90): t = .85 + (T_ST - .85) * p ** .5; K.append((t, *key(track(t, [(.80, WD), (T_ST + .05, THR)]), p)))
+    return K + [(T_ST, THR["armL"], THR["blade"])]
+STK = stab_keys()
+def thrust(t):
+    ks = lambda d, e: [(0, R0), (.42 + d, WIDE), (.60 + d, WIDE), (.80 + d * .5, WD), (T_ST + (0 if d else .05), THR, e)]; q = arms(track(t, ks(0, "s")), t, ks(.05, "in"))
+    if t > .85: q["armL"] = track(t, [(a, b, "lin") for a, b, c in STK]); q["blade"] = track(t, [(a, c, "lin") for a, b, c in STK])
+    return q
 def stab(t):
-    mid = {**WIDE, "move": A3((0, .05, -.10)), "chest": A3((4, 6, 0)), "armL": A3(R0["armL"]) * .5 + A3(WD["armL"]) * .5, "armR": A3([(-.90, -.35, -.25), (.05, -.90, -.40)])}; ks = lambda d, e: [(0, R0), (.42 + d, WIDE), (.60 + d, WIDE), (.80 + d * .5, WD), (T_ST + (0 if d else .05), THR, e), (1.36, THR), (1.70, mid), (2.2, R0)]; q = arms(track(t, ks(0, "s")), t, ks(.05, "in")); r = st(T_ST, 1.10, t) * (1 - st(1.22, 1.38, t)); k = math.sin(2 * math.pi * (t - T_ST) / .30) * r; add(q, "chest", (0, 4 * k, 0)); add(q, "blade", (0, 5 * k, 0)); add(q, "move", (0, .006 * math.sin(t * 60) * st(.5, .6, t) * (1 - st(.76, .82, t)), 0))
+    q = thrust(t if t < T_B0 else T_ST + .05 - (T_ST + .05 - .80) * st(T_B0, T_B1, t)); r = st(T_ST, 1.10, t) * (1 - st(1.20, T_B0, t)); k = math.sin(2 * math.pi * (t - T_ST) / .30) * r; w = st(1.52, 2.4, t); q = {a: q[a] * (1 - w) + A3(R0[a]) * w for a in q if a != "legs"}; add(q, "chest", (0, 4 * k, 0)); add(q, "blade", (0, 5 * k, 0)); add(q, "move", (0, .006 * math.sin(t * 60) * st(.5, .6, t) * (1 - st(.76, .82, t)), 0))
     for n in ALLL: a, b, off = STS[n]; leg(q, n, *(hop(t, a, a + .30, Z0, off, .12) if t < 1.25 else hop(t, b, b + .34, off, Z0, .12)))
     return q
-CLIPS["Blade_Stab"] = dict(T=2.2, f=stab, plant=lambda t: [n for n in ALLL if not (STS[n][0] < t < STS[n][0] + .30 or STS[n][1] < t < STS[n][1] + .34)], meta=dict(kind="reach_in", warning_seconds=.95, warning="sinks low and holds the blade straight out to his left, level (frames 25 to 38), then draws it back with the tip at the player", hit_frames=[62, 78], damage_window="frames 62 to 78: the blade stays out and stirs a little; count one hit", weak_spot_open_frames=[24, 84]))
+CLIPS["Blade_Stab"] = dict(T=2.4, f=stab, plant=lambda t: [n for n in ALLL if not (STS[n][0] < t < STS[n][0] + .30 or STS[n][1] < t < STS[n][1] + .34)], meta=dict(kind="reach_in", warning_seconds=.95, warning="sinks low and holds the blade straight out to his left, level (frames 25 to 38), then draws it back with the tip at the player", hit_frames=[62, 78], damage_window="frames 62 to 78: the blade stays out and stirs a little; count one hit", weak_spot_open_frames=[24, 100]))
 # ---------------------------------------------------------------- charge. The game moves him: dist(t). The legs run on the distance, so they never slip, also while he speeds up and brakes
 CV, CT, CD = 6.5, .45, .33; CSTEP = CV * CT * CD; PHC = PHL; CYS = dict(F=-.02, M=-.12, R=-.27); CXS = dict(F=.04, M=.28, R=-.12)
 def cleg(ph, n, hover=1.):
@@ -139,9 +153,9 @@ CLIPS["Charge_Stop"] = dict(T=T_CB, f=cstop, free_start=True, dist=DCB, plant=la
 # ---------------------------------------------------------------- charge into a wall: he stops dead, is thrown back and hangs there dazed. The best moment to shoot the sac
 T_CW = 2.3; WALLB = {n: (1.30 if n in CH else 1.62) + .02 * i for i, n in enumerate(ALLL)}
 def cwall(t):
-    hit = {**RUN, "move": A3((0, -.26, -.10)), "hips": A3((-3, 0, 0)), "spine": A3((2, 0, 0)), "chest": A3((-6, 0, 4)), "neck": A3((-10, 0, 0)), "head": A3((-20, 6, 10)), "jaw": A3((36, 0, 0)), "armR": A3([(-.80, -.45, -.10), (-.05, -.80, .25)]), "armL": A3([(.90, -.10, -.15), (.55, -.45, .55)])}
+    hit = {**RUN, "move": A3((0, -.26, -.10)), "hips": A3((-3, 0, 0)), "spine": A3((2, 0, 0)), "chest": A3((-6, 0, 4)), "neck": A3((-10, 0, 0)), "head": A3((-20, 6, 10)), "jaw": A3((36, 0, 0)), "armR": A3([(-.92, .10, .10), (-.62, -.12, .70)]), "armL": A3([(.90, -.10, -.15), (.55, -.45, .55)])}
     back = pose(move=(.05, .34, -.16), hips=(-5, 3, 5), spine=(6, 0, 0), chest=(8, 4, 8), neck=(10, 0, 6), head=(6, 8, 16), jaw=(28, 0, 0), armR=[(-.62, -.25, -.74), (-.20, -.35, -.90)], armL=[(.78, -.10, -.55), (.35, -.75, -.25)]); daze = {**back, "move": A3((-.04, .24, -.30)), "hips": A3((2, 0, -4)), "chest": A3((16, 0, -5)), "neck": A3((14, 0, -5)), "head": A3((8, -8, -14)), "jaw": A3((22, 0, 0))}
-    B0 = {k: v for k, v in C0.items() if k != "legs"}; reach(back, "R", (-.95, -.85, 1.0), (-1, .3, .3)); reach(daze, "R", (-.74, -1.12, .90), (-1, .3, .3)); d2 = {**daze, "head": A3((10, 8, 12)), "move": A3((.03, .22, -.28))}; q = arms(track(t, [(0, B0), (.09, hit, "out"), (.42, back), (.95, daze), (1.45, d2), (T_CW, R0)]), t, [(0, B0), (.17, hit, "out"), (.62, back), (1.05, daze), (1.50, d2), (T_CW, R0)]); add(q, "head", (0, 5 * shake(t, .4, 1., .5, 1.8), 0)); add(q, "move", (0, 0, .03 * shake(t, .05, 1.)))
+    B0 = {k: v for k, v in C0.items() if k != "legs"}; reach(back, "R", (-.98, -.85, 1.18), (-1, .3, .3)); reach(daze, "R", (-.92, -.86, .98), (-1, .3, .3)); d2 = {**daze, "head": A3((10, 8, 12)), "move": A3((.03, .22, -.28))}; q = arms(track(t, [(0, B0), (.09, hit, "out"), (.42, back), (.95, daze), (1.45, d2), (T_CW, R0)]), t, [(0, B0), (.17, hit, "out"), (.62, back), (1.05, daze), (1.50, d2), (T_CW, R0)]); add(q, "head", (0, 5 * shake(t, .4, 1., .5, 1.8), 0)); add(q, "move", (0, 0, .03 * shake(t, .05, 1.)))
     for n in ALLL:
         o0, t0 = cleg(0., n); a = WALLB[n]; tmp = o0 * (1, 1, 0); mid = tmp if o0[2] < 1e-6 else A3((0, 0, 0)); s = st(0, .22, t); o, ti = (tmp * (1 - s) + mid * s + (0, 0, o0[2] * (1 - s)), t0 * (1 - s)) if t < a else hop(t, a, a + .34, mid, Z0, .15); ti = ti + (t0 * (1 - st(0, .22, t)) if t >= a else 0); leg(q, n, o, ti)
     return q

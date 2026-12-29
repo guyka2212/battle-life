@@ -56,7 +56,9 @@ def leg_tube(n, src):
     for p in me.polygons:
         h = bv.find_nearest(p.center)[2]; f = src.data.polygons[h]; c_ = np.mean([su[k].uv[:] for k in f.loop_indices], 0)
         for i, k in enumerate(p.loop_indices): uv.data[k].uv = (c_ * .7 + np.array(su[f.loop_indices[i]].uv[:]) * .3).tolist()
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(src.data.materials[0]); o = bpy.data.objects.new("lt", me); SC.objects.link(o); kd = KDTree(len(co)); [kd.insert(v, i) for i, v in enumerate(co)]; kd.balance(); W = {}
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); RC = np.array([q for q, d in ring])
+    if sum(float(np.dot(f.normal, np.array(f.calc_center_median()) - RC[np.linalg.norm(RC - np.array(f.calc_center_median()), axis=1).argmin()])) * f.calc_area() for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])          # an open tube can come out inside out
+    bm.to_mesh(me); bm.free(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.append(src.data.materials[0]); o = bpy.data.objects.new("lt", me); SC.objects.link(o); kd = KDTree(len(co)); [kd.insert(v, i) for i, v in enumerate(co)]; kd.balance(); W = {}
     for i in range(len(V_)):
         k = min(i // 4, 6)
         w = {b1: 1.} if k < 2 else {b1: .5, b2: .5} if k == 2 else {b2: 1.} if k == 3 else {b2: .5, b3: .5} if k == 4 else {b3: 1.}

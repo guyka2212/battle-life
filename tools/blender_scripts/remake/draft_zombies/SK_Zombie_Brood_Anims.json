@@ -1,0 +1,1849 @@
+{
+ "fps": 60,
+ "axes": "metres; x = its left, forward = distance ahead of the root, height = above the ground. Hitbox points are in the rest pose of the FBX: x left, y backwards (front is negative), z up",
+ "rest_pose": "the FBX rests in his fighting stance, all six legs apart, so he never shows crossed legs, also with no clip playing",
+ "bones": {
+  "total": 60,
+  "naming": "Leg_Front/Mid/Rear_L/R_1..3 (3 = the spike on the ground), Blade_L on the left forearm, Sac_1 and Sac_2 the back sac, Skirt_*, Hook_*, Belly swing by themselves in the clips"
+ },
+ "clips": [
+  {
+   "clip": "Idle",
+   "frames": 180,
+   "fps": 60,
+   "seconds": 3.0,
+   "loop": true,
+   "note": "feet stay planted; the left front leg taps once (1.35 to 1.75 s)",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      81
+     ],
+     [
+      105,
+      180
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      180
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      180
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Walk",
+   "frames": 54,
+   "fps": 60,
+   "seconds": 0.9,
+   "loop": true,
+   "speed_mps": 1.7,
+   "suggested_speed_mps": [
+    1.7,
+    2.6
+   ],
+   "suggested_rate": [
+    1.0,
+    1.53
+   ],
+   "speed_note": "set rate = real speed / 1.7. Player: walk 5.0, sprint 8.5; he is slow on foot and closes the distance with the charge",
+   "contacts": {
+    "Front_L": [
+     0.0,
+     0.6
+    ],
+    "Mid_L": [
+     0.44,
+     0.04
+    ],
+    "Rear_L": [
+     0.89,
+     0.49
+    ],
+    "Front_R": [
+     0.5,
+     0.1
+    ],
+    "Mid_R": [
+     0.95,
+     0.55
+    ],
+    "Rear_R": [
+     0.4,
+     0.0
+    ]
+   },
+   "contacts_note": "phase 0..1 of the clip where each foot lands and lifts",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      1,
+      32
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      1
+     ],
+     [
+      24,
+      54
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      26
+     ],
+     [
+      49,
+      54
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      5
+     ],
+     [
+      28,
+      54
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      29
+     ],
+     [
+      52,
+      54
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      22,
+      53
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Club_Smash",
+   "frames": 123,
+   "fps": 60,
+   "seconds": 2.05,
+   "loop": false,
+   "kind": "slam",
+   "warning_seconds": 1.0,
+   "warning": "stands tall, the club arm goes straight up over his head",
+   "hit_frame": 62,
+   "hit_radius_m": 1.6,
+   "damage": "full inside 0.8 m, less out to 1.6 m",
+   "club_on_the_ground_frames": [
+    62,
+    80
+   ],
+   "weak_spot_open_frames": [
+    26,
+    84
+   ],
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      123
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      123
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      123
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      9
+     ],
+     [
+      30,
+      91
+     ],
+     [
+      114,
+      123
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      123
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      123
+     ]
+    ]
+   },
+   "hit_centre_x_forward": [
+    -0.37,
+    2.0
+   ],
+   "club_front_edge_m": 2.24,
+   "highest_point_m": 3.72,
+   "note": "open ground only, for a player inside use Blade_Stab"
+  },
+  {
+   "clip": "Blade_Stab",
+   "frames": 144,
+   "fps": 60,
+   "seconds": 2.4,
+   "loop": false,
+   "kind": "reach_in",
+   "warning_seconds": 0.95,
+   "warning": "sinks low and holds the blade straight out to his left, level (frames 25 to 38), then draws it back with the tip at the player",
+   "hit_frames": [
+    62,
+    78
+   ],
+   "damage_window": "frames 62 to 78: the blade stays out and stirs a little; count one hit",
+   "weak_spot_open_frames": [
+    24,
+    100
+   ],
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      44
+     ],
+     [
+      63,
+      86
+     ],
+     [
+      107,
+      144
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      48
+     ],
+     [
+      66,
+      110
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      44
+     ],
+     [
+      63,
+      86
+     ],
+     [
+      107,
+      144
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      48
+     ],
+     [
+      66,
+      110
+     ],
+     [
+      131,
+      144
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      44
+     ],
+     [
+      63,
+      86
+     ],
+     [
+      107,
+      144
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      48
+     ],
+     [
+      66,
+      110
+     ],
+     [
+      131,
+      144
+     ]
+    ]
+   },
+   "reach_from_root_m": 3.36,
+   "blade_tip_x_forward_height": [
+    [
+     0.18,
+     3.29,
+     1.23
+    ],
+    [
+     0.14,
+     3.35,
+     1.18
+    ],
+    [
+     0.06,
+     3.35,
+     1.19
+    ]
+   ],
+   "height_band_m": [
+    1.15,
+    1.57
+   ],
+   "rake_side_m": {
+    "left": 0.6,
+    "right": 0.35
+   },
+   "wall_front_face_distance_from_root_m": {
+    "door_1_5x2_4": [
+     1.75,
+     2.3
+    ],
+    "window_1_6x1_2_sill_1_0": [
+     1.85,
+     2.3
+    ],
+    "best": 1.9
+   },
+   "reach_inside_the_room_m": 1.06,
+   "damage_test": "capsule from 1.2 m to 3.36 m ahead of the root at 1.3 m height, radius 0.35 m, frames 62 to 78",
+   "note": "stand him square to the opening, his root 1.9 m from the outside of the wall (0.4 m thick). Closer than that his skirt and head push into the wall in the lunge. He plants all six feet again 0.52 m further back while he lunges, the root does not move"
+  },
+  {
+   "clip": "Charge_Loop",
+   "frames": 27,
+   "fps": 60,
+   "seconds": 0.45,
+   "loop": true,
+   "kind": "charge",
+   "speed_mps": 6.5,
+   "speed_note": "set rate = real speed / 6.5, at most 7.5 m/s. Player: walk 5.0, sprint 8.5, so walking straight away does not save him, a side step or a roll does",
+   "steering": "turn at most about 60 degrees per second while charging, so a side step works",
+   "longest_seconds": 2.5,
+   "hit_from_frame": 0,
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      1,
+      8
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      13,
+      20
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      5
+     ],
+     [
+      25,
+      27
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      14,
+      22
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      7
+     ],
+     [
+      26,
+      27
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      11,
+      19
+     ]
+    ]
+   },
+   "hit_shape": {
+    "kind": "box in front of the root",
+    "forward_m": [
+     0.2,
+     1.67
+    ],
+    "half_width_m": 1.13,
+    "height_m": [
+     0.0,
+     2.0
+    ],
+    "note": "one hit per charge, throws the player to the side"
+   }
+  },
+  {
+   "clip": "Charge_Start",
+   "frames": 88,
+   "fps": 60,
+   "seconds": 1.4667,
+   "loop": false,
+   "kind": "charge",
+   "warning_seconds": 0.96,
+   "warning": "rears up with both front legs clawing the air, arms wide, roars; then drops low with the horns forward",
+   "moves_from_frame": 58,
+   "distance_m": 1.625,
+   "speed_curve": "object speed = 6.5 x (3x^2 - 2x^3), x = clamp((t - 0.96) / 0.50, 0, 1); keep him still before that, he may still turn to the player until frame 48",
+   "next": "Charge_Loop from its frame 0, no cross-fade needed",
+   "cross_fade_out": 0,
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      4
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      39
+     ],
+     [
+      58,
+      80
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      39
+     ],
+     [
+      85,
+      88
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      4
+     ],
+     [
+      71,
+      82
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      39
+     ],
+     [
+      87,
+      88
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      39
+     ],
+     [
+      58,
+      79
+     ]
+    ]
+   },
+   "hit_shape": {
+    "kind": "box in front of the root",
+    "forward_m": [
+     0.2,
+     1.67
+    ],
+    "half_width_m": 1.13,
+    "height_m": [
+     0.0,
+     2.0
+    ],
+    "note": "one hit per charge, throws the player to the side"
+   }
+  },
+  {
+   "clip": "Charge_Stop",
+   "frames": 90,
+   "fps": 60,
+   "seconds": 1.5,
+   "loop": false,
+   "kind": "charge",
+   "stop_distance_m": 2.6,
+   "speed_curve": "object speed = 6.5 x (1 - 3x^2 + 2x^3), x = clamp(t / 0.80, 0, 1)",
+   "start": "best at the end of a Charge_Loop round (every 0.45 s); from any other moment use a 0.12 s cross-fade",
+   "weak_spot_open_frames": [
+    20,
+    80
+   ],
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      1,
+      8
+     ],
+     [
+      67,
+      90
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      13,
+      26
+     ],
+     [
+      68,
+      90
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      5
+     ],
+     [
+      70,
+      90
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      16,
+      30
+     ],
+     [
+      67,
+      90
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      7
+     ],
+     [
+      68,
+      90
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      12,
+      23
+     ],
+     [
+      70,
+      90
+     ]
+    ]
+   },
+   "hit_shape": {
+    "kind": "box in front of the root",
+    "forward_m": [
+     0.2,
+     1.67
+    ],
+    "half_width_m": 1.13,
+    "height_m": [
+     0.0,
+     2.0
+    ],
+    "note": "one hit per charge, throws the player to the side"
+   }
+  },
+  {
+   "clip": "Charge_Wall",
+   "frames": 138,
+   "fps": 60,
+   "seconds": 2.3,
+   "loop": false,
+   "kind": "charge",
+   "impact_frame": 5,
+   "start": "stop the object at once and cross-fade 0.05 s from any moment of Charge_Loop",
+   "weak_spot_open_frames": [
+    24,
+    102
+   ],
+   "note": "dazed until frame 87. Also use it when he runs into a pillar or a car",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      77
+     ],
+     [
+      99,
+      138
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      14,
+      98
+     ],
+     [
+      119,
+      138
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      80
+     ],
+     [
+      101,
+      138
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      14,
+      100
+     ],
+     [
+      122,
+      138
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      82
+     ],
+     [
+      104,
+      138
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      14,
+      103
+     ],
+     [
+      124,
+      138
+     ]
+    ]
+   },
+   "wall_contact_distance_m": 1.45
+  },
+  {
+   "clip": "Turn_L",
+   "frames": 102,
+   "fps": 60,
+   "seconds": 1.7,
+   "loop": false,
+   "turn_degrees": -90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.08) / 1.52, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle, good down to about 35 degrees",
+   "yaw_start_s": 0.08,
+   "yaw_duration_s": 1.52,
+   "yaw_every_6_frames": [
+    -0.0,
+    -0.0,
+    -0.4,
+    -2.2,
+    -6.0,
+    -12.0,
+    -20.1,
+    -29.8,
+    -40.6,
+    -51.6,
+    -62.2,
+    -71.7,
+    -79.4,
+    -85.0,
+    -88.3,
+    -89.8,
+    -90.0,
+    -90.0
+   ],
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Turn_R",
+   "frames": 102,
+   "fps": 60,
+   "seconds": 1.7,
+   "loop": false,
+   "turn_degrees": 90,
+   "unity_yaw": "negative = to its left",
+   "yaw_curve": "object yaw at time t = turn_degrees x s(x), x = clamp((t - 0.08) / 1.52, 0, 1), s(x) = x^3 (x (6x - 15) + 10); for smaller turns scale the angle, good down to about 35 degrees",
+   "yaw_start_s": 0.08,
+   "yaw_duration_s": 1.52,
+   "yaw_every_6_frames": [
+    0.0,
+    0.0,
+    0.4,
+    2.2,
+    6.0,
+    12.0,
+    20.1,
+    29.8,
+    40.6,
+    51.6,
+    62.2,
+    71.7,
+    79.4,
+    85.0,
+    88.3,
+    89.8,
+    90.0,
+    90.0
+   ],
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      20
+     ],
+     [
+      37,
+      51
+     ],
+     [
+      68,
+      82
+     ],
+     [
+      99,
+      102
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      4
+     ],
+     [
+      21,
+      35
+     ],
+     [
+      52,
+      67
+     ],
+     [
+      83,
+      102
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Notice",
+   "frames": 78,
+   "fps": 60,
+   "seconds": 1.3,
+   "loop": false,
+   "sound_from_frame": 28,
+   "note": "plays once when he first sees the player; stamps with one front leg at frame 33",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      78
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      78
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      78
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      18
+     ],
+     [
+      34,
+      78
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      78
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      78
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Hit",
+   "frames": 33,
+   "fps": 60,
+   "seconds": 0.55,
+   "loop": false,
+   "note": "use at most every 2 s, and not during an attack",
+   "cross_fade_in": 0.05,
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      33
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      33
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      33
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      33
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      33
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      33
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Stagger",
+   "frames": 120,
+   "fps": 60,
+   "seconds": 2.0,
+   "loop": false,
+   "weak_spot_open_frames": [
+    20,
+    84
+   ],
+   "note": "after heavy damage or a grenade; the head hangs low",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      120
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      120
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      120
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      3
+     ],
+     [
+      22,
+      85
+     ],
+     [
+      105,
+      120
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      8
+     ],
+     [
+      27,
+      93
+     ],
+     [
+      113,
+      120
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      120
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Sac_Burst",
+   "frames": 126,
+   "fps": 60,
+   "seconds": 2.1,
+   "loop": false,
+   "burst_frame": 5,
+   "burst_effect": "slime and light from Sac_2 at its hottest boils, no crawlers",
+   "weak_spot_open_frames": [
+    5,
+    90
+   ],
+   "note": "when the sac has taken its share of damage; he screams, twists round to look at it and sags",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      126
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      126
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      126
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      126
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      126
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      126
+     ]
+    ]
+   }
+  },
+  {
+   "clip": "Death",
+   "frames": 156,
+   "fps": 60,
+   "seconds": 2.6,
+   "loop": false,
+   "crash_frame": 59,
+   "settled_frame": 118,
+   "last_twitch_frames": [
+    108,
+    123
+   ],
+   "note": "holds its last frame; the legs curl in like a dead spider's",
+   "on_the_ground_frames": {
+    "Leg_Front_L": [
+     [
+      0,
+      13
+     ]
+    ],
+    "Leg_Mid_L": [
+     [
+      0,
+      20
+     ]
+    ],
+    "Leg_Rear_L": [
+     [
+      0,
+      26
+     ]
+    ],
+    "Leg_Front_R": [
+     [
+      0,
+      5
+     ]
+    ],
+    "Leg_Mid_R": [
+     [
+      0,
+      17
+     ]
+    ],
+    "Leg_Rear_R": [
+     [
+      0,
+      22
+     ]
+    ]
+   }
+  }
+ ],
+ "hitboxes": [
+  {
+   "name": "Boils sac front",
+   "bone": "Sac_1",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    1.02,
+    1.17
+   ],
+   "end": [
+    0.0,
+    1.25,
+    1.18
+   ],
+   "radius": 0.54,
+   "damage": 2.0
+  },
+  {
+   "name": "Boils sac back",
+   "bone": "Sac_2",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    1.38,
+    1.17
+   ],
+   "end": [
+    0.0,
+    1.58,
+    1.13
+   ],
+   "radius": 0.52,
+   "damage": 2.0
+  },
+  {
+   "name": "Skull",
+   "bone": "Head",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    -0.42,
+    2.12
+   ],
+   "end": [
+    0.0,
+    -0.44,
+    2.36
+   ],
+   "radius": 0.22,
+   "damage": 1.5
+  },
+  {
+   "name": "Jaw",
+   "bone": "Jaw",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    -0.46,
+    2.08
+   ],
+   "end": [
+    0.0,
+    -0.58,
+    1.95
+   ],
+   "radius": 0.12,
+   "damage": 1.5
+  },
+  {
+   "name": "Chest",
+   "bone": "Chest",
+   "shape": "capsule",
+   "start": [
+    -0.3,
+    0.02,
+    1.86
+   ],
+   "end": [
+    0.3,
+    0.02,
+    1.84
+   ],
+   "radius": 0.4,
+   "damage": 1.0
+  },
+  {
+   "name": "Belly",
+   "bone": "Spine",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    -0.1,
+    1.36
+   ],
+   "end": [
+    0.0,
+    -0.14,
+    1.55
+   ],
+   "radius": 0.54,
+   "damage": 1.0
+  },
+  {
+   "name": "Hips",
+   "bone": "Hips",
+   "shape": "capsule",
+   "start": [
+    0.0,
+    -0.08,
+    1.14
+   ],
+   "end": [
+    0.0,
+    0.6,
+    1.12
+   ],
+   "radius": 0.43,
+   "damage": 1.0
+  },
+  {
+   "name": "UpperArm_R",
+   "bone": "UpperArm_R",
+   "shape": "capsule",
+   "start": [
+    -0.6,
+    0.02,
+    1.95
+   ],
+   "end": [
+    -0.98,
+    -0.23,
+    1.64
+   ],
+   "radius": 0.23,
+   "damage": 0.7
+  },
+  {
+   "name": "LowerArm_R",
+   "bone": "LowerArm_R",
+   "shape": "capsule",
+   "start": [
+    -0.98,
+    -0.23,
+    1.64
+   ],
+   "end": [
+    -0.95,
+    -0.99,
+    1.56
+   ],
+   "radius": 0.23,
+   "damage": 0.7
+  },
+  {
+   "name": "Hand_R",
+   "bone": "Hand_R",
+   "shape": "capsule",
+   "start": [
+    -0.95,
+    -0.99,
+    1.56
+   ],
+   "end": [
+    -0.85,
+    -1.35,
+    1.37
+   ],
+   "radius": 0.2,
+   "damage": 0.7
+  },
+  {
+   "name": "UpperArm_L",
+   "bone": "UpperArm_L",
+   "shape": "capsule",
+   "start": [
+    0.58,
+    0.02,
+    1.93
+   ],
+   "end": [
+    1.01,
+    -0.02,
+    1.71
+   ],
+   "radius": 0.14,
+   "damage": 0.7
+  },
+  {
+   "name": "LowerArm_L",
+   "bone": "LowerArm_L",
+   "shape": "capsule",
+   "start": [
+    1.01,
+    -0.02,
+    1.71
+   ],
+   "end": [
+    0.9,
+    -0.55,
+    1.85
+   ],
+   "radius": 0.1,
+   "damage": 0.7
+  },
+  {
+   "name": "Hand_L",
+   "bone": "Hand_L",
+   "shape": "capsule",
+   "start": [
+    0.9,
+    -0.55,
+    1.85
+   ],
+   "end": [
+    0.85,
+    -0.81,
+    1.87
+   ],
+   "radius": 0.1,
+   "damage": 0.7
+  },
+  {
+   "name": "Blade lower",
+   "bone": "Blade_L",
+   "shape": "capsule",
+   "start": [
+    1.01,
+    0.06,
+    1.68
+   ],
+   "end": [
+    1.08,
+    -0.3,
+    2.43
+   ],
+   "radius": 0.13,
+   "damage": 0.5,
+   "note": "bone, mostly to stop shots; may be left out"
+  },
+  {
+   "name": "Blade upper",
+   "bone": "Blade_L",
+   "shape": "capsule",
+   "start": [
+    1.08,
+    -0.3,
+    2.43
+   ],
+   "end": [
+    1.14,
+    -0.97,
+    2.47
+   ],
+   "radius": 0.13,
+   "damage": 0.5,
+   "note": "as above"
+  },
+  {
+   "name": "Leg_Front_L upper",
+   "bone": "Leg_Front_L_1",
+   "shape": "capsule",
+   "start": [
+    0.3,
+    0.02,
+    1.02
+   ],
+   "end": [
+    0.86,
+    0.12,
+    1.61
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Front_L lower",
+   "bone": "Leg_Front_L_2",
+   "shape": "capsule",
+   "start": [
+    0.86,
+    0.12,
+    1.61
+   ],
+   "end": [
+    1.12,
+    0.06,
+    0.56
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Front_L spike",
+   "bone": "Leg_Front_L_3",
+   "shape": "capsule",
+   "start": [
+    1.12,
+    0.06,
+    0.56
+   ],
+   "end": [
+    1.17,
+    -0.13,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_L upper",
+   "bone": "Leg_Mid_L_1",
+   "shape": "capsule",
+   "start": [
+    0.36,
+    0.36,
+    1.02
+   ],
+   "end": [
+    1.0,
+    0.7,
+    1.55
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_L lower",
+   "bone": "Leg_Mid_L_2",
+   "shape": "capsule",
+   "start": [
+    1.0,
+    0.7,
+    1.55
+   ],
+   "end": [
+    1.42,
+    0.96,
+    0.6
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_L spike",
+   "bone": "Leg_Mid_L_3",
+   "shape": "capsule",
+   "start": [
+    1.42,
+    0.96,
+    0.6
+   ],
+   "end": [
+    1.52,
+    0.94,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_L upper",
+   "bone": "Leg_Rear_L_1",
+   "shape": "capsule",
+   "start": [
+    0.3,
+    0.66,
+    1.04
+   ],
+   "end": [
+    0.81,
+    1.27,
+    1.52
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_L lower",
+   "bone": "Leg_Rear_L_2",
+   "shape": "capsule",
+   "start": [
+    0.81,
+    1.27,
+    1.52
+   ],
+   "end": [
+    1.12,
+    1.86,
+    0.6
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_L spike",
+   "bone": "Leg_Rear_L_3",
+   "shape": "capsule",
+   "start": [
+    1.12,
+    1.86,
+    0.6
+   ],
+   "end": [
+    1.18,
+    2.1,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Front_R upper",
+   "bone": "Leg_Front_R_1",
+   "shape": "capsule",
+   "start": [
+    -0.3,
+    0.02,
+    1.02
+   ],
+   "end": [
+    -0.86,
+    0.12,
+    1.61
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Front_R lower",
+   "bone": "Leg_Front_R_2",
+   "shape": "capsule",
+   "start": [
+    -0.86,
+    0.12,
+    1.61
+   ],
+   "end": [
+    -1.12,
+    0.06,
+    0.56
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Front_R spike",
+   "bone": "Leg_Front_R_3",
+   "shape": "capsule",
+   "start": [
+    -1.12,
+    0.06,
+    0.56
+   ],
+   "end": [
+    -1.17,
+    -0.13,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_R upper",
+   "bone": "Leg_Mid_R_1",
+   "shape": "capsule",
+   "start": [
+    -0.36,
+    0.36,
+    1.02
+   ],
+   "end": [
+    -1.0,
+    0.7,
+    1.55
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_R lower",
+   "bone": "Leg_Mid_R_2",
+   "shape": "capsule",
+   "start": [
+    -1.0,
+    0.7,
+    1.55
+   ],
+   "end": [
+    -1.42,
+    0.96,
+    0.6
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Mid_R spike",
+   "bone": "Leg_Mid_R_3",
+   "shape": "capsule",
+   "start": [
+    -1.42,
+    0.96,
+    0.6
+   ],
+   "end": [
+    -1.52,
+    0.94,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_R upper",
+   "bone": "Leg_Rear_R_1",
+   "shape": "capsule",
+   "start": [
+    -0.3,
+    0.66,
+    1.04
+   ],
+   "end": [
+    -0.81,
+    1.27,
+    1.52
+   ],
+   "radius": 0.13,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_R lower",
+   "bone": "Leg_Rear_R_2",
+   "shape": "capsule",
+   "start": [
+    -0.81,
+    1.27,
+    1.52
+   ],
+   "end": [
+    -1.12,
+    1.86,
+    0.6
+   ],
+   "radius": 0.09,
+   "damage": 0.7
+  },
+  {
+   "name": "Leg_Rear_R spike",
+   "bone": "Leg_Rear_R_3",
+   "shape": "capsule",
+   "start": [
+    -1.12,
+    1.86,
+    0.6
+   ],
+   "end": [
+    -1.18,
+    2.1,
+    0.05
+   ],
+   "radius": 0.06,
+   "damage": 0.7
+  }
+ ],
+ "hitbox_rule": "a shot goes through all hitboxes on its line until 0.5 m behind the first one it touches, and counts once, with the highest damage among them. The hind legs stand in front of the sac from the side, so taking only the first box would swallow many good shots",
+ "lods": {
+  "tris": [
+   29974,
+   9960,
+   3472
+  ],
+  "switch_distance_m": [
+   10,
+   26
+  ],
+  "screen_height": [
+   0.38,
+   0.147,
+   0.012
+  ],
+  "reference_size_m": 3.6,
+  "note": "LOD meshes are in SK_Zombie_Brood.fbx on the same 60 bones. Distances are for an 80 degree wide view; a short cross-fade of 0.2 s hides the rest"
+ },
+ "spawn_notes": {
+  "waves": "7 and later, at most two at once",
+  "boss": false,
+  "navmesh_radius_m": 1.3,
+  "standing_height_m": 2.57,
+  "stays_outside": "too wide for the 1.5 m doors. He reaches players on the ground floor with Blade_Stab through a door or window",
+  "first_floor": "cannot reach it: his highest point in any clip is 3.72 m, the first-floor window sill is at about 4.55 m (floor 3.55 m)",
+  "crawlers": "none: Sac_Burst is an effect only"
+ }
+}
