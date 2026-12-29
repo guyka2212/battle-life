@@ -29,6 +29,72 @@ namespace BattleLife.Zombies
         /// Money for every player when the boss dies (wave 10: $1500).
         public static int Reward(int stage) => 150 * Mathf.Max(Every, stage);
 
+        // ------------------------------------------------------------------ the Brood (not a boss)
+
+        public const int BroodFirstWave = 7;
+        public const int BroodMaxAtOnce = 2;
+
+        /// Broods in a wave: none before wave 7 or on a boss wave, one up to wave 14, two from wave 15.
+        public static int BroodsInWave(int stage) =>
+            stage < BroodFirstWave || IsBossWave(stage) ? 0 : stage < 15 ? 1 : 2;
+
+        /// Spawn the next Brood of this wave now? Spread over the wave (at 1/2, or at 1/3 and 2/3 of its zombies),
+        /// never more than BroodMaxAtOnce alive.
+        public static bool BroodDue(int stage, int spawnedThisWave, int alive, int zombiesLeft, int zombiesTotal)
+        {
+            int n = BroodsInWave(stage);
+            if (spawnedThisWave >= n || alive >= BroodMaxAtOnce) return false;
+            float share = (spawnedThisWave + 1f) / (n + 1f);
+            return zombiesLeft <= Mathf.CeilToInt(zombiesTotal * (1f - share));
+        }
+
+        /// Health of a big zombie that is not a boss: baseHealth at its first wave, growing like the zombies'
+        /// health (ZombiesRules.HealthScale) and 70 % per extra player.
+        public static float MinorHealth(float baseHealth, int firstWave, int stage, int players)
+        {
+            players = Mathf.Clamp(players, 1, 8);
+            float grow = ZombiesRules.HealthScale(Mathf.Max(firstWave, stage)) / ZombiesRules.HealthScale(firstWave);
+            return baseHealth * grow * (1f + 0.7f * (players - 1));
+        }
+
+        public static float HealthFor(BossProfile p, int stage, int players) =>
+            p.isBoss ? Health(p.baseHealth, stage, players) : MinorHealth(p.baseHealth, p.firstWave, stage, players);
+
+        /// Money for every player when it dies.
+        public static int RewardFor(BossProfile p, int stage) =>
+            p.isBoss ? Reward(stage) : p.rewardBase + p.rewardPerWave * Mathf.Max(0, stage - p.firstWave);
+
+        /// Charge_Start: still until moveAt, then up to full speed over ramp (md: 6.5 x (3x^2 - 2x^3)).
+        public static float ChargeStartSpeed(float t, float speed, float moveAt, float ramp) => speed * Smooth((t - moveAt) / Mathf.Max(0.01f, ramp));
+
+        /// Charge_Stop: from full speed down to 0 over ramp (md: 6.5 x (1 - 3x^2 + 2x^3)).
+        public static float ChargeStopSpeed(float t, float speed, float ramp) => speed * (1f - Smooth(t / Mathf.Max(0.01f, ramp)));
+
+        /// He steers at most turnRate degrees per second while he runs: the new facing (yaw) toward the wanted one.
+        public static float Steer(float yaw, float wantedYaw, float turnRate, float dt) => Mathf.MoveTowardsAngle(yaw, wantedYaw, turnRate * dt);
+
+        /// The charge starts only when the player is between minDistance and maxDistance away and about level.
+        public static bool ChargeFits(float flatDistance, float up, float minDistance, float maxDistance) =>
+            flatDistance >= minDistance && flatDistance <= maxDistance && Mathf.Abs(up) <= 1.2f;
+
+        /// The charge throws the player out of his way: to the side they stand on (right when dead ahead), a little forward.
+        public const float ThrowSide = 7f, ThrowForward = 3f, ThrowSeconds = 0.45f;
+        public static Vector3 ThrowVelocity(float localX, Vector3 right, Vector3 forward) =>
+            (localX < 0f ? -right : right) * ThrowSide + forward * ThrowForward;
+
+        /// Charge_Wall starts when a wall is within md's contact distance + WallSlack (his mesh holds him 1.5 m off
+        /// walls, about 2.2 m off a 0.4 m wall); he then closes the gap to the contact distance, at most `most` metres.
+        public const float WallSlack = 0.9f;
+        public static float WallCloseIn(float gap, float contact, float most) => Mathf.Clamp(gap - contact, 0f, most);
+
+        /// A run blocked `blockedAt` metres along a line of `length` still counts when only its last `slack` metres are off.
+        public static bool LineReaches(float blockedAt, float length, float slack) => blockedAt >= length - slack;
+
+        /// The charge's hit box in front of the root (x right, z forward), grown by the player's radius.
+        public static bool InChargeBox(Vector2 local, float rel, float minForward, float reach, float halfWidth, float height, float playerRadius = 0.35f) =>
+            local.y >= minForward - playerRadius && local.y <= reach + playerRadius && Mathf.Abs(local.x) <= halfWidth + playerRadius
+            && rel >= -0.6f && rel <= height;
+
         /// One boss hit never kills a player who had full health: at most 45 % of max health.
         public static float CapHit(float damage, float playerMax) => Mathf.Min(damage, 0.45f * playerMax);
 
@@ -67,7 +133,8 @@ namespace BattleLife.Zombies
 
         /// Hit rule (md): a shot counts once, with the highest multiplier among the boxes it passes through
         /// up to `depth` metres behind the first one it touches. distances must be sorted ascending.
-        public static float PickMultiplier(float[] distances, float[] multipliers, int count, float depth = 0.6f)
+        public const float ShotDepth = 0.6f;
+        public static float PickMultiplier(float[] distances, float[] multipliers, int count, float depth = ShotDepth)
         {
             if (count <= 0) return 1f;
             float first = distances[0], best = multipliers[0];
@@ -88,7 +155,8 @@ namespace BattleLife.Zombies
         public const float ReachInMargin = 0.3f;
 
         /// A reach spot this far (flat) from the player still fits Reach_In (4.9..7.9 m) when he stops up to 0.5 m off it.
-        public static bool SpotReaches(float flatDistance) => flatDistance >= 5.4f && flatDistance <= 7.4f;
+        public static bool SpotReaches(float flatDistance) => SpotReaches(flatDistance, 5.4f, 7.4f);
+        public static bool SpotReaches(float flatDistance, float min, float max) => flatDistance >= min && flatDistance <= max;
 
         /// Beside an open platform: the slam (5.17 m ahead, 2.3 m around) or the worms (3.2..6.2 m) reach from here,
         /// with 0.5 m for where he stops.

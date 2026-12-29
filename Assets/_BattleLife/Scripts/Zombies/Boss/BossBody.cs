@@ -12,12 +12,12 @@ namespace BattleLife.Zombies
     public class BossBody : MonoBehaviour
     {
         public static readonly List<BossBody> All = new();
-        /// The boss the HUD shows: the newest one still alive.
+        /// The boss the HUD shows: the newest one still alive (a Brood is not a boss: no bar).
         public static BossBody Active
         {
             get
             {
-                for (int i = All.Count - 1; i >= 0; i--) if (All[i] && !All[i].Health.IsDead) return All[i];
+                for (int i = All.Count - 1; i >= 0; i--) if (All[i] && !All[i].Health.IsDead && All[i].Profile && All[i].Profile.isBoss) return All[i];
                 return null;
             }
         }
@@ -59,6 +59,7 @@ namespace BattleLife.Zombies
             Profile = p;
             Health = gameObject.GetOrAdd<Health>();
             gameObject.GetOrAdd<BossEntranceFx>();   // roar, thud and shake of the entrance, on every peer
+            if (p.sounds.Length > 0) gameObject.GetOrAdd<BossSounds>();   // each attack's own sounds, on every peer
             var rb = gameObject.GetOrAdd<Rigidbody>();
             rb.isKinematic = true; rb.useGravity = false;
 

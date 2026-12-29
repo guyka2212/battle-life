@@ -75,22 +75,27 @@ namespace BattleLife.Weapons
 
         static float ZoneMultiplier;
 
-        /// Boss hit rule: the boxes of the same target this pellet passes through within 0.6 m behind the first
+        /// Boss hit rule: the boxes of the same target this pellet passes through within the profile's shot depth behind the first
         /// one count once, with the highest multiplier (the boils sit half inside the body boxes).
         static HitZone PickZone(RaycastHit first, int index, int count, Health target)
         {
             if (!first.collider.TryGetComponent<HitZone>(out var firstZone)) return null;
+            float depth = ShotDepthOf(target);
             int k = 0; HitZone best = firstZone; float bestMul = firstZone.multiplier;
             for (int j = index; j < count && k < ZoneDist.Length; j++)
             {
                 var h = Hits[j];
                 if (!h.collider.TryGetComponent<HitZone>(out var z) || h.collider.GetComponentInParent<Health>() != target) continue;
                 ZoneDist[k] = h.distance; ZoneMul[k] = z.multiplier; k++;
-                if (h.distance <= first.distance + 0.6f && z.multiplier > bestMul) { best = z; bestMul = z.multiplier; }
+                if (h.distance <= first.distance + depth && z.multiplier > bestMul) { best = z; bestMul = z.multiplier; }
             }
-            ZoneMultiplier = Zombies.BossRules.PickMultiplier(ZoneDist, ZoneMul, k);
+            ZoneMultiplier = Zombies.BossRules.PickMultiplier(ZoneDist, ZoneMul, k, depth);
             return best;
         }
+
+        /// md's hit rule depth for this target (the Brood 0.5 m, the Colossus 0.6 m).
+        public static float ShotDepthOf(Health target) =>
+            target && target.TryGetComponent<Zombies.BossBody>(out var b) && b.Profile ? b.Profile.shotDepth : Zombies.BossRules.ShotDepth;
 
         sealed class HitComparer : System.Collections.Generic.IComparer<RaycastHit>
         {

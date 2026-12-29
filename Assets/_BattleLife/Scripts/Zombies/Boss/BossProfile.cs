@@ -8,6 +8,9 @@ namespace BattleLife.Zombies
     public class BossProfile : ScriptableObject
     {
         public string displayName = "THE COLOSSUS";
+        /// false: a big zombie of the normal waves (the Brood): no boss bar, no entrance, its own spawn rules,
+        /// health and reward (BossRules.HealthFor / RewardFor).
+        public bool isBoss = true;
         public GameObject model;
         public Material material;
         public float emission = 8f;
@@ -33,7 +36,37 @@ namespace BattleLife.Zombies
         public float turnDegrees = 90f;    // Turn_L / Turn_R at full length
         public float turnStart = 0.10f, turnDuration = 2.20f;   // yaw = turn * s((t - start) / duration)
         public float minTurn = 45f;
+        /// Free space (radius, m) he needs around him to turn on the spot with Turn_L / Turn_R (0 = always);
+        /// without it he turns slowly while he stands.
+        public float turnClearance = 0f;
+        /// Outdoors he walks up to this far from the player, then attacks.
+        public float meleeStop = 4.2f;
+        /// Indoors he stops this close to his reach spot.
+        public float indoorStop = 0.5f;
+        /// qa #7: the slam and the worms reach up onto an open platform (the Colossus; the Brood is too short).
+        public bool reachesPlatforms = true;
+        /// He keeps turning to the player through the stab's wind-up (md: the Brood's blade "draws back with the
+        /// tip at the player"), and while his agent does not move him. The Colossus does not.
+        public bool aimWindup;
+        public float aimDegPerSec = 60f;
 
+        [Header("Reach in through an opening")]
+        /// Distances (flat, root to player) tried for a reach spot, and the band that still fits the reach attack.
+        public float[] reachRing = { 5.4f, 6.0f, 6.6f, 7.1f, 7.6f };
+        public float spotMin = 5.4f, spotMax = 7.4f;
+        /// The hands / blade go through the opening from this far ahead of the root.
+        public float reachProbe = 4.4f;
+        /// Lines this far left / right of the reach line must be clear too (the opening is wide enough; 0 = not checked).
+        public float openingLeft, openingRight;
+        /// Nothing solid this close ahead of the root, this far to each side (his skirt and head stay off the wall; 0 = not checked).
+        public float wallFront, wallFrontSide;
+
+        [Header("Hit rule")]
+        /// A shot counts once, with the highest multiplier of the boxes up to this far behind the first one it touches.
+        public float shotDepth = 0.6f;
+
+        [Header("Sounds (every peer, from the clip that plays)")]
+        public BossSound[] sounds = Array.Empty<BossSound>();
         [Header("Entrance")]
         public string entranceClip = "Entrance";
         public float entranceRootFromWall = 8f;     // root (landing point) to the wall's inner face
@@ -44,6 +77,9 @@ namespace BattleLife.Zombies
 
         [Header("Health and reward")]
         public float baseHealth = 11000f;
+        /// Not a boss: the first wave he comes in (his health is baseHealth there) and his reward for every player.
+        public int firstWave = 10;
+        public int rewardBase, rewardPerWave;
         public float stagger = 0.10f;          // boil damage (share of max health) that breaks a cluster -> Stagger
         public float hitReactEvery = 3f;       // Hit at most this often, never during an attack
 
@@ -77,7 +113,7 @@ namespace BattleLife.Zombies
         public float Length => clip ? clip.length : 0f;
     }
 
-    public enum BossAttackShape { Slam, Sweep, Worms, Shockwave, ReachIn }
+    public enum BossAttackShape { Slam, Sweep, Worms, Shockwave, ReachIn, Charge }
 
     [Serializable]
     public class BossAttack
@@ -98,7 +134,30 @@ namespace BattleLife.Zombies
         public float damage, edgeDamage;
         public Vector2 weakOpen;       // seconds the boils are open
         public bool indoor;            // for targets inside a building
+        public bool oncePerPlayer;     // hits[0]..windowEnd is one hit per player (checked every frame)
+        public float fitMin, fitMax;   // ReachIn: the player's distance ahead that starts it (0 = from minForward / reach)
+        public float cooldown;         // seconds before this attack may start again
+        [Header("Charge")]
+        public float speed;            // m/s at full run
+        public float turnRate;         // degrees per second of steering while he runs
+        public float longest;          // seconds of Charge_Loop at most
+        public float minDistance, maxDistance;   // only from this far
+        public float moveAt, startRamp, turnUntil;   // Charge_Start: still until moveAt, full speed startRamp later; faces the player until turnUntil
+        public float stopRamp;         // Charge_Stop: speed falls to 0 over this
+        public float wallDistance;     // root to the wall face when he hits it (Charge_Wall)
+        public float recoverAt;        // Charge_Wall: dazed until here, then he steps back onto his mesh
         public float FirstHit => hits.Length > 0 ? hits[0] : 0f;
+    }
+
+    /// <summary>A sound at a time of a clip (seconds; a looping clip plays it every round).</summary>
+    [Serializable]
+    public class BossSound
+    {
+        public string clip;
+        public float time;
+        public string key;
+        public float volume = 1f, pitch = 1f;
+        public float shake;            // camera shake for players close by (scaled by distance)
     }
 
     [Serializable]

@@ -156,10 +156,37 @@ namespace BattleLife.Zombies
             return BossAI.Create(root, profile, Stage, count, entry);
         }
 
-        /// Runs where the boss's AI runs. Every player gets the boss reward (a team kill).
+        /// Host / offline: a Brood walks in at the arena's edge (waves 7+, not boss waves; BossRules.BroodDue).
+        public BossAI SpawnBrood()
+        {
+            var profile = Resources.Load<BossProfile>("Boss_Brood");
+            if (!profile) { Debug.LogWarning("[Zombies] no Brood profile (Resources/Boss_Brood)"); return null; }
+            var players = new List<BossAI.Viewer>();
+            foreach (var p in GameObject.FindGameObjectsWithTag("Player"))
+            {
+                var look = p.TryGetComponent<BattleLife.Player.PlayerCameraRig>(out var rig) && rig.enabled && rig.Cam
+                    ? rig.Cam.transform.forward : p.transform.forward;
+                players.Add(new BossAI.Viewer { position = p.transform.position, forward = look });
+            }
+            var entry = BossAI.PickEdge(profile, wallInnerHalf, players);
+            int count = Networked ? Mathf.Max(1, NetworkManager.Singleton.ConnectedClientsIds.Count) : 1;
+            var prefab = Networked ? NetBootstrap.Prefab("NetBoss") : null;
+            if (prefab)
+            {
+                var go = Object.Instantiate(prefab, entry.start, Quaternion.LookRotation(entry.forward));
+                var nb = go.GetComponent<NetBoss>();
+                nb.Init(profile.name, Stage, count, entry);
+                nb.NetworkObject.Spawn(true);
+                return go.GetComponent<BossAI>();
+            }
+            var root = new GameObject("Brood");
+            return BossAI.Create(root, profile, Stage, count, entry);
+        }
+
+        /// Runs where the boss's AI runs. Every player gets the boss reward (a team kill); the Brood's too.
         public void OnBossKilled(BossAI boss, GameObject killer)
         {
-            int money = BossRules.Reward(boss.Stage);
+            int money = BossRules.RewardFor(boss.Body.Profile, boss.Stage);
             if (!Networked) { AddLocalReward(money, boss.Body.Profile.displayName); return; }
             foreach (var np in FindObjectsByType<NetPlayer>())
             {
@@ -222,8 +249,10 @@ namespace BattleLife.Zombies
                 RemainingToSpawn = BossRules.ZombiesInStage(Stage);   // about half on a boss wave
                 if (BossRules.IsBossWave(Stage)) SpawnBoss();
                 float hpScale = ZombiesRules.HealthScale(Stage);
+                int total = RemainingToSpawn, broods = 0;
                 while (RemainingToSpawn > 0 && !RunOver)
                 {
+                    if (BossRules.BroodDue(Stage, broods, BossAI.AliveMinor, RemainingToSpawn, total)) { SpawnBrood(); broods++; }
                     if (ZombieAI.Alive < maxAliveAtOnce)
                     {
                         var p = spawnPoints[Random.Range(0, spawnPoints.Count)] + Random.insideUnitSphere.WithY(0) * 2f;

@@ -191,6 +191,13 @@ namespace BattleLife.Network
         [Rpc(SendTo.Owner)]
         public void GrantMoneyRpc(int money) => ZombiesMode.Instance?.AddMoney(money);
 
+        /// The host's Brood charge threw this player aside: the owner's motor moves them.
+        [Rpc(SendTo.Owner)]
+        public void ShoveRpc(Vector3 velocity, float seconds)
+        {
+            if (TryGetComponent<BattleLife.Player.PlayerMotor>(out var m)) m.Shove(velocity, seconds);
+        }
+
         /// Host -> owner: teleport (respawn at the start of a stage).
         [Rpc(SendTo.Owner)]
         public void RespawnRpc(Vector3 at)

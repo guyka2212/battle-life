@@ -15,10 +15,12 @@ namespace BattleLife.Zombies
     public class BossAI : MonoBehaviour
     {
         public static int Alive { get; private set; }
+        /// The big zombies alive that are not bosses (the Brood), counted in Alive too.
+        public static int AliveMinor { get; private set; }
         /// Host: an attack started (clip name) - for sounds; clients see the clip through NetBoss.
         public static event System.Action<BossAI, string> AttackStarted;
 
-        public enum State { Entrance, Notice, Chase, Turn, Attack, React, Dead }
+        public enum State { Entrance, Notice, Chase, Turn, Attack, React, Dead, Charge }
 
         public State Now { get; private set; }
         public int Stage { get; private set; }
@@ -35,7 +37,9 @@ namespace BattleLife.Zombies
         Health _hp;
         Transform _target;
         float _retarget, _nextAttack, _nextHitReact, _boilDamage;
-        bool _roared, _staggerQueued, _counted;
+        bool _roared, _staggerQueued, _counted, _noticePending, _sacBurst;
+        BossNav.Mesh _nav;
+        readonly Dictionary<string, float> _readyAt = new();
         // entrance
         Entry _entry;
         bool _landed;
@@ -68,7 +72,7 @@ namespace BattleLife.Zombies
         {
             var body = BossBody.Build(root, p);
             var hp = body.Health;
-            hp.ResetHealth(BossRules.Health(p.baseHealth, stage, players));
+            hp.ResetHealth(BossRules.HealthFor(p, stage, players));
             var ai = root.AddComponent<BossAI>();
             ai._players = Mathf.Max(1, players);
             ai.Begin(stage, entry);
@@ -83,7 +87,7 @@ namespace BattleLife.Zombies
             int more = BossRules.PlayersForHealth(_players, n);
             if (more == _players || !P) return;
             _players = more;
-            _hp.RescaleMax(BossRules.Health(P.baseHealth, Stage, _players));
+            _hp.RescaleMax(BossRules.HealthFor(P, Stage, _players));
         }
 
         void Begin(int stage, Entry e)
@@ -99,6 +103,16 @@ namespace BattleLife.Zombies
             _hp.Damaged += OnDamaged;
             DamageRouter.Dealt += OnDealt;
             Alive++; _counted = true;
+            if (!P.isBoss) AliveMinor++;
+            if (string.IsNullOrEmpty(P.entranceClip) || P.Clip(P.entranceClip) == null)
+            {
+                // no entrance (the Brood walks in from the edge): on the ground at once, Notice when he first sees a player
+                Land();
+                EnableAgent();
+                _noticePending = P.Clip("Notice") != null;
+                Go(State.Chase, "Idle");
+                return;
+            }
             _body.Landed = false;
             Go(State.Entrance, P.entranceClip);
         }
@@ -106,7 +120,14 @@ namespace BattleLife.Zombies
         void OnDestroy()
         {
             DamageRouter.Dealt -= OnDealt;
-            if (_counted) { Alive--; _counted = false; }
+            Uncount();
+        }
+
+        void Uncount()
+        {
+            if (!_counted) return;
+            Alive--; _counted = false;
+            if (P && !P.isBoss) AliveMinor--;
         }
 
         void Go(State s, string clip = null)
@@ -133,6 +154,7 @@ namespace BattleLife.Zombies
                 case State.React: if (_body.Finished) Go(State.Chase); break;
                 case State.Turn: TickTurn(); break;
                 case State.Attack: TickAttack(); break;
+                case State.Charge: TickCharge(); break;
                 case State.Chase: TickChase(); break;
             }
         }
@@ -167,9 +189,9 @@ namespace BattleLife.Zombies
         void EnableAgent()
         {
             if (_agent) return;
-            BossNav.Ensure(P);
+            _nav = BossNav.For(P);
             _agent = gameObject.AddComponent<NavMeshAgent>();
-            _agent.agentTypeID = BossNav.AgentTypeId;
+            if (_nav != null) _agent.agentTypeID = _nav.AgentTypeId;
             _agent.radius = P.navRadius;
             _agent.height = P.navHeight;
             _agent.speed = P.moveSpeed;
@@ -177,20 +199,21 @@ namespace BattleLife.Zombies
             _agent.angularSpeed = 0f;
             _agent.updateRotation = false;
             _agent.autoBraking = true;
-            _agent.stoppingDistance = 0.3f;
-            if (BossNav.Sample(transform.position, 6f, out var on)) _agent.Warp(on);
+            _agent.stoppingDistance = Mathf.Min(0.3f, P.indoorStop - 0.15f);
+            if (NavSample(transform.position, 6f, out var on)) _agent.Warp(on);
             _stuckFrom = transform.position; _stuckSince = Time.time;
         }
 
         void TickChase()
         {
-            if (!_roared && _hp.Current <= _hp.max * 0.5f) { _roared = true; Stop(); Go(State.React, "Roar"); return; }
-            if (_staggerQueued) { _staggerQueued = false; Stop(); Go(State.React, "Stagger"); return; }
+            if (!_roared && _hp.Current <= _hp.max * 0.5f && P.Clip("Roar") != null) { _roared = true; Stop(); Go(State.React, "Roar"); return; }
+            if (_staggerQueued) { _staggerQueued = false; Stop(); Go(State.React, StaggerClip()); return; }
             if (!_target || DebugHold) { Stop(); Idle(); return; }
+            if (_noticePending && Sees(_target)) { _noticePending = false; Stop(); Face(_target.position, 360f); Go(State.Notice, "Notice"); return; }
 
             bool indoor = !CanWalkUpTo(_target.position, out var near);
             // qa #7: an open platform above his reach on foot: he stands beside it and slams or bites up onto it
-            bool platform = indoor && OnOpenPlatform(_target.position);
+            bool platform = P.reachesPlatforms && indoor && OnOpenPlatform(_target.position);
             Vector3 goal = indoor ? _target.position : near;
             if (indoor)
             {
@@ -200,7 +223,7 @@ namespace BattleLife.Zombies
                     _nextSpot = Time.time + 3f;
                 }
                 if (_spot is { } s) goal = s;
-                else if (BossNav.Sample(_target.position, 12f, out var closest)) goal = closest;   // no spot reaches him: wait as close as he can get
+                else if (NavSample(_target.position, 12f, out var closest)) goal = closest;   // no spot reaches him: wait as close as he can get
             }
             else _spot = null;
 
@@ -211,13 +234,13 @@ namespace BattleLife.Zombies
                 if (atk != null)
                 {
                     if (Mathf.Abs(off) <= 20f) { StartAttack(atk); return; }
-                    if (Mathf.Abs(off) >= P.minTurn) { StartTurn(off); return; }
+                    if (Mathf.Abs(off) >= P.minTurn && TryTurn(off)) return;
                     Stop(); Face(_target.position, 40f); Idle(); return;
                 }
             }
 
             // move
-            float stopAt = indoor ? 0.5f : 4.2f;
+            float stopAt = indoor ? P.indoorStop : P.meleeStop;
             float dist = Flat((indoor ? goal : _target.position) - transform.position).magnitude;
             if (!_agent || !_agent.isOnNavMesh) { Idle(); return; }
             if (dist > stopAt)
@@ -228,9 +251,10 @@ namespace BattleLife.Zombies
                 if (want.sqrMagnitude > 0.01f)
                 {
                     float a = Vector3.SignedAngle(transform.forward, Flat(want), Vector3.up);
-                    if (Mathf.Abs(a) > 75f && _agent.velocity.magnitude < 0.6f && Time.time > _noTurnUntil) { StartTurn(a); return; }
+                    if (Mathf.Abs(a) > 75f && _agent.velocity.magnitude < 0.6f && Time.time > _noTurnUntil && TryTurn(a)) return;
                     Face(transform.position + want, 45f);
                 }
+                else if (P.aimWindup) Face(_target.position, 40f);   // held at his spot by the agent: face the player
                 float speed = Flat(_agent.velocity).magnitude;
                 if (speed > 0.3f) Walk(speed); else Idle();
                 Watchdog(goal);
@@ -289,9 +313,9 @@ namespace BattleLife.Zombies
         bool CanWalkUpTo(Vector3 target, out Vector3 near)
         {
             near = target;
-            if (!BossNav.Sample(target, 4.5f, out near)) return false;
+            if (!NavSample(target, 4.5f, out near)) return false;
             if (Flat(near - target).magnitude > 4f || Mathf.Abs(near.y - target.y) > 1.5f) return false;
-            return BossNav.Connected(transform.position, near);
+            return NavConnected(transform.position, near);
         }
 
         /// Never stuck for good: no progress for 5 s -> a fresh path; 10 s -> back onto the mesh where it stands.
@@ -301,7 +325,7 @@ namespace BattleLife.Zombies
             float stuck = Time.time - _stuckSince;
             if (stuck > 10f)
             {
-                if (BossNav.Sample(transform.position, 8f, out var on)) _agent.Warp(on);
+                if (NavSample(transform.position, 8f, out var on)) _agent.Warp(on);
                 _stuckFrom = transform.position; _stuckSince = Time.time;
                 Unsticks++;
             }
@@ -325,6 +349,40 @@ namespace BattleLife.Zombies
         }
 
         // ------------------------------------------------------------------ turns
+
+        /// Turn_L / Turn_R when there is room around him (P.turnClearance); else false and he keeps turning slowly.
+        bool TryTurn(float degrees)
+        {
+            if (!TurnRoom()) { Stop(); Face(transform.position + Quaternion.Euler(0f, degrees, 0f) * transform.forward, 30f); Idle(); return true; }
+            StartTurn(degrees);
+            return true;
+        }
+
+        static readonly Collider[] Near = new Collider[32];
+
+        /// Nothing solid (walls, cover, cars; not characters) within turnClearance of him at hip height.
+        public bool TurnRoom()
+        {
+            if (P.turnClearance <= 0f) return true;
+            var c = transform.position + Vector3.up * 1.2f;
+            int n = Physics.OverlapSphereNonAlloc(c, P.turnClearance, Near, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var col = Near[i];
+                if (col.transform.IsChildOf(transform) || col.GetComponentInParent<Health>()) continue;
+                // the ground under him does not count: only what stands up into the turn
+                if (col.bounds.max.y < transform.position.y + 0.5f) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// He sees a player: within 35 m, a clear line from his head.
+        bool Sees(Transform t)
+        {
+            var eye = _body.Head ? _body.Head.position : transform.position + Vector3.up * 2f;
+            return (t.position - transform.position).sqrMagnitude < 35f * 35f && ZombieAI.Unblocked(eye, t.position + Vector3.up * 1.4f, transform, t);
+        }
 
         void StartTurn(float degrees)
         {
@@ -353,6 +411,7 @@ namespace BattleLife.Zombies
             foreach (var a in P.attacks)
             {
                 if (a.indoor != indoor && !(indoor && a.shape == BossAttackShape.Worms)) continue;
+                if (_readyAt.TryGetValue(a.clip, out var ready) && Time.time < ready) continue;
                 if (Fits(a, local, target, ignoreAngle: true)) fits.Add(a);
             }
             if (fits.Count == 0) return null;
@@ -367,7 +426,7 @@ namespace BattleLife.Zombies
             if (ignoreAngle) local = new Vector2(0f, local.magnitude);
             // hands and worms reach about 2.5 m up: a player on an upper storey behind a window is out of reach
             float up = target.position.y - transform.position.y;
-            bool open = up > MaxReachUp && OpenAbove(target.position);
+            bool open = P.reachesPlatforms && up > MaxReachUp && OpenAbove(target.position);
             if (a.shape != BossAttackShape.Shockwave && up > BossRules.ReachUp(open)) return false;
             if (open && up > MaxReachUp && a.shape != BossAttackShape.Slam && a.shape != BossAttackShape.Worms) return false;
             switch (a.shape)
@@ -376,7 +435,15 @@ namespace BattleLife.Zombies
                 case BossAttackShape.Sweep: return BossRules.InBand(local, 1.5f, a.reach - 0.8f, a.left * 0.6f, a.right * 0.6f);
                 case BossAttackShape.Worms: return local.y >= 3.2f && local.y <= a.reach - 0.4f && (open ? ProbeClearFromAbove(target) : ProbeClear(target, 3.6f));
                 case BossAttackShape.Shockwave: return local.magnitude <= a.radius - 1.2f;
-                case BossAttackShape.ReachIn: return local.y >= a.minForward + 0.5f && local.y <= a.reach - BossRules.ReachInMargin && ProbeClear(target, 4.4f);
+                case BossAttackShape.ReachIn:
+                    float lo = a.fitMax > 0f ? a.fitMin : a.minForward + 0.5f, hi = a.fitMax > 0f ? a.fitMax : a.reach - BossRules.ReachInMargin;
+                    if (a.heightMax > 0f && (up > a.heightMax || up < a.heightMin)) return false;
+                    return local.y >= lo && local.y <= hi && ProbeClear(target, P.reachProbe)
+                           && OpeningClear(transform.position, target.position, target) && FrontClear(transform.position, target.position, target);
+                case BossAttackShape.Charge:
+                    return BossRules.ChargeFits(local.magnitude, up, a.minDistance, a.maxDistance)
+                           && _nav != null && _nav.StraightLine(transform.position, target.position)
+                           && ZombieAI.Unblocked(transform.position + Vector3.up * 1.2f, target.position + Vector3.up * 1.2f, transform, target);
             }
             return false;
         }
@@ -414,10 +481,10 @@ namespace BattleLife.Zombies
                 {
                     float ang = k * 15f * Mathf.Deg2Rad;
                     var c = new Vector3(target.x, groundY, target.z) + new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * r;
-                    if (!BossNav.Sample(c, 1.2f, out var on) || Mathf.Abs(on.y - groundY) > 1.5f) continue;
+                    if (!NavSample(c, 1.2f, out var on) || Mathf.Abs(on.y - groundY) > 1.5f) continue;
                     if (!BossRules.PlatformSpotReaches(Flat(target - on).magnitude)) continue;
                     if (_badSpots.Exists(b => (b - on).sqrMagnitude < 2f * 2f)) continue;
-                    if (!BossNav.Connected(transform.position, on)) continue;
+                    if (!NavConnected(transform.position, on)) continue;
                     float d = (on - transform.position).sqrMagnitude;
                     if (d < bestD) { bestD = d; best = on; }
                 }
@@ -430,6 +497,34 @@ namespace BattleLife.Zombies
             var dir = Flat(target.position - transform.position).normalized;
             var probe = transform.position + dir * ahead + Vector3.up * 1.3f;
             return ZombieAI.Unblocked(probe, target.position + Vector3.up * 1.1f, transform, target);
+        }
+
+        /// The opening is wide enough for the blade: lines P.openingLeft / P.openingRight to each side of the reach line
+        /// are clear too (the Brood's stab goes through doors and the windows of 4 m walls, not a 2 m wall's 0.96 m window).
+        bool OpeningClear(Vector3 root, Vector3 at, Transform target)
+        {
+            if (P.openingLeft <= 0f && P.openingRight <= 0f) return true;
+            var dir = Flat(at - root).normalized;
+            var side = Vector3.Cross(Vector3.up, dir);   // his right when he faces the player
+            var from = root + dir * P.reachProbe + Vector3.up * 1.3f;
+            var to = at + Vector3.up * 1.3f;
+            return ZombieAI.Unblocked(from - side * P.openingLeft, to - side * P.openingLeft, transform, target)
+                && ZombieAI.Unblocked(from + side * P.openingRight, to + side * P.openingRight, transform, target);
+        }
+
+        /// He stands far enough from the wall: nothing solid within P.wallFront ahead of his root, P.wallFrontSide to
+        /// each side (md: closer than 1.9 m his fingers, skirt and head push into the wall).
+        bool FrontClear(Vector3 root, Vector3 at, Transform target)
+        {
+            if (P.wallFront <= 0f) return true;
+            var dir = Flat(at - root).normalized;
+            var side = Vector3.Cross(Vector3.up, dir);
+            foreach (float x in new[] { -P.wallFrontSide, 0f, P.wallFrontSide })
+            {
+                var from = root + side * x + Vector3.up * 1.3f;
+                if (!ZombieAI.Unblocked(from, from + dir * P.wallFront, transform, target)) return false;
+            }
+            return true;
         }
 
         /// Onto an open platform: from his head height, a clear line down to the player.
@@ -447,6 +542,8 @@ namespace BattleLife.Zombies
             _lastAttackAt = Time.time;
             LastAttack = a.clip;
             AttackCount[a.clip] = AttackCount.TryGetValue(a.clip, out var n) ? n + 1 : 1;
+            if (a.cooldown > 0f) _readyAt[a.clip] = Time.time + a.cooldown;
+            if (a.shape == BossAttackShape.Charge) { BeginCharge(); AttackStarted?.Invoke(this, a.clip); return; }
             Go(State.Attack, a.clip);
             AttackStarted?.Invoke(this, a.clip);
         }
@@ -454,9 +551,15 @@ namespace BattleLife.Zombies
         void TickAttack()
         {
             float t = _body.ClipTime;
+            // the stab's blade comes in with its tip at the player; the club stays where it was aimed (a side step dodges it)
+            if (P.aimWindup && _target && _atk.shape == BossAttackShape.ReachIn && t < _atk.FirstHit) Face(_target.position, P.aimDegPerSec);
             if (_atk.shape == BossAttackShape.Worms)
             {
                 if (t >= _atk.FirstHit && t <= _atk.windowEnd) WormHits();
+            }
+            else if (_atk.oncePerPlayer && _atk.windowEnd > _atk.FirstHit)
+            {
+                if (t >= _atk.FirstHit && t <= _atk.windowEnd) ApplyHit(_atk);   // md: the whole window is one hit per player
             }
             else
                 while (_hitIndex < _atk.hits.Length && t >= _atk.hits[_hitIndex]) { ApplyHit(_atk); _hitIndex++; }
@@ -467,12 +570,164 @@ namespace BattleLife.Zombies
             }
         }
 
+        // ------------------------------------------------------------------ charge (the Brood)
+
+        public enum ChargePhase { Start, Loop, Stop, Wall }
+        public ChargePhase Phase { get; private set; }
+        float _loopStart, _stopRound = -1f, _blockedFor;
+        Vector3 _wallFrom, _wallBack;
+        /// Charges that ended against a wall (tests and the video probe).
+        public int WallHits { get; private set; }
+
+        /// md's charge: Charge_Start (rears up, roars, still until moveAt), Charge_Loop at full speed steering at most
+        /// turnRate toward the player for at most `longest` seconds, then Charge_Stop at the end of a loop round, or
+        /// Charge_Wall at once when he runs into something solid. One hit per player per charge.
+        void BeginCharge()
+        {
+            Phase = ChargePhase.Start;
+            _stopRound = -1f; _blockedFor = 0f;
+            Go(State.Charge, "Charge_Start");
+        }
+
+        void TickCharge()
+        {
+            var a = _atk;
+            float t = _body.ClipTime, dt = Time.deltaTime;
+            switch (Phase)
+            {
+                case ChargePhase.Start:
+                    if (t < a.turnUntil && _target) Face(_target.position, 120f);
+                    ChargeMove(BossRules.ChargeStartSpeed(t, a.speed, a.moveAt, a.startRamp), dt);
+                    if (Phase == ChargePhase.Start && t >= (_body.Current?.Length ?? 1.47f))
+                    {
+                        Phase = ChargePhase.Loop; _loopStart = Time.time;
+                        _body.Play("Charge_Loop");
+                    }
+                    break;
+                case ChargePhase.Loop:
+                    float ran = Time.time - _loopStart, round = Mathf.Max(0.05f, P.Clip("Charge_Loop")?.Length ?? 0.45f);
+                    if (_target && !_stopWanted)
+                    {
+                        var to = Flat(_target.position - transform.position);
+                        float off = Vector3.Angle(transform.forward, to);
+                        if (off > 100f) _stopWanted = true;   // ran past the player
+                        else
+                        {
+                            float yaw = BossRules.Steer(transform.eulerAngles.y, Quaternion.LookRotation(to).eulerAngles.y, a.turnRate, dt);
+                            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                        }
+                    }
+                    if (ran >= a.longest || _struck.Count > 0 || !_target) _stopWanted = true;
+                    if (_stopWanted && _stopRound < 0f) _stopRound = Mathf.Ceil(ran / round) * round;   // the end of this round
+                    ChargeMove(a.speed, dt);
+                    if (Phase == ChargePhase.Loop && _stopWanted && ran >= _stopRound) { Phase = ChargePhase.Stop; _body.Play("Charge_Stop"); }
+                    break;
+                case ChargePhase.Stop:
+                    ChargeMove(BossRules.ChargeStopSpeed(t, a.speed, a.stopRamp), dt);
+                    if (Phase == ChargePhase.Stop && _body.Finished) EndCharge();
+                    break;
+                case ChargePhase.Wall:
+                    // dazed against the wall, then back onto his mesh by the end of the clip (no snap)
+                    float len = _body.Current?.Length ?? 2.3f;
+                    transform.position = Vector3.Lerp(_wallFrom, _wallBack, BossRules.Smooth(Mathf.InverseLerp(a.recoverAt, len, t)));
+                    if (_body.Finished) EndCharge();
+                    break;
+            }
+        }
+
+        bool _stopWanted;
+
+        void EndCharge()
+        {
+            _stopWanted = false;
+            if (_agent) { _agent.updatePosition = true; if (NavSample(transform.position, 3f, out var on)) _agent.Warp(on); }
+            _nextAttack = Time.time + Random.Range(1.2f, 2.2f);
+            Go(State.Chase);
+        }
+
+        /// Moves him forward at `speed` on his mesh; into a wall (or a car, a pillar) -> Charge_Wall; held up by the
+        /// mesh's edge with nothing solid ahead (a drop, a narrow gap) -> Charge_Stop.
+        void ChargeMove(float speed, float dt)
+        {
+            if (speed <= 0.05f) return;
+            var a = _atk;
+            if (speed > 2f && WallAhead(a.wallDistance + BossRules.WallSlack + speed * dt, out float gap))
+            {
+                // his mesh keeps his root 1.5 m off a wall: close the last bit to md's contact distance, then the impact
+                if (_agent) _agent.updatePosition = false;
+                _wallBack = transform.position;
+                if (NavSample(transform.position, 3f, out var onMesh)) _wallBack = onMesh;
+                transform.position += transform.forward * BossRules.WallCloseIn(gap, a.wallDistance, BossRules.WallSlack + speed * dt);
+                _wallFrom = transform.position;
+                Phase = ChargePhase.Wall; WallHits++;
+                _body.Play("Charge_Wall");
+                return;
+            }
+            ChargeHits();
+            var step = transform.forward * speed * dt;
+            var before = transform.position;
+            if (_agent && _agent.isOnNavMesh) { _agent.Move(step); transform.position = _agent.nextPosition; }
+            else transform.position += step;
+            float moved = Flat(transform.position - before).magnitude;
+            _blockedFor = moved < step.magnitude * 0.4f ? _blockedFor + dt : 0f;
+            if (_blockedFor > 0.12f && Phase == ChargePhase.Loop) { _stopWanted = true; _stopRound = Time.time - _loopStart; }
+        }
+
+        /// md: the charge throws the player to the side. The host's own player is pushed here, a client's by its owner.
+        static void Throw(Health h, Vector3 velocity)
+        {
+            if (h.TryGetComponent<PlayerMotor>(out var m) && m.enabled) m.Shove(velocity, BossRules.ThrowSeconds);
+            else if (h.TryGetComponent<NetPlayer>(out var np) && np.IsSpawned && !np.IsOwner) np.ShoveRpc(velocity, BossRules.ThrowSeconds);
+        }
+
+        static readonly RaycastHit[] WallHitsBuf = new RaycastHit[16];
+
+        /// Something solid (not a character) within `distance` of his root, ahead, from knee to chest height;
+        /// gap = how far ahead of his root its face is.
+        public bool WallAhead(float distance) => WallAhead(distance, out _);
+
+        public bool WallAhead(float distance, out float gap)
+        {
+            const float r = 0.8f;
+            var dir = transform.forward;
+            gap = float.MaxValue;
+            foreach (float h in new[] { 0.7f, 1.5f })
+            {
+                var from = transform.position + Vector3.up * h;
+                int n = Physics.SphereCastNonAlloc(from, r, dir, WallHitsBuf, Mathf.Max(0.01f, distance - r), ~(1 << 2), QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var col = WallHitsBuf[i].collider;
+                    if (col.transform.IsChildOf(transform) || col.GetComponentInParent<Health>()) continue;
+                    if (WallHitsBuf[i].distance <= 0f && col.bounds.max.y < transform.position.y + 0.5f) continue;   // the ground he stands on
+                    gap = Mathf.Min(gap, WallHitsBuf[i].distance <= 0f ? 0f : WallHitsBuf[i].distance + r);
+                }
+            }
+            return gap < float.MaxValue;
+        }
+
+        /// The box in front of him (md: 0.2..1.67 m ahead, 1.13 m to each side, 0..2 m high) hits each player once.
+        void ChargeHits()
+        {
+            var a = _atk;
+            foreach (var h in Players())
+            {
+                if (_struck.Contains(h)) continue;
+                var p = h.transform.position;
+                var local = Local(p);
+                if (!BossRules.InChargeBox(local, p.y - transform.position.y, a.minForward, a.reach, a.left, a.heightMax)) continue;
+                _struck.Add(h);
+                Hurt(h, a.damage, a.clip);
+                Throw(h, BossRules.ThrowVelocity(local.x, transform.right, transform.forward));
+            }
+        }
+
         /// The attack lands now (at md's hit time) on every player it reaches with nothing solid in between.
         void ApplyHit(BossAttack a)
         {
             foreach (var h in Players())
             {
-                if (_struck.Contains(h) && a.shape != BossAttackShape.ReachIn) continue;
+                if (_struck.Contains(h) && (a.shape != BossAttackShape.ReachIn || a.oncePerPlayer)) continue;
                 var p = h.transform.position;
                 var local = Local(p);
                 float rel = p.y - transform.position.y;
@@ -494,8 +749,9 @@ namespace BattleLife.Zombies
                         dmg = a.damage; from = transform.position + Vector3.up * 0.5f;
                         break;
                     case BossAttackShape.ReachIn:
-                        if (!BossRules.InBand(local, a.minForward, a.reach, a.left, a.right) || rel > 3f) continue;
-                        dmg = a.damage; from = World(new Vector2(0f, 4.4f)) + Vector3.up * 1.3f;
+                        if (!BossRules.InBand(local, a.minForward, a.reach + a.radius, a.left + a.radius, a.right + a.radius)) continue;
+                        if (a.heightMax > 0f ? rel > a.heightMax || rel < a.heightMin : rel > 3f) continue;
+                        dmg = a.damage; from = World(new Vector2(0f, P.reachProbe)) + Vector3.up * 1.3f;
                         break;
                     default: continue;
                 }
@@ -560,21 +816,22 @@ namespace BattleLife.Zombies
         Vector3? FindReachSpot(Vector3 target)
         {
             Vector3? best = null; float bestD = float.MaxValue;
-            foreach (float r in new[] { 5.4f, 6.0f, 6.6f, 7.1f, 7.6f })
+            foreach (float r in P.reachRing)
                 for (int k = 0; k < 24; k++)
                 {
                     float ang = k * 15f * Mathf.Deg2Rad;
                     var c = target + new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * r;
-                    if (!BossNav.Sample(c - Vector3.up * 1.5f, 3f, out var on)) continue;
+                    if (!NavSample(c - Vector3.up * 1.5f, 3f, out var on)) continue;
                     if (target.y - on.y > MaxReachUp + 0.5f) continue;   // an upper storey: no spot reaches it
                     float fd = Flat(target - on).magnitude;
-                    if (!BossRules.SpotReaches(fd)) continue;           // where Reach_In / the worms actually reach, with room to stop short
+                    if (!BossRules.SpotReaches(fd, P.spotMin, P.spotMax)) continue;           // where Reach_In / the worms actually reach, with room to stop short
                     if (_badSpots.Exists(b => (b - on).sqrMagnitude < 2f * 2f)) continue;
                     var dir = Flat(target - on).normalized;
-                    var probe = on + dir * 4.4f + Vector3.up * 1.3f;
+                    var probe = on + dir * P.reachProbe + Vector3.up * 1.3f;
                     if (Physics.CheckSphere(probe, 0.25f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
                     if (!ZombieAI.Unblocked(probe, target + Vector3.up * 1.1f, transform, null)) continue;
-                    if (!BossNav.Connected(transform.position, on)) continue;
+                    if (!OpeningClear(on, target, null) || !FrontClear(on, target, null)) continue;
+                    if (!NavConnected(transform.position, on)) continue;
                     float d = (on - transform.position).sqrMagnitude;
                     if (d < bestD) { bestD = d; best = on; }
                 }
@@ -597,8 +854,15 @@ namespace BattleLife.Zombies
             _boilDamage += dealt;
             if (_boilDamage < P.stagger * _hp.max) return;
             _boilDamage = 0f;
-            if (Now == State.Chase) { Stop(); Go(State.React, "Stagger"); }
+            if (Now == State.Chase) { Stop(); Go(State.React, StaggerClip()); }
             else _staggerQueued = true;
+        }
+
+        /// The boils break: Stagger; the Brood's sac bursts the first time (Sac_Burst), then he staggers.
+        string StaggerClip()
+        {
+            if (!_sacBurst && P.Clip("Sac_Burst") != null) { _sacBurst = true; return "Sac_Burst"; }
+            return "Stagger";
         }
 
         void OnDied(GameObject killer)
@@ -609,12 +873,20 @@ namespace BattleLife.Zombies
             if (_agent) _agent.enabled = false;
             _body.AimAt = null;
             _body.Play("Death");
-            if (_counted) { Alive--; _counted = false; }
+            Uncount();
             ZombiesMode.Instance?.OnBossKilled(this, killer);
             if (Application.isPlaying) Destroy(gameObject, 12f);   // holds its last frame a while; on a network boss this despawns it for everyone
         }
 
         // ------------------------------------------------------------------ helpers
+
+        bool NavSample(Vector3 p, float range, out Vector3 on)
+        {
+            on = p;
+            return _nav != null && _nav.Sample(p, range, out on);
+        }
+
+        bool NavConnected(Vector3 a, Vector3 b) => _nav != null && _nav.Connected(a, b);
 
         Vector2 Local(Vector3 world)
         {
@@ -660,6 +932,47 @@ namespace BattleLife.Zombies
             var v = new List<Viewer>();
             foreach (var q in players) v.Add(new Viewer { position = q, forward = Vector3.zero });
             return PickEntry(p, wallInnerHalf, v);
+        }
+
+        /// The Brood comes in at the arena's edge on his own mesh (no wall climb): 3 m in from a wall, 18-35 m from the
+        /// nearest player, out of the players' view if it can be, joined to where a player stands. Faces the nearest player.
+        public static Entry PickEdge(BossProfile p, float wallInnerHalf, IReadOnlyList<Viewer> players)
+        {
+            var nav = BossNav.For(p);
+            var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            Entry best = default; float bestScore = float.MinValue; bool found = false;
+            foreach (var n in dirs)
+            {
+                var along = Vector3.Cross(Vector3.up, n);
+                for (float t = -18f; t <= 18f; t += 6f)
+                {
+                    var c = n * (wallInnerHalf - 3f) + along * t;
+                    var on = c;
+                    if (nav != null && !nav.Sample(c, 3f, out on)) continue;
+                    float near = float.MaxValue; int inView = 0; Vector3 closest = Vector3.zero; bool joined = players.Count == 0 || nav == null;
+                    foreach (var q in players)
+                    {
+                        float d = Vector3.Distance(Flat(q.position), Flat(on));
+                        if (d < near) { near = d; closest = q.position; }
+                        var eye = q.position + Vector3.up * 1.6f;
+                        if (q.forward.sqrMagnitude > 0.01f && BossRules.InView(q.forward, on + Vector3.up * 1.5f - eye, 55f)
+                            && ZombieAI.Unblocked(eye, on + Vector3.up * 1.5f, null, null)) inView++;
+                        if (!joined && nav.Sample(q.position, 6f, out var pq) && nav.Connected(on, pq)) joined = true;
+                    }
+                    if (!joined) continue;
+                    if (players.Count == 0) { near = 25f; closest = Vector3.zero; }
+                    float score = -Mathf.Abs(Mathf.Clamp(near, 18f, 35f) - near) - inView * 8f + Random.value;
+                    if (near < 8f) score -= 100f;
+                    if (score > bestScore)
+                    {
+                        var face = Flat(closest - on);
+                        bestScore = score; found = true;
+                        best = new Entry { start = on, forward = face.sqrMagnitude > 0.01f ? face.normalized : -n, extra = 0f };
+                    }
+                }
+            }
+            if (!found) best = new Entry { start = Vector3.forward * (wallInnerHalf - 3f), forward = Vector3.back, extra = 0f };
+            return best;
         }
 
         /// qa #5: prefer a spot the players really see him come over: the wall top and the landing point in a clear

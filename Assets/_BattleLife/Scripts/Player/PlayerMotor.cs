@@ -143,8 +143,24 @@ namespace BattleLife.Player
             float dy = VerticalStep(ref _velocity.y, gravity, dt);
 
             _velocity.x = horizontal.x; _velocity.z = horizontal.z;
-            _cc.Move(new Vector3(_velocity.x * dt, dy, _velocity.z * dt));
+            // a hit that throws the player (the Brood's charge) adds a push that fades out; it moves them but is not
+            // kept in their own velocity (else it would feed itself every frame)
+            var push = Time.time < _shoveEnd ? ShoveAt(_shove, Time.time - _shoveStart, _shoveEnd - _shoveStart) : Vector3.zero;
+            _cc.Move(new Vector3((_velocity.x + push.x) * dt, dy, (_velocity.z + push.z) * dt));
         }
+
+        Vector3 _shove;
+        float _shoveStart, _shoveEnd;
+
+        /// Thrown aside: `velocity` (m/s, flat) on top of the player's own movement, fading to nothing over `seconds`.
+        public void Shove(Vector3 velocity, float seconds = 0.45f)
+        {
+            velocity.y = 0f;
+            _shove = velocity; _shoveStart = Time.time; _shoveEnd = Time.time + Mathf.Max(0.05f, seconds);
+        }
+
+        /// The push left `elapsed` seconds into a shove of `duration` (falls off linearly).
+        public static Vector3 ShoveAt(Vector3 v, float elapsed, float duration) => v * Mathf.Clamp01(1f - elapsed / Mathf.Max(0.01f, duration));
 
         /// Exact step under constant gravity (average of the start and end velocity), so jump height
         /// doesn't depend on the frame rate. Returns the vertical displacement and advances the velocity.

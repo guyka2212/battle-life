@@ -1,0 +1,688 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ecdd5cbbb699f64aa9d052b02a9eb2b, type: 3}
+  m_Name: Boss_Brood
+  m_EditorClassIdentifier: BattleLife.Runtime::BattleLife.Zombies.BossProfile
+  displayName: THE BROOD
+  isBoss: 0
+  model: {fileID: 919132149155446097, guid: 8ee2214e40bf37c488a016300b40097b, type: 3}
+  material: {fileID: 2100000, guid: 33d3277bb69f66c4cb2de4f2eb474e49, type: 2}
+  emission: 4
+  clips:
+  - name: Idle
+    clip: {fileID: -3100369314251171874, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.3
+  - name: Walk
+    clip: {fileID: 2667949614841947897, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Club_Smash
+    clip: {fileID: -7129316418110453377, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Blade_Stab
+    clip: {fileID: -8177045976209394121, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Charge_Loop
+    clip: {fileID: -8829247984347406908, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 1
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.01
+  - name: Charge_Start
+    clip: {fileID: -1528368381127423541, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Charge_Stop
+    clip: {fileID: -6412517739748340185, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.12
+  - name: Charge_Wall
+    clip: {fileID: -5069206812750366523, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.05
+  - name: Turn_L
+    clip: {fileID: -5069567925139958177, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.15
+  - name: Turn_R
+    clip: {fileID: -317490499389676881, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.15
+  - name: Notice
+    clip: {fileID: -1042841457395006061, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Hit
+    clip: {fileID: -1304387373167265313, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.05
+  - name: Stagger
+    clip: {fileID: -4784048632722871850, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Sac_Burst
+    clip: {fileID: -3876505655229295172, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.25
+  - name: Death
+    clip: {fileID: 4348485665485846014, guid: bf2b42fca194bb54a8f74f027b1f0b4a, type: 3}
+    loop: 0
+    wormsOwn: 0
+    wormFadeIn: 0.35
+    wormFadeOut: 0.3
+    fade: 0.2
+  wormLoop: 
+  wormBonePrefix: Worm
+  wormAimFirst: 6
+  wormAimLast: 10
+  wormAimDegPerBone: 6
+  headYawLimit: 30
+  headPitchLimit: 20
+  walkClipSpeed: 1.7
+  moveSpeed: 2.2
+  navRadius: 1.5
+  navHeight: 2.77
+  navClimb: 0.45
+  turnDegrees: 90
+  turnStart: 0.08
+  turnDuration: 1.52
+  minTurn: 35
+  turnClearance: 2.8
+  meleeStop: 2.4
+  indoorStop: 0.3
+  reachesPlatforms: 0
+  aimWindup: 1
+  aimDegPerSec: 60
+  reachRing:
+  - 2.85
+  - 2.95
+  - 3.05
+  spotMin: 2.8
+  spotMax: 3.1
+  reachProbe: 1.2
+  openingLeft: 0.55
+  openingRight: 0.45
+  wallFront: 1.9
+  wallFrontSide: 1
+  shotDepth: 0.5
+  sounds:
+  - clip: Notice
+    time: 0.46666667
+    key: zmb_tank_idle
+    volume: 1
+    pitch: 0.72
+    shake: 0
+  - clip: Notice
+    time: 0.55
+    key: zmb_tank_step
+    volume: 1
+    pitch: 0.7
+    shake: 0.12
+  - clip: Walk
+    time: 0.05
+    key: zmb_tank_step
+    volume: 0.55
+    pitch: 0.85
+    shake: 0
+  - clip: Walk
+    time: 0.5
+    key: zmb_tank_step
+    volume: 0.55
+    pitch: 0.9
+    shake: 0
+  - clip: Club_Smash
+    time: 0.15
+    key: zmb_tank_pain
+    volume: 0.9
+    pitch: 0.68
+    shake: 0
+  - clip: Club_Smash
+    time: 0.85
+    key: zmb_swipe
+    volume: 1
+    pitch: 0.55
+    shake: 0
+  - clip: Club_Smash
+    time: 1.0333333
+    key: imp_concrete
+    volume: 1
+    pitch: 0.6
+    shake: 0.35
+  - clip: Blade_Stab
+    time: 0.3
+    key: zmb_runner_idle
+    volume: 0.9
+    pitch: 0.62
+    shake: 0
+  - clip: Blade_Stab
+    time: 0.96666664
+    key: zmb_swipe
+    volume: 1
+    pitch: 1.25
+    shake: 0
+  - clip: Charge_Start
+    time: 0.35
+    key: zmb_tank_idle
+    volume: 1
+    pitch: 0.6
+    shake: 0.15
+  - clip: Charge_Start
+    time: 0.96666664
+    key: zmb_tank_step
+    volume: 1
+    pitch: 0.75
+    shake: 0
+  - clip: Charge_Loop
+    time: 0
+    key: zmb_tank_step
+    volume: 0.9
+    pitch: 1.05
+    shake: 0.06
+  - clip: Charge_Loop
+    time: 0.225
+    key: zmb_tank_step
+    volume: 0.9
+    pitch: 1.1
+    shake: 0.06
+  - clip: Charge_Stop
+    time: 0.05
+    key: imp_dirt
+    volume: 1
+    pitch: 0.6
+    shake: 0.1
+  - clip: Charge_Wall
+    time: 0.083333336
+    key: imp_concrete
+    volume: 1
+    pitch: 0.5
+    shake: 0.5
+  - clip: Charge_Wall
+    time: 0.083333336
+    key: imp_metal
+    volume: 0.8
+    pitch: 0.55
+    shake: 0
+  - clip: Charge_Wall
+    time: 0.6
+    key: zmb_tank_pain
+    volume: 0.9
+    pitch: 0.6
+    shake: 0
+  - clip: Hit
+    time: 0
+    key: zmb_tank_pain
+    volume: 0.8
+    pitch: 0.8
+    shake: 0
+  - clip: Stagger
+    time: 0.05
+    key: zmb_tank_pain
+    volume: 1
+    pitch: 0.66
+    shake: 0
+  - clip: Sac_Burst
+    time: 0.083333336
+    key: hit_flesh
+    volume: 1
+    pitch: 0.5
+    shake: 0.2
+  - clip: Sac_Burst
+    time: 0.1
+    key: zmb_walker_death
+    volume: 1
+    pitch: 0.6
+    shake: 0
+  - clip: Death
+    time: 0
+    key: zmb_tank_death
+    volume: 1
+    pitch: 0.7
+    shake: 0
+  - clip: Death
+    time: 0.98333335
+    key: imp_dirt
+    volume: 1
+    pitch: 0.55
+    shake: 0.3
+  entranceClip: 
+  entranceRootFromWall: 8
+  entranceSlideFrom: 4.05
+  entranceSlideTo: 4.917
+  entranceLand: 4.917
+  entranceLandRadius: 4
+  entranceMaxExtra: 10
+  baseHealth: 3000
+  firstWave: 7
+  rewardBase: 500
+  rewardPerWave: 25
+  stagger: 0.12
+  hitReactEvery: 2
+  attacks:
+  - clip: Club_Smash
+    shape: 0
+    warning: 1
+    hits:
+    - 1.0333333
+    windowEnd: 0
+    length: 2.05
+    centre: {x: 0.37, y: 2}
+    radius: 1.6
+    fullRadius: 0.8
+    reach: 0
+    minForward: 0
+    left: 0
+    right: 0
+    heightMin: 0
+    heightMax: 0
+    damage: 30
+    edgeDamage: 12
+    weakOpen: {x: 0.43333334, y: 1.4}
+    indoor: 0
+    oncePerPlayer: 0
+    fitMin: 0
+    fitMax: 0
+    cooldown: 0
+    speed: 0
+    turnRate: 0
+    longest: 0
+    minDistance: 0
+    maxDistance: 0
+    moveAt: 0
+    startRamp: 0
+    turnUntil: 0
+    stopRamp: 0
+    wallDistance: 0
+    recoverAt: 0
+  - clip: Blade_Stab
+    shape: 4
+    warning: 0.95
+    hits:
+    - 1.0333333
+    windowEnd: 1.3
+    length: 2.4
+    centre: {x: 0, y: 0}
+    radius: 0.35
+    fullRadius: 0
+    reach: 3.36
+    minForward: 1.2
+    left: 0.6
+    right: 0.35
+    heightMin: -0.6
+    heightMax: 1
+    damage: 25
+    edgeDamage: 0
+    weakOpen: {x: 0.4, y: 1.6666666}
+    indoor: 1
+    oncePerPlayer: 1
+    fitMin: 2.5
+    fitMax: 3.4099998
+    cooldown: 0
+    speed: 0
+    turnRate: 0
+    longest: 0
+    minDistance: 0
+    maxDistance: 0
+    moveAt: 0
+    startRamp: 0
+    turnUntil: 0
+    stopRamp: 0
+    wallDistance: 0
+    recoverAt: 0
+  - clip: Charge_Start
+    shape: 5
+    warning: 0.96
+    hits:
+    - 0.96
+    windowEnd: 0
+    length: 1.4667
+    centre: {x: 0, y: 0}
+    radius: 0
+    fullRadius: 0
+    reach: 1.67
+    minForward: 0.2
+    left: 1.13
+    right: 1.13
+    heightMin: 0
+    heightMax: 2
+    damage: 35
+    edgeDamage: 0
+    weakOpen: {x: 0.33333334, y: 1.3333334}
+    indoor: 0
+    oncePerPlayer: 0
+    fitMin: 0
+    fitMax: 0
+    cooldown: 6
+    speed: 6.5
+    turnRate: 60
+    longest: 2.5
+    minDistance: 6
+    maxDistance: 15
+    moveAt: 0.96
+    startRamp: 0.5
+    turnUntil: 0.8
+    stopRamp: 0.8
+    wallDistance: 1.45
+    recoverAt: 1.45
+  hitboxes:
+  - name: Boils sac front
+    bone: Sac_1
+    capsule: 1
+    a: {x: -0, y: 1.17, z: -1.02}
+    b: {x: -0, y: 1.18, z: -1.25}
+    radius: 0.54
+    multiplier: 2
+    weakSpot: 1
+  - name: Boils sac back
+    bone: Sac_2
+    capsule: 1
+    a: {x: -0, y: 1.17, z: -1.38}
+    b: {x: -0, y: 1.13, z: -1.58}
+    radius: 0.52
+    multiplier: 2
+    weakSpot: 1
+  - name: Skull
+    bone: Head
+    capsule: 1
+    a: {x: -0, y: 2.12, z: 0.42}
+    b: {x: -0, y: 2.36, z: 0.44}
+    radius: 0.22
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Jaw
+    bone: Jaw
+    capsule: 1
+    a: {x: -0, y: 2.08, z: 0.46}
+    b: {x: -0, y: 1.95, z: 0.58}
+    radius: 0.12
+    multiplier: 1.5
+    weakSpot: 0
+  - name: Chest
+    bone: Chest
+    capsule: 1
+    a: {x: 0.3, y: 1.86, z: -0.02}
+    b: {x: -0.3, y: 1.84, z: -0.02}
+    radius: 0.4
+    multiplier: 1
+    weakSpot: 0
+  - name: Belly
+    bone: Spine
+    capsule: 1
+    a: {x: -0, y: 1.36, z: 0.1}
+    b: {x: -0, y: 1.55, z: 0.14}
+    radius: 0.54
+    multiplier: 1
+    weakSpot: 0
+  - name: Hips
+    bone: Hips
+    capsule: 1
+    a: {x: -0, y: 1.14, z: 0.08}
+    b: {x: -0, y: 1.12, z: -0.6}
+    radius: 0.43
+    multiplier: 1
+    weakSpot: 0
+  - name: UpperArm_R
+    bone: UpperArm_R
+    capsule: 1
+    a: {x: 0.6, y: 1.95, z: -0.02}
+    b: {x: 0.98, y: 1.64, z: 0.23}
+    radius: 0.23
+    multiplier: 0.7
+    weakSpot: 0
+  - name: LowerArm_R
+    bone: LowerArm_R
+    capsule: 1
+    a: {x: 0.98, y: 1.64, z: 0.23}
+    b: {x: 0.95, y: 1.56, z: 0.99}
+    radius: 0.23
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Hand_R
+    bone: Hand_R
+    capsule: 1
+    a: {x: 0.95, y: 1.56, z: 0.99}
+    b: {x: 0.85, y: 1.37, z: 1.35}
+    radius: 0.2
+    multiplier: 0.7
+    weakSpot: 0
+  - name: UpperArm_L
+    bone: UpperArm_L
+    capsule: 1
+    a: {x: -0.58, y: 1.93, z: -0.02}
+    b: {x: -1.01, y: 1.71, z: 0.02}
+    radius: 0.14
+    multiplier: 0.7
+    weakSpot: 0
+  - name: LowerArm_L
+    bone: LowerArm_L
+    capsule: 1
+    a: {x: -1.01, y: 1.71, z: 0.02}
+    b: {x: -0.9, y: 1.85, z: 0.55}
+    radius: 0.1
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Hand_L
+    bone: Hand_L
+    capsule: 1
+    a: {x: -0.9, y: 1.85, z: 0.55}
+    b: {x: -0.85, y: 1.87, z: 0.81}
+    radius: 0.1
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Blade lower
+    bone: Blade_L
+    capsule: 1
+    a: {x: -1.01, y: 1.68, z: -0.06}
+    b: {x: -1.08, y: 2.43, z: 0.3}
+    radius: 0.13
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Blade upper
+    bone: Blade_L
+    capsule: 1
+    a: {x: -1.08, y: 2.43, z: 0.3}
+    b: {x: -1.14, y: 2.47, z: 0.97}
+    radius: 0.13
+    multiplier: 0.5
+    weakSpot: 0
+  - name: Leg_Front_L upper
+    bone: Leg_Front_L_1
+    capsule: 1
+    a: {x: -0.3, y: 1.02, z: -0.02}
+    b: {x: -0.86, y: 1.61, z: -0.12}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Front_L lower
+    bone: Leg_Front_L_2
+    capsule: 1
+    a: {x: -0.86, y: 1.61, z: -0.12}
+    b: {x: -1.12, y: 0.56, z: -0.06}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Front_L spike
+    bone: Leg_Front_L_3
+    capsule: 1
+    a: {x: -1.12, y: 0.56, z: -0.06}
+    b: {x: -1.17, y: 0.05, z: 0.13}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_L upper
+    bone: Leg_Mid_L_1
+    capsule: 1
+    a: {x: -0.36, y: 1.02, z: -0.36}
+    b: {x: -1, y: 1.55, z: -0.7}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_L lower
+    bone: Leg_Mid_L_2
+    capsule: 1
+    a: {x: -1, y: 1.55, z: -0.7}
+    b: {x: -1.42, y: 0.6, z: -0.96}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_L spike
+    bone: Leg_Mid_L_3
+    capsule: 1
+    a: {x: -1.42, y: 0.6, z: -0.96}
+    b: {x: -1.52, y: 0.05, z: -0.94}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_L upper
+    bone: Leg_Rear_L_1
+    capsule: 1
+    a: {x: -0.3, y: 1.04, z: -0.66}
+    b: {x: -0.81, y: 1.52, z: -1.27}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_L lower
+    bone: Leg_Rear_L_2
+    capsule: 1
+    a: {x: -0.81, y: 1.52, z: -1.27}
+    b: {x: -1.12, y: 0.6, z: -1.86}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_L spike
+    bone: Leg_Rear_L_3
+    capsule: 1
+    a: {x: -1.12, y: 0.6, z: -1.86}
+    b: {x: -1.18, y: 0.05, z: -2.1}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Front_R upper
+    bone: Leg_Front_R_1
+    capsule: 1
+    a: {x: 0.3, y: 1.02, z: -0.02}
+    b: {x: 0.86, y: 1.61, z: -0.12}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Front_R lower
+    bone: Leg_Front_R_2
+    capsule: 1
+    a: {x: 0.86, y: 1.61, z: -0.12}
+    b: {x: 1.12, y: 0.56, z: -0.06}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Front_R spike
+    bone: Leg_Front_R_3
+    capsule: 1
+    a: {x: 1.12, y: 0.56, z: -0.06}
+    b: {x: 1.17, y: 0.05, z: 0.13}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_R upper
+    bone: Leg_Mid_R_1
+    capsule: 1
+    a: {x: 0.36, y: 1.02, z: -0.36}
+    b: {x: 1, y: 1.55, z: -0.7}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_R lower
+    bone: Leg_Mid_R_2
+    capsule: 1
+    a: {x: 1, y: 1.55, z: -0.7}
+    b: {x: 1.42, y: 0.6, z: -0.96}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Mid_R spike
+    bone: Leg_Mid_R_3
+    capsule: 1
+    a: {x: 1.42, y: 0.6, z: -0.96}
+    b: {x: 1.52, y: 0.05, z: -0.94}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_R upper
+    bone: Leg_Rear_R_1
+    capsule: 1
+    a: {x: 0.3, y: 1.04, z: -0.66}
+    b: {x: 0.81, y: 1.52, z: -1.27}
+    radius: 0.13
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_R lower
+    bone: Leg_Rear_R_2
+    capsule: 1
+    a: {x: 0.81, y: 1.52, z: -1.27}
+    b: {x: 1.12, y: 0.6, z: -1.86}
+    radius: 0.09
+    multiplier: 0.7
+    weakSpot: 0
+  - name: Leg_Rear_R spike
+    bone: Leg_Rear_R_3
+    capsule: 1
+    a: {x: 1.12, y: 0.6, z: -1.86}
+    b: {x: 1.18, y: 0.05, z: -2.1}
+    radius: 0.06
+    multiplier: 0.7
+    weakSpot: 0
+  lodHeights:
+  - 0.38
+  - 0.147
+  - 0.012
+  lodReferenceSize: 3.6
+  lodCrossFade: 0.2
