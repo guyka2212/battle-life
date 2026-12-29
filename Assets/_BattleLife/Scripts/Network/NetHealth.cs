@@ -88,15 +88,23 @@ namespace BattleLife.Network
         {
             if (!target || target.IsDead) return;
             float before = target.Current;
-            target.TakeDamage(amount, attacker);
+            // qa #9: credit the attacker when the hit lands, before Died runs: a killing hit can end the match inside
+            // TakeDamage (Battle for Life's last kill), and the end screen and reward call read the kills right there.
+            var c = attacker ? attacker.GetComponent<Combatant>() : null;
+            System.Action<float, GameObject> credit = null;
+            if (c) target.DamagedBy += credit = (dealtNow, _) => Credit(c, dealtNow, target.Current <= 0f);
+            try { target.TakeDamage(amount, attacker); }
+            finally { if (credit != null) target.DamagedBy -= credit; }
             float dealt = before - target.Current;
             if (dealt > 0f) Dealt?.Invoke(attacker, target, dealt, head, target.IsDead);
-            var c = attacker ? attacker.GetComponent<Combatant>() : null;
-            if (c && dealt > 0f)
-            {
-                c.damageDealt += dealt;
-                if (target.IsDead) c.kills++;
-            }
+        }
+
+        /// Adds a landed hit to the attacker's tally.
+        public static void Credit(Combatant c, float dealt, bool killed)
+        {
+            if (!c || dealt <= 0f) return;
+            c.damageDealt += dealt;
+            if (killed) c.kills++;
         }
     }
 }
