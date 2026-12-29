@@ -4,7 +4,7 @@ Run (headless; nothing in the project is changed):
   blender -b --factory-startup -P tools/blender_scripts/remake/check_overlaps.py -- [options]
     --selftest             only check the checker: a clean building must pass, planted faults must be caught
     --site NAME[,NAME]     zA zB zC zD (Zombies), bA bB (Battle for Life, seed 42),
-                           two wide tower (ready-made models), stage (platform and ramp). Default: all
+                           two wide tower (ready-made models), stage (platform and ramp, md's model if --art has it). Default: all
     --art DIR              folder with Walls/ Buildings/ Ground/ Cover/ (default: the shipped art). A file missing
                            there is taken from the shipped art, so new pieces can be tried one at a time
     --lod 0|1|2            detail level to test (default 0)
@@ -315,7 +315,9 @@ def site(name, art, lod):
     elif name in READY:
         k, c, yaw, f = READY[name]; put(S, k, c or (0, 0, 0), yaw, art, lod); G = tiles_zombies((c[0] - f[0] / 2 - 2, c[2] - f[2] / 2 - 2), (c[0] + f[0] / 2 + 2, c[2] + f[2] / 2 + 2)) if c else []
     elif name == "stage":
-        for n, c, s, r in (("Platform", (0, 4, 22), (10, .6, 8), 0), ("PlatformLegA", (-4.5, 2, 22), (1, 4, 1), 0), ("PlatformLegB", (4.5, 2, 22), (1, 4, 1), 0), ("Ramp", (0, 2, 13.6), (4, .5, 9.5), -25)): S.box(n, c, s, r, "WallSkin")
+        own = os.path.exists(os.path.join(art, "Buildings", "SM_Env_Platform_Ramp.fbx"))          # md's platform if the art folder has it, else the four plain boxes
+        if own: put(S, "SM_Env_Platform_Ramp", (0, 0, 22), 0, art, lod)
+        for n, c, s, r in () if own else (("Platform", (0, 4, 22), (10, .6, 8), 0), ("PlatformLegA", (-4.5, 2, 22), (1, 4, 1), 0), ("PlatformLegB", (4.5, 2, 22), (1, 4, 1), 0), ("Ramp", (0, 2, 13.6), (4, .5, 9.5), -25)): S.box(n, c, s, r, "WallSkin")
         G = tiles_zombies((-6, 9), (6, 26)); foc = ((-5, -26, 0), (5, -9, 4.3))
     if foc is None: t = np.concatenate(S.T).reshape(-1, 3); foc = (t.min(0), t.max(0)); foc[0][2] = 0
     for g in G: put(S, g[0], g[1], g[2], art, 0)
