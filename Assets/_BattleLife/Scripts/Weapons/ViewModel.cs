@@ -243,13 +243,14 @@ namespace BattleLife.Weapons
                 rot = Quaternion.Slerp(hipRot, adsRot, k);
                 float kickAmt = Mathf.Lerp(0.35f, 1f, k);   // the fire clip already recoils at the hip
                 pos += bob + new Vector3(0, 0, -0.04f * _kick * kickAmt);
-                rot = Quaternion.Euler(-4f * _kick * kickAmt, 1.5f * _kick * kickAmt * _kickSide, 0) * rot;
+                float tilt = ViewModelMath.KickTilt(k, kickAmt);
+                rot = Quaternion.Euler(-4f * _kick * tilt, 1.5f * _kick * tilt * _kickSide, 0) * rot;
             }
             else
             {
                 var adsPos = new Vector3(0, 0, eyeRelief) - _sight;
                 pos = Vector3.Lerp(hipOffset, adsPos, k) + bob + new Vector3(0, 0, -0.04f * _kick);
-                rot = Quaternion.Slerp(Quaternion.Euler(1.5f, -3f, 0f), Quaternion.identity, k) * Quaternion.Euler(-4f * _kick, 0, 0);
+                rot = Quaternion.Slerp(Quaternion.Euler(1.5f, -3f, 0f), Quaternion.identity, k) * Quaternion.Euler(-4f * _kick * ViewModelMath.KickTilt(k, 1f), 0, 0);
             }
             _pivot.localPosition = pos;
             _pivot.localRotation = rot;
@@ -640,6 +641,13 @@ namespace BattleLife.Weapons
 
         /// The aim curve shared by the zoom, the rig's move onto the sight and md's aimed clips (Ads runs 0..1 over adsTime).
         public static float AdsBlend(float ads) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(ads));
+
+        /// How much of the view gun's recoil tilt is left when fully aimed: the tilt swings the sight off the eye (the
+        /// sniper's scope jumped a quarter of the screen), so aimed it is mostly the push back plus the camera's own kick.
+        public const float AimedKickTilt = 0.2f;
+
+        /// The recoil tilt scale at aim blend `k` (0 hip, 1 aimed), times the hip / aimed kick amount.
+        public static float KickTilt(float k, float kickAmt) => kickAmt * Mathf.Lerp(1f, AimedKickTilt, Mathf.Clamp01(k));
 
         /// The draw: full while it plays, then hands back to idle over 0.1 s.
         public static float EquipWeight(float sinceDraw, float length) =>
