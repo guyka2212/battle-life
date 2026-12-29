@@ -141,7 +141,7 @@ def stair(k):
         for i in range(1, STEPS): x, z = nose(i); e = min(b, x + t); k.quad([(x, -.857, z), (e, -.857, z), (e, .857, z), (x, .857, z)], FLR, (0, 0, 1)); k.quad([(x, -.857, z - r), (x, .857, z - r), (x, .857, z), (x, -.857, z)], ACC if i in (1, STEPS - 1) else MET, (-1, 0, 0))
         k.quad([(a, -.857, -.05), (b, -.857, sl(b) - .30), (b, .857, sl(b) - .30), (a, .857, -.05)], WNS, (0, 0, -1)); k.quad([(b, -.857, sl(b) - .30), (b, .857, sl(b) - .30), (b, .857, nose(STEPS - 1)[1]), (b, -.857, nose(STEPS - 1)[1])], WNS, (1, 0, 0))
     for i in range(1, STEPS if not k.lod else 1):
-        x, z = nose(i); k.rect(x + .012, -.856, min(1.90, x + t + .05), .856, z - .045, z, FLR, "up", b=.008, tag="tread"); k.rect(x, -.80, x + .03, .80, z - .070, z + .0065, ACC if i in (1, STEPS - 1) else MET, "up", b=.005, tag="nose")
+        x, z = nose(i); k.rect(x + .012, -.856, min(1.892, x + t + .05), .856, z - .045, z, FLR, "up", b=.008, tag="tread"); k.rect(x, -.80, x + .03, .80, z - .070, z + .0065, ACC if i in (1, STEPS - 1) else MET, "up", b=.005, tag="nose")
     for s in (-1, 1):
         a, b = sorted((s * .862, s * .918)); q = [(RUN0 - .06, .0), (RUN0 + .30, .0), (1.90, sl(1.90) - .38), (1.90, sl(1.90) + .13), (RUN0 + .06, sl(RUN0 + .06) + .13), (RUN0 - .06, .12)]; k.prism(q, -b, -a, ARM, "out", b=.010, bb=.010, tag="stringer")
         y0, y1 = sorted((s * .918, s * .926)); k.prism([(RUN0 + .55, sl(RUN0 + .55) - .19), (1.55, sl(1.55) - .19), (1.55, sl(1.55) - .11), (RUN0 + .55, sl(RUN0 + .55) - .11)], *((-y1, -y0) if s < 0 else (-y1, -y0)), ACC, "out", b=0, tag="stripe")
@@ -170,7 +170,7 @@ def ivy(k, W, top, seedling, hang=False):
             f = 1 - .55 * i / n
             for j in range(4 if r.random() < f + .25 else 2): leaves.append((p + Vector((r.gauss(0, .10 * f + .03), -r.uniform(.005, .06), r.uniform(-.09, .09))), r.uniform(.045, .085) * (.7 + .5 * f)))
     if k.lod: k.P = []                                                                           # far levels: no stems, fewer and larger leaves
-    want = {0: 10 ** 9, 1: 390, 2: 72}[k.lod]; pick = [leaves[int(i * len(leaves) / want)] for i in range(want)] if len(leaves) > want else leaves; big = min(2.6, math.sqrt(len(leaves) / len(pick)))
+    want = {0: 10 ** 9, 1: 390, 2: 35 if hang else 72}[k.lod]; pick = [leaves[int(i * len(leaves) / want)] for i in range(want)] if len(leaves) > want else leaves; big = min(3.2 if hang and k.lod == 2 else 2.6, math.sqrt(len(leaves) / len(pick)))
     for c, s in pick:
         yaw = r.uniform(-.6, .6); M = Matrix.Translation(c) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(r.uniform(-.75, -.05), 4, "X") @ Matrix.Rotation(r.uniform(-.7, .7), 4, "Y"); s = s * big
         Q = ((-s * .36, .0, s * .52), (-s * .62, .015, -s * .10), (0, -.14 * s, -s * 1.0), (s * .62, .015, -s * .10), (s * .36, .0, s * .52)) if not k.lod else ((-s * .60, .0, s * .25), (0, -.12 * s, -s), (s * .60, .0, s * .25), (0, .02, s * .55)); F_ = [[0, 1, 2], [0, 2, 4], [2, 3, 4]] if not k.lod else [[0, 1, 3], [1, 2, 3]]; v = [M @ Vector(q) for q in Q]

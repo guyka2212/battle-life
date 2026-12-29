@@ -30,9 +30,11 @@ def wall2(k, L):
     big = L == 4; strips(k, L, OUT, split={2: (.54, ARM, ARD), 4: (-.58, ARD, ARM)} if big else None); strips(k, L, INN, True); card(k, *((-1.55, 1.475, -.15, 1.545) if big else (-.70, 1.475, .10, 1.545)), .206, LGT); card(k, *((.25, 1.455, 1.55, 1.565) if big else (.35, 1.455, .75, 1.565)), .206, ACC); card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True)
     if big: card(k, .38, 1.98, 1.42, 2.78, .206, VNT); card(k, -1.62, 2.30, -1.12, 2.65, .206, DEC, r=(.02, .96, .78, 1.48))
 def window2(k, L):
-    w, z1 = (.8, 2.2) if L == 4 else (.5, 2.0); z0 = 1.; e = w + .17; t = z1 + .17; h = (e - .02, z0 - .15, t - .02); strips(k, L, [(a, b, ARD if L == 4 and i == 2 else c) for i, (a, b, c) in enumerate(OUT)], hole=h); strips(k, L, INN, True, h); R = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]; k.ring(R(-e, z0 - .17, e, t), R(-w, z0, w, z1), -.205, .235, MET, tag="frame")
+    w, z1 = (.8, 2.2) if L == 4 else (.5, 2.0); z0 = 1.; e = w + .17; t = z1 + .17; h = (e - .02, z0 - .15, t - .02); strips(k, L, OUT[:2] + [((.185, .42), (.185, .80), ARD), ((.185, .80), (.185, 3.19), ARM)] + OUT[5:], hole=h); strips(k, L, INN, True, h); R = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]; k.ring(R(-e, z0 - .17, e, t), R(-w, z0, w, z1), -.205, .235, MET, tag="frame")
     hood2(k, w + .02, t + .09, .36, .21); card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True); card(k, -w * .8, t + .062, w * .8, t + .088, .26, LGT)
-    if L == 4: [card(k, min(s * 1.42, s * 1.58), 1.10, max(s * 1.42, s * 1.58), 1.95, .206, ACC) for s in (-1, 1)]
+    if L == 4:
+        [card(k, min(s * 1.42, s * 1.58), 1.10, max(s * 1.42, s * 1.58), 1.95, .206, ACC) for s in (-1, 1)]; q = e + .06; zt = t + .42      # green plate over the window, same outline as near by
+        for a, b, c, d in (((-1.97, zt), (1.97, zt), (1.97, 3.13), (-1.97, 3.13)), ((-(q + .035), t + .06), (q + .035, t + .06), (q + .385, zt), (-(q + .385), zt))): k.quad([(x, -.206, z) for x, z in (a, b, c, d)], ARD, (0, -1, 0))
 def door2(k, L):
     w, z1 = .75, 2.4; e = min(1.03, L / 2 - .025); h = (e - .02, 0, 2.66); strips(k, L, OUT, hole=h); strips(k, L, INN, True, h); k.prism([(-e, 0), (-e, 2.68), (e, 2.68), (e, 0), (w, 0), (w, z1), (-w, z1), (-w, 0)], -.215, .262, MET, tag="frame"); hood2(k, w + .12, 2.70, .64, .23)
     card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True)
@@ -59,6 +61,10 @@ def edge2(k, L):
     P = [(.44, -.10), (.44, .36), (.32, .60), (-.155, .60), (-.155, .10)]; C = (ARM, ARM, MET, ARM); h = L / 2
     for a, b, c, n in zip(P, P[1:], C, ((0, -1, 0), (0, -1, .5), (0, 0, 1), (0, 1, 0))): k.quad([(-h, -a[0], a[1]), (h, -a[0], a[1]), (h, -b[0], b[1]), (-h, -b[0], b[1])], c, n)
     k.quad([(-h, -.13, -.10), (h, -.13, -.10), (h, -.44, -.10), (-h, -.44, -.10)], ARM, (0, 0, -1))
+    if k.lod == 2: [card(k, x - .60, .085, x + .60, .175, .465, ACC) for x in ((-1, 1) if L == 4 else (0,))]
+def corner2(k):
+    k.prism(octo(-.50, -.50, .20, .20, .10), -.17, .64, ARM, "up")
+    for (x0, z0, x1, z1), o, c in (((-.33, .06, .03, .40), .522, ACC), ((-.19, .13, -.11, .33), .540, LGT)): card(k, x0, z0, x1, z1, o, c); k.quad([(-o, x0, z0), (-o, x1, z0), (-o, x1, z1), (-o, x0, z1)], c, (-1, 0, 0))
 def stair2(k):
     a, b = RUN0 + .02, 1.90; z = lambda x: sl(x) - .03; k.quad([(a, -.858, z(a)), (b, -.858, z(b)), (b, .858, z(b)), (a, .858, z(a))], FLR, (0, 0, 1)); k.quad([(a + .3, -.858, z(a)), (b, -.858, sl(b) - .30), (b, .858, sl(b) - .30), (a + .3, .858, z(a))], WNS, (0, 0, -1))
     for s in (-1, 1):
@@ -74,4 +80,4 @@ def opening2(k):
     k.move(0, Matrix.Rotation(math.pi, 4, "Z"))
 FAR = {"Wall_2m": lambda k: wall2(k, 2), "Wall_4m": lambda k: wall2(k, 4), "WallWindow_2m": lambda k: window2(k, 2), "WallWindow_4m": lambda k: window2(k, 4), "WallDoor_2m": lambda k: door2(k, 2), "WallDoor_4m": lambda k: door2(k, 4), "Wall_OpenBay_4m": openbay2, "Wall_CornerPillar": pillar2,
        "Building_FloorPlate_2x2": lambda k: box2(k, -1, -1, 1, 1, -.12, .05, FLR, FLR), "Building_FloorPlate_4x4": lambda k: box2(k, -2, -2, 2, 2, -.12, .05, FLR, FLR), "Floor_Slab_2x2": lambda k: box2(k, -1, -1, 1, 1, -.18, .05, FLR, WNS, LIN), "Floor_Slab_4x4": lambda k: box2(k, -2, -2, 2, 2, -.18, .05, FLR, WNS, LIN), "Roof_Deck_2x2": lambda k: box2(k, -1, -1, 1, 1, .02, .30, ROF, WNS, LIN), "Roof_Deck_4x4": lambda k: box2(k, -2, -2, 2, 2, .02, .30, ROF, WNS, LIN),
-       "Roof_Edge_2m": lambda k: edge2(k, 2), "Roof_Edge_4m": lambda k: edge2(k, 4), "Roof_Corner": lambda k: k.prism(octo(-.50, -.50, .20, .20, .10), -.17, .64, ARM, "up"), "Roof_AirUnit": lambda k: box2(k, -.80, -.45, .80, .45, 0, .84, ARM, ARM), "Roof_Hatch": lambda k: box2(k, -.52, -.52, .52, .52, 0, .26, ARD, CON), "Roof_Antenna": antenna2, "Stair_3m5": stair2, "Floor_StairOpening_2x4": opening2}
+       "Roof_Edge_2m": lambda k: edge2(k, 2), "Roof_Edge_4m": lambda k: edge2(k, 4), "Roof_Corner": corner2, "Roof_AirUnit": lambda k: box2(k, -.80, -.45, .80, .45, 0, .84, ARM, ARM), "Roof_Hatch": lambda k: box2(k, -.52, -.52, .52, .52, 0, .26, ARD, CON), "Roof_Antenna": antenna2, "Stair_3m5": stair2, "Floor_StairOpening_2x4": opening2}

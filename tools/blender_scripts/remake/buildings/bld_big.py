@@ -42,6 +42,12 @@ def bunk(k):
         if k.lod < 1: k.rect(-.86, .42, -.50, 1.00, z + .19, z + .265, WNS, "up", b=.028, c=.05)
     if k.lod < 2: [k.pipe([(x, 1.175, .06), (x, 1.175, 1.72)], .016, ACC, 6) for x in (.42, .78)]; [k.pipe([(.42, 1.175, z), (.78, 1.175, z)], .012, ACC, 5) for z in (.40, .72, 1.04)]
 def shelf(k):
+    if k.lod == 2:                                                                               # boards, posts and boxes as the faces one can see from the room
+        Q = lambda q, c, n: k.quad(q, c, n); f = lambda x0, x1, y, z0, z1, c: Q([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], c, (0, 1, 0)); u = lambda x0, x1, y0, y1, z, c: Q([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], c, (0, 0, 1))
+        for z in (.16, .72, 1.28, 1.84): f(-.83, .83, .698, z, z + .03, ACC); u(-.83, .83, .272, .698, z + .03, WNS)
+        for x in (-.83, .83): f(x - .02, x + .02, .71, .045, 1.97, MET)
+        for z, c in ((.19, ARD), (.75, ARM), (1.31, ARD)): f(-.74, .74, .68, z, z + .32, c); u(-.74, .74, .30, .68, z + .32, c); [Q([(s * .74, .30, z), (s * .74, .68, z), (s * .74, .68, z + .32), (s * .74, .30, z + .32)], c, (s, 0, 0)) for s in (-1, 1)]
+        return
     for x in (-.85, .81):
         for y in (.26, .67): k.rect(x, y, x + .04, y + .04, .045, 1.97, MET, "up", b=0)
     for z in (.16, .72, 1.28, 1.84): k.rect(-.83, .272, .83, .698, z, z + .03, WNS, "up", b=.004 if k.lod < 1 else 0, side=ACC)
@@ -70,7 +76,7 @@ def flight(k, M, rails):
     """15 steps of 0.20 x 0.30 m, 1.2 m wide, rising from the origin to x = 4.5, z = 3.0; rails = sides (+-1) with a hand rail"""
     i = len(k.P); S = lambda x: x * 2 / 3; E = 4.494
     if k.lod < 2:
-        for j in range(15): x = .3 * j; k.rect(x - .012, -.535, min(E, x + .294), .535, .2 * (j + 1) - .045, .2 * (j + 1), FLR if j not in (0, 14) else ACC, "up", b=.008, side=MET)
+        for j in range(15): x = .3 * j; k.rect(x - .012, -.545, min(E, x + .294), .545, .2 * (j + 1) - .045, .2 * (j + 1), FLR if j not in (0, 14) else ACC, "up", b=.008, side=MET)
     else: k.quad([(0, -.54, .12), (E, -.54, 3.0), (E, .54, 3.0), (0, .54, .12)], FLR, (0, 0, 1)); k.quad([(0, -.54, .0), (E, -.54, 2.86), (E, .54, 2.86), (0, .54, .0)], WNS, (0, 0, -1))
     for s in (-1, 1):
         a, b = sorted((s * .541, s * .598)); k.prism([(-.05, 0), (.34, 0), (E, S(E) - .24), (E, S(E) + .10), (4.36, S(4.36) + .30 - .10), (-.05, .28)], -b, -a, ARM, "out", b=.010, bb=.010, tag="stringer")
@@ -98,6 +104,8 @@ def tower(k):
     k.rect(-2.25, -2.25, 2.25, 2.25, 5.78, Z, FLR, "up", b=.014, side=ARM, back=LIN)
     if k.lod < 2:
         for f in range(4): i = len(k.P); k.rect(-1.6, 5.85, 1.6 if f != 2 else .6, 5.91, 2.24, 2.262, LGT, b=0) if f != 2 else k.rect(-.6, 5.85, 1.9, 5.91, 2.24, 2.262, LGT, b=0); k.move(i, Rz(90 * f))
+    else:
+        for f in range(4): i = len(k.P); card(k, -1.6 if f != 2 else -.6, 5.845, 1.6 if f != 2 else 1.9, 5.915, 2.268, LGT); k.move(i, Rz(90 * f))
     railing(k, (-P, -P), (P, -P), Z); railing(k, (P, -P), (P, P), Z, dz=.005); railing(k, (-P, P), (-P, -P), Z, dz=.005); railing(k, (.95, P), (-P, P), Z)
     for x0, z0, x1, z1, r in ((-.42, .24, .42, .72, (.02, .96, .78, 1.48)),): k.rect(x0 - .75 * 0, Z + z0, x1, Z + z1, P + .015, P + .040, MET, b=.006, tag="sign"); k.P[-1]["m"][-1] = DEC; k.P[-1]["uv"][len(k.P[-1]["f"]) - 1] = decaluv(k.P[-1], r)
     C = Z + 2.6                                                                                  # roof
@@ -107,6 +115,9 @@ def tower(k):
     if k.lod < 2:
         k.rect(-.9, -.06, .9, .06, C - .04, C + .03, WRM, "up", b=0)
         for f in range(4): i = len(k.P); k.rect(-1.5, C + .055, 1.5, C + .125, P + .29, P + .312, ACC if f % 2 else LGT, b=0); k.move(i, Rz(90 * f))
+    else:
+        k.quad([(-.9, -.06, C - .02), (.9, -.06, C - .02), (.9, .06, C - .02), (-.9, .06, C - .02)], WRM, (0, 0, -1))
+        for f in range(4): i = len(k.P); card(k, -1.5, C + .05, 1.5, C + .13, P + .318, ACC if f % 2 else LGT); k.move(i, Rz(90 * f))
     x, y = P - .75, -P + .75; k.rect(x - .14, y - .14, x + .14, y + .14, C + .24, C + .36, MET, "up", b=.012); k.pipe([(x, y, C + .30), (x, y, 9.95)], .022, MET, 6); k.rect(x - .035, y - .035, x + .035, y + .035, 9.93, 10.0, LGT, "up", b=0)
     fx, sw, ly, fy = -4.1, 1.2, 2.4, 3.0; flight(k, T_((fx, -2.1, 0)) @ Rz(90), (1,)); flight(k, T_((fx + sw / 2, fy, 3.0)), (1,))      # first flight up +y, second along +x
     k.rect(fx - .6, ly, fx + .6, ly + sw, 2.80, 3.0, FLR, "up", b=.012, side=ARM, back=LIN); k.rect(1.0, 2.256, P + .05, fy + .6, 5.78, Z, FLR, "up", b=.012, side=ARM, back=LIN)
@@ -126,20 +137,25 @@ def platform(k):
         k.prism([(x - s * .45, 3.02), (x - s * 1.9, 3.74), (x - s * .45, 3.74)], -.16, .16, ARD, "out", b=.012, bb=.012)
         if k.lod < 2:
             for a in range(4): i = len(k.P); k.rect(-.035, .7, .035, 2.7, .49, .512, LGT, b=0); k.rect(-.26, 2.86, .26, 3.06, .49, .518, ACC, b=.006, c=.04); k.move(i, Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.pi / 2 * a, 4, "Z"))
+        else:
+            for a in range(4): i = len(k.P); card(k, -.035, .7, .035, 2.7, .518, LGT); card(k, -.26, 2.86, .26, 3.06, .522, ACC); k.move(i, Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.pi / 2 * a, 4, "Z"))
     for a, L in ((0, 5), (90, 4), (180, 5), (270, 4)):                                           # number boards and light on the rim
         i = len(k.P); w = 4. if L == 5 else 5.; xb = 0 if a != 180 else 3.3; k.rect(xb - 1.0, 3.83, xb + 1.0, 4.16, w - .01, w + .018, MET, b=.006, tag="sign"); k.P[-1]["m"][-1] = DEC; k.P[-1]["uv"][len(k.P[-1]["f"]) - 1] = decaluv(k.P[-1], (.02, .42, 1.98, .86))
         if k.lod < 2: [k.rect(min(s * (xb + 1.3), s * (L - .4)), 3.93, max(s * (xb + 1.3), s * (L - .4)), 4.0, w - .01, w + .012, LGT, b=0) for s in (-1, 1) if a != 180]
+        else: [card(k, min(s * (xb + 1.3), s * (L - .4)), 3.93, max(s * (xb + 1.3), s * (L - .4)), 4.0, w + .018, LGT) for s in (-1, 1) if a != 180]
         k.move(i, Matrix.Rotation(math.radians(a), 4, "Z"))
     z = lambda y, t=0.: T * (4 + R_ - y) / R_ - t; y0, y1 = 4.004, 4 + R_
     def slab(x0, x1, t0, t1, cell, side=None): e = R_ / T; k.prism([(y1 - t0 * e, 0), (y0, z(y0, t0)), (y0, z(y0, t1)), (y1 - t1 * e, 0)], x0, x1, cell, "along", b=0, side=side, back=cell)
     if d0:
         slab(-1.87, 1.87, .03, .30, WNS); N = 6
         for j in range(N):                                                                       # tread plates
-            a, b = y0 + (y1 - .12 - y0) * j / N, y0 + (y1 - .12 - y0) * (j + 1) / N - .012; k.prism([(a, z(a)), (b, z(b)), (b, z(b, .05)), (a, z(a, .05))], -1.865, 1.865, FLR, "along", b=0)
+            a, b = y0 + (y1 - .12 - y0) * j / N, y0 + (y1 - .12 - y0) * (j + 1) / N - .012; k.prism([(a, z(a)), (b, z(b)), (b, z(b, .05)), (a, z(a, .05))], -1.862, 1.862, FLR, "along", b=0)
     else: slab(-1.87, 1.87, 0, .30, FLR)
     for s in (-1, 1): a, b = sorted((s * 1.875, s * 2.0)); slab(a, b, 0, .42, ACC)
     if k.lod < 2:
         for s in (-1, 1): a, b = sorted((s * 1.99, s * 2.014)); e = lambda y: z(y, .24); k.prism([(5.2, e(5.2)), (11.2, e(11.2)), (11.2, e(11.2) + .07), (5.2, e(5.2) + .07)], a, b, LGT, "along", b=0)
+    else:
+        for s in (-1, 1): e = lambda y: z(y, .24); k.quad([(s * 2.018, 5.2, e(5.2)), (s * 2.018, 11.2, e(11.2)), (s * 2.018, 11.2, e(11.2) + .07), (s * 2.018, 5.2, e(5.2) + .07)], LGT, (s, 0, 0))
     for s in (-1, 1): k.rect(s * 1.85 - .09, 8.31, s * 1.85 + .09, 8.49, .05, z(8.5, .35), MET, "up", b=0); k.rect(s * 1.85 - .2, 8.2, s * 1.85 + .2, 8.6, -.05, .10, CON, "up", b=.02)
 # ---- ready-made buildings
 def unity(pos, yaw):                                                                             # Unity place -> Blender matrix
@@ -170,4 +186,4 @@ def assemble(items, lod):
     return K
 PIECES.update({"Wall_OpenBay_4m": ("Walls", openbay), "Roof_DeckBroken_4x4": ("Buildings", deckbroken), "Rubble_2m": ("Buildings", rubble), "Room_Desk": ("Buildings", desk), "Room_Bunk": ("Buildings", bunk), "Room_Shelf": ("Buildings", shelf), "Room_Crates": ("Buildings", crates), "WatchTower": ("Buildings", tower), "Platform_Ramp": ("Buildings", platform)})
 READYMADE = ("Outpost_TwoStory", "Outpost_Wide")
-LIMIT = {"Wall_4m": (400, 60), "WallWindow_4m": (400, 140), "Wall_2m": (200, 36), "WallWindow_2m": (200, 100), "WallDoor_4m": (450, 110), "WallDoor_2m": (450, 110), "WallDamaged_4m": (600, 100), "WallDamaged_2m": (600, 100), "Wall_CornerPillar": (140, 36), "Stair_3m5": (700, 90), "Floor_StairOpening_2x4": (250, 40), "Ivy_Climb_A": (800, 150), "Ivy_Climb_B": (800, 150), "Ivy_Hang": (800, 150), **{n: (60, 12) for n in ("Building_FloorPlate_2x2", "Building_FloorPlate_4x4", "Floor_Slab_2x2", "Floor_Slab_4x4", "Roof_Deck_2x2", "Roof_Deck_4x4", "Roof_Edge_2m", "Roof_Edge_4m")}}
+LIMIT = {"Wall_4m": (400, 60), "WallWindow_4m": (400, 140), "Wall_2m": (200, 36), "WallWindow_2m": (200, 100), "WallDoor_4m": (450, 110), "WallDoor_2m": (450, 110), "WallDamaged_4m": (600, 100), "WallDamaged_2m": (600, 100), "Wall_CornerPillar": (140, 36), "Stair_3m5": (700, 90), "Floor_StairOpening_2x4": (250, 40), "Ivy_Climb_A": (800, 150), "Ivy_Climb_B": (800, 150), "Ivy_Hang": (800, 150), **{n: (60, 12) for n in ("Building_FloorPlate_2x2", "Building_FloorPlate_4x4", "Floor_Slab_2x2", "Floor_Slab_4x4", "Roof_Deck_2x2", "Roof_Deck_4x4", "Roof_Edge_2m")}, "Roof_Edge_4m": (60, 14)}
