@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BattleLife.Characters;
 using BattleLife.Core;
 using UnityEngine;
@@ -92,6 +93,7 @@ namespace BattleLife.Zombies
                 case ZombieType.Runner: z.moneyReward = 90; z.attackDamage = 9; break;
                 case ZombieType.Tank:   z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
             }
+            agent.stoppingDistance = StopDistance(z.attackRange, agent.radius);   // qa #4: stop short, swing from there
             return z;
         }
 
@@ -129,6 +131,7 @@ namespace BattleLife.Zombies
                 if (_target && _agent.isOnNavMesh) _agent.SetDestination(_target.position);
             }
             if (!_target) return;
+            KeepOffPlayers();
 
             float dist = AttackDistance(transform.position, _target.position);
             if (dist <= attackRange && Time.time >= _nextAttack && ClearLine(transform.position, _target.position, transform, _target))
@@ -141,6 +144,48 @@ namespace BattleLife.Zombies
                 if (hitDelay <= 0f) Land(_target);
                 else { _swingTarget = _target; _swing.Start(Time.time, hitDelay); }
             }
+        }
+
+        // ------------------------------------------------------------------ qa #4: no shoving
+        /// The player's capsule radius (GrayboxBuilder) and the gap a zombie keeps from it.
+        public const float PlayerRadius = 0.35f, PersonalSpace = 0.15f;
+
+        /// Where the agent stops: well inside the attack range (so it still swings and hits), never closer than
+        /// touching distance (so its body never walks into the player's controller, which would push the player).
+        public static float StopDistance(float attackRange, float agentRadius) =>
+            Mathf.Max(agentRadius + PlayerRadius + PersonalSpace, attackRange - 0.6f);
+
+        /// The velocity with the part that walks into a player removed, once closer than touching distance.
+        /// Sideways stays, so a crowd still flows around the player.
+        public static Vector3 WithoutPush(Vector3 velocity, Vector3 self, Vector3 player, float agentRadius)
+        {
+            var to = player - self; to.y = 0f;
+            float d = to.magnitude, minGap = agentRadius + PlayerRadius + PersonalSpace;
+            if (d >= minGap || d < 1e-4f) return velocity;
+            var dir = to / d;
+            float inward = Vector3.Dot(velocity, dir);
+            if (inward > 0f) velocity -= dir * inward;
+            // already overlapping: step back out a little instead of standing in the player
+            velocity -= dir * Mathf.Clamp01((minGap - d) / minGap) * 1.5f;
+            return velocity;
+        }
+
+        static readonly List<Transform> s_Players = new();
+        static int s_PlayersFrame = -1;
+
+        void KeepOffPlayers()
+        {
+            if (!_agent.isOnNavMesh) return;
+            if (s_PlayersFrame != Time.frameCount)
+            {
+                s_PlayersFrame = Time.frameCount;
+                s_Players.Clear();
+                foreach (var p in GameObject.FindGameObjectsWithTag("Player")) s_Players.Add(p.transform);
+            }
+            var v = _agent.velocity;
+            var before = v;
+            foreach (var p in s_Players) if (p) v = WithoutPush(v, transform.position, p.position, _agent.radius);
+            if (v != before) _agent.velocity = v;
         }
 
         /// A player who gets this far out of reach (or behind cover) during the wind-up dodges the claw.
