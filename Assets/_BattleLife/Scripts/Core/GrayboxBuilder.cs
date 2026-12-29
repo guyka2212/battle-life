@@ -68,12 +68,14 @@ namespace BattleLife.Core
             }
         }
 
-        public static void Cover(Transform parent, System.Random rng, float half, int count, float keepClearRadius)
+        public static void Cover(Transform parent, System.Random rng, float half, int count, float keepClearRadius, Rect[] lanes = null)
         {
             for (int i = 0; i < count; i++)
             {
                 var pos = new Vector3((float)(rng.NextDouble() * 2 - 1) * (half - 8), 0, (float)(rng.NextDouble() * 2 - 1) * (half - 8));
                 if (pos.magnitude < keepClearRadius || InsideBuilding(pos, 1.5f)) continue;
+                // a lane kept open for the big ones: no cover there, and the yaw draw is still taken so nothing else moves
+                if (InLane(pos, lanes)) { rng.NextDouble(); continue; }
                 bool longWall = i % 3 == 0;
                 if (EnvironmentKit.Load())
                 {
@@ -86,6 +88,18 @@ namespace BattleLife.Core
                 c.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
             }
         }
+
+        /// True when `pos` (flat) lies in one of the lanes (x, z rectangles), widened by a cover piece's half size (2 m).
+        public static bool InLane(Vector3 pos, Rect[] lanes, float margin = CoverHalf)
+        {
+            if (lanes == null) return false;
+            foreach (var r in lanes)
+                if (pos.x > r.xMin - margin && pos.x < r.xMax + margin && pos.z > r.yMin - margin && pos.z < r.yMax + margin) return true;
+            return false;
+        }
+
+        /// Half the longest cover piece (the 4 m long wall).
+        public const float CoverHalf = 2f;
 
         public static void Grass(Transform parent, System.Random rng, float half, int count)
         {

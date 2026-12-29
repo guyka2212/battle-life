@@ -376,10 +376,11 @@ namespace BattleLife.Core
                     if (rng.NextDouble() < 0.18 && IsFree(c, 1f, 1f)) { Place(grass, rng.NextDouble() < 0.6 ? "Bush_Green" : "Bush_Dry", c, rng.Next(360)); Reserve(c, 1f); }
                 }
 
-            // Street lights along the streets, arms over the road (the arm is the model's -Z).
+            // Street lights along the streets, arms over the road (the arm is the model's -Z). The one at the south end of
+            // zA's east alley stands 1.3 m further east so the giant fits past it (GrayboxArena.GiantLanes).
             var lights = new (Vector3 p, float yaw)[]
             {
-                (new(7.5f, 0, -30), 90), (new(-7.5f, 0, -22), -90), (new(7.5f, 0, -16), 90), (new(-7.5f, 0, 8), -90),
+                (new(7.5f, 0, -30), 90), (new(-7.5f, 0, -22), -90), (new(7.5f, 0, -16), 90), (new(-6.2f, 0, 8), -90),
                 (new(7.5f, 0, 30), 90), (new(-7.5f, 0, 34), -90), (new(-20, 0, 3.5f), 0), (new(22, 0, 3.5f), 0),
                 (new(-30, 0, -11.5f), 180), (new(30, 0, -11.5f), 180),
             };
