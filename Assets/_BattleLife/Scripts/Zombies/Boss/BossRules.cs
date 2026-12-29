@@ -80,6 +80,24 @@ namespace BattleLife.Zombies
         }
 
         /// Is a point (boss-local x right, z forward) inside a sweep / reach box?
+        /// Entrance spot score: seen by the players first (in view counts most), then 15-30 m away, a little
+        /// further in is nicer; never landing on anyone.
+        public static float EntryScore(float nearestPlayer, float extra, int playersWhoSee, int playersLooking, float landRadius)
+        {
+            float score = -Mathf.Abs(Mathf.Clamp(nearestPlayer, 15f, 30f) - nearestPlayer) + extra * 0.5f
+                          + playersWhoSee * 6f + playersLooking * 8f;
+            if (nearestPlayer < landRadius + 2f) score -= 100f;
+            return score;
+        }
+
+        /// Within half-angle degrees of where the viewer looks (flat).
+        public static bool InView(Vector3 forward, Vector3 toTarget, float halfAngle)
+        {
+            forward.y = 0f; toTarget.y = 0f;
+            if (forward.sqrMagnitude < 1e-4f || toTarget.sqrMagnitude < 1e-4f) return false;
+            return Vector3.Angle(forward, toTarget) <= halfAngle;
+        }
+
         /// The shockwave misses a player who is rolling (own motor or the owner's synced roll flag) or off the ground.
         public static bool DodgesShockwave(bool localRolling, bool remoteRollFlag, bool grounded) =>
             localRolling || remoteRollFlag || !grounded;

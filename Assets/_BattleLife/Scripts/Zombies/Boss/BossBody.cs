@@ -58,6 +58,7 @@ namespace BattleLife.Zombies
         {
             Profile = p;
             Health = gameObject.GetOrAdd<Health>();
+            gameObject.GetOrAdd<BossEntranceFx>();   // roar, thud and shake of the entrance, on every peer
             var rb = gameObject.GetOrAdd<Rigidbody>();
             rb.isKinematic = true; rb.useGravity = false;
 

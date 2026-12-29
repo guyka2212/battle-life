@@ -132,8 +132,14 @@ namespace BattleLife.Zombies
             var profile = BossFor(Stage);
             if (!profile) { Debug.LogWarning("[Zombies] no boss profile (Resources/Boss_Colossus)"); return null; }
             BossNav.Ensure(profile);
-            var players = new List<Vector3>();
-            foreach (var p in GameObject.FindGameObjectsWithTag("Player")) players.Add(p.transform.position);
+            var players = new List<BossAI.Viewer>();
+            foreach (var p in GameObject.FindGameObjectsWithTag("Player"))
+            {
+                // the local player's camera looks where they look; others face where they look (yaw is synced)
+                var look = p.TryGetComponent<BattleLife.Player.PlayerCameraRig>(out var rig) && rig.enabled && rig.Cam
+                    ? rig.Cam.transform.forward : p.transform.forward;
+                players.Add(new BossAI.Viewer { position = p.transform.position, forward = look });
+            }
             var entry = BossAI.PickEntry(profile, wallInnerHalf, players);
             int count = Networked ? Mathf.Max(1, NetworkManager.Singleton.ConnectedClientsIds.Count) : 1;
             var prefab = Networked ? NetBootstrap.Prefab("NetBoss") : null;

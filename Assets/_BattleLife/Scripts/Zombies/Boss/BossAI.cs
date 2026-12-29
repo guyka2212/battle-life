@@ -565,7 +565,20 @@ namespace BattleLife.Zombies
 
         /// Where to climb in: one of 12 places along the four walls whose landing (slid in up to maxExtra) is on the
         /// boss's mesh and joined to the arena, preferring 15-30 m from the nearest player and the longest slide.
+        /// A player for the entrance choice: where they stand and where they look.
+        public struct Viewer { public Vector3 position, forward; }
+
+        /// Positions only (no view): the old choice by distance.
         public static Entry PickEntry(BossProfile p, float wallInnerHalf, IReadOnlyList<Vector3> players)
+        {
+            var v = new List<Viewer>();
+            foreach (var q in players) v.Add(new Viewer { position = q, forward = Vector3.zero });
+            return PickEntry(p, wallInnerHalf, v);
+        }
+
+        /// qa #5: prefer a spot the players really see him come over: the wall top and the landing point in a clear
+        /// line from their eyes, and inside their view. Distance 15-30 m still counts, and never on top of anyone.
+        public static Entry PickEntry(BossProfile p, float wallInnerHalf, IReadOnlyList<Viewer> players)
         {
             var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
             Entry best = default; float bestScore = float.MinValue; bool found = false;
@@ -579,11 +592,20 @@ namespace BattleLife.Zombies
                     {
                         var land = start - n * extra;
                         if (BossNav.Built && (!BossNav.Sample(land, 0.7f, out var on) || !BossNav.Connected(on, Vector3.zero))) continue;
-                        float near = float.MaxValue;
-                        foreach (var q in players) near = Mathf.Min(near, Vector3.Distance(Flat(q), Flat(land)));
+                        float near = float.MaxValue; int sees = 0, inView = 0;
+                        var top = start + n * p.entranceRootFromWall * 0.6f + Vector3.up * 9f;   // where he shows over the wall
+                        var body = land + Vector3.up * 3f;
+                        foreach (var q in players)
+                        {
+                            near = Mathf.Min(near, Vector3.Distance(Flat(q.position), Flat(land)));
+                            var eye = q.position + Vector3.up * 1.6f;
+                            bool clear = ZombieAI.Unblocked(eye, body, null, null) || ZombieAI.Unblocked(eye, top, null, null);
+                            if (!clear) continue;
+                            sees++;
+                            if (q.forward.sqrMagnitude > 0.01f && BossRules.InView(q.forward, body - eye, 55f)) inView++;
+                        }
                         if (players.Count == 0) near = 20f;
-                        float score = -Mathf.Abs(Mathf.Clamp(near, 15f, 30f) - near) + extra * 0.5f + Random.value;
-                        if (near < p.entranceLandRadius + 2f) score -= 100f;
+                        float score = BossRules.EntryScore(near, extra, sees, inView, p.entranceLandRadius) + Random.value;
                         if (score > bestScore) { bestScore = score; best = new Entry { start = start, forward = -n, extra = extra }; found = true; }
                         break;
                     }

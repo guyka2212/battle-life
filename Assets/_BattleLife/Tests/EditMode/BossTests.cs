@@ -173,5 +173,32 @@ namespace BattleLife.Tests
             BattleLife.Characters.CharacterAnimMath.UnpackState(packed, out int flags, out _);
             Assert.AreNotEqual(0, flags & BattleLife.Characters.CharacterAnimMath.FlagRoll);
         }
+    
+        [Test]
+        public void Entrance_PrefersASpotThePlayerSees()
+        {
+            // same distance: seen and in view beats seen, beats hidden; landing on a player never wins
+            float hidden = BossRules.EntryScore(25f, 3f, 0, 0, 4f);
+            float seen = BossRules.EntryScore(25f, 3f, 1, 0, 4f);
+            float looking = BossRules.EntryScore(25f, 3f, 1, 1, 4f);
+            Assert.Greater(seen, hidden + 2f);
+            Assert.Greater(looking, seen + 2f);
+            Assert.Greater(BossRules.EntryScore(35f, 0f, 1, 1, 4f), BossRules.EntryScore(22f, 6f, 0, 0, 4f), "a seen spot beats a better distance");
+            Assert.Less(BossRules.EntryScore(3f, 6f, 1, 1, 4f), hidden, "never on top of anyone");
+            Assert.IsTrue(BossRules.InView(Vector3.forward, new Vector3(1f, 5f, 2f), 55f));
+            Assert.IsFalse(BossRules.InView(Vector3.forward, Vector3.back, 55f));
+        }
+
+        [Test]
+        public void Entrance_SoundComesFromHisDirection_AndShakeFadesWithDistance()
+        {
+            var listener = Vector3.zero; var boss = new Vector3(0f, 0f, 40f);
+            var at = BossEntranceFx.SoundPointFrom(listener, boss);
+            Assert.AreEqual(BossEntranceFx.SoundDistance, at.magnitude, 1e-3f);
+            Assert.Greater(Vector3.Dot(at.normalized, boss.normalized), 0.999f);
+            Assert.AreEqual(new Vector3(3f, 0f, 4f), BossEntranceFx.SoundPointFrom(listener, new Vector3(3f, 0f, 4f)));
+            Assert.Greater(BossEntranceFx.ShakeFor(8f), BossEntranceFx.ShakeFor(30f));
+            Assert.Greater(BossEntranceFx.ShakeFor(60f), 0.2f);
+        }
     }
 }
