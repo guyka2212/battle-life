@@ -88,6 +88,14 @@ if STAGE == "rig":
                 for i in idx: g.add([int(i)], float(X[i, j]), 'REPLACE')
         o.data.materials.clear(); o.data.materials.append(M_); o["piece"] = n
     j = join_copy(list(OB.values()), NAME + "_LOD0", coll); n0_ = len(j.data.polygons); j.data.validate(); result["double faces removed"] = n0_ - len(j.data.polygons); j.parent = rig; m = j.modifiers.new("Armature", 'ARMATURE'); m.object = rig
+    # the standing stance (arms held in, feet wide) becomes the rest pose of skeleton, model and pieces, so he never shows with crossing limbs. The old matrices stay in rig["bind"]: brood_motion.py is written from there
+    exec(open(D + "brood_motion.py", encoding="utf-8").read()); S_ = solve({}); rig["bind"] = {n: RM[n].ravel().tolist() for n in NB}; apply(trs(S_)); ARMED = [j] + list(OB.values())
+    for o in OB.values(): m = o.modifiers.new("Armature", 'ARMATURE'); m.object = rig
+    bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get(); NEW = [bpy.data.meshes.new_from_object(o.evaluated_get(dg_), preserve_all_data_layers=True, depsgraph=dg_) for o in ARMED]
+    for o, me_ in zip(ARMED, NEW): nm_ = o.data.name; o.data = me_; me_.name = nm_
+    for o in OB.values(): o.modifiers.clear()
+    activate(rig); bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.select_all(action='SELECT'); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode='OBJECT'); result["rest = stance, error mm"] = round(1000 * max(float(np.abs(np.array(b.matrix_local) - S_[b.name] @ RM[b.name]).max()) for b in rig.data.bones), 4)
+    for b in rig.pose.bones: b.matrix_basis.identity()
     for o in OB.values(): o.name = "ZB_" + o.name; o.hide_render = True; o.hide_set(True)
     cg = [len(v.groups) for v in j.data.vertices]; result.update(tris=len(j.data.polygons), verts=len(j.data.vertices), bones=len(rig.data.bones), influences=[min(cg), max(cg)], groups_without_bone=[g.name for g in j.vertex_groups if g.name not in rig.data.bones])
     c = arr(j.data, "vertices", "co", 3); result["size"] = [np.round(c.min(0), 3).tolist(), np.round(c.max(0), 3).tolist()]
