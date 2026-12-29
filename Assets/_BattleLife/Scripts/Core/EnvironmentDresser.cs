@@ -13,8 +13,9 @@ namespace BattleLife.Core
     {
         public const float Storey = 3.5f;
         public const float Tile = 4f;
-        /// Two-story outpost, model space: top of the stairs and the upper floor next to it.
-        public static readonly Vector3 TwoStoryLanding = new(-3.2f, 3.5f, -3.1f), TwoStoryUpper = new(-2.3f, 3.5f, -1.2f);
+        /// Two-story outpost (md's remade kit), model space: the stair foot (its bottom step runs out at x 2.5, between
+        /// the rail posts and the window wall) and the ground floor beside it.
+        public static readonly Vector3 TwoStoryStairFoot = new(3.2f, 0f, -1f), TwoStoryGround = new(3.2f, 0f, -3f);
 
         /// The kit when md's art has been built, else null (pure graybox).
         public static EnvironmentKit Kit => EnvironmentKit.Load();
@@ -332,11 +333,12 @@ namespace BattleLife.Core
             GrayboxBuilder.Buildings.Add(RotatedBounds(pos, footprint, yaw));
             if (id == "Outpost_TwoStory")
             {
-                // The stair landing and the upper floor are split by the railing's end once the NavMesh is
-                // eroded by the agent radius: a short level link lets zombies and bots follow players upstairs.
+                // The stair foot is reached through a 1.2 m gap between the rail posts and the window wall, which the
+                // NavMesh closes once eroded by the agent radius: a short level link lets zombies and bots follow
+                // players upstairs (the stair and the whole upper floor are one piece on the mesh).
                 var link = go.AddComponent<Unity.AI.Navigation.NavMeshLink>();
-                link.startPoint = TwoStoryLanding;
-                link.endPoint = TwoStoryUpper;
+                link.startPoint = TwoStoryStairFoot;
+                link.endPoint = TwoStoryGround;
                 link.width = 1f;
                 link.bidirectional = true;
             }
