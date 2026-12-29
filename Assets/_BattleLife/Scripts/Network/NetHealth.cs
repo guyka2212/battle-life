@@ -13,6 +13,7 @@ namespace BattleLife.Network
         readonly NetworkVariable<bool> _dead = new(false);
 
         Health _health;
+        bool _dirty;
 
         public Health Health => _health ? _health : _health = GetComponent<Health>();
 
@@ -28,8 +29,11 @@ namespace BattleLife.Network
             {
                 Health.IsReplica = true;
                 Apply();
-                _current.OnValueChanged += (_, _) => Apply();
-                _dead.OnValueChanged += (_, _) => Apply();
+                // NGO calls OnValueChanged while it is still reading the message, so the other two values can be
+                // stale at that moment (a new max read after the new health). Apply once the whole message is in.
+                _current.OnValueChanged += (_, _) => _dirty = true;
+                _max.OnValueChanged += (_, _) => _dirty = true;
+                _dead.OnValueChanged += (_, _) => _dirty = true;
             }
         }
 
@@ -37,6 +41,7 @@ namespace BattleLife.Network
         {
             // Regen happens on the host; keep the copy current.
             if (IsServer && IsSpawned && Mathf.Abs(_current.Value - Health.Current) > 0.5f) Push();
+            else if (_dirty && !IsServer) { _dirty = false; Apply(); }
         }
 
         void Push()

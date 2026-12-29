@@ -4,6 +4,8 @@
     "references": [
         "BattleLife.Runtime",
         "BattleLife.Editor",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
