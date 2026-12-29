@@ -118,7 +118,7 @@ namespace BattleLife.Tests
         {
             Assert.AreEqual(2.0f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker), "md's remade Walker walk (json speed 2.0)");
             Assert.AreEqual(2.4f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Runner));
-            Assert.AreEqual(0.7f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Tank));
+            Assert.AreEqual(1.6f, CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Tank), "md's remade Tank walk (json speed 1.6)");
             Assert.AreEqual(1.35f, CharacterAnimator.SoldierClipSpeed, "md's walk v2 natural speed");
             Assert.AreEqual(1.2f, CharacterAnimMath.ClipSpeedOr(1.2f, 9f));
             Assert.AreEqual(9f, CharacterAnimMath.ClipSpeedOr(0f, 9f), "unmeasured -> default");
@@ -137,6 +137,8 @@ namespace BattleLife.Tests
             // md's remade Walker walks at rate 1 at the AI's 2 m/s: its measured walk must say so
             int w = System.Array.FindIndex(a.zombies, z => z.name == "SK_Zombie_Walker");
             Assert.AreEqual(ZombieAI.MoveSpeed(ZombieType.Walker), a.zombieWalkSpeeds[w], 0.2f, "Walker plays at rate ~1");
+            int t = System.Array.FindIndex(a.zombies, z => z.name == "SK_Zombie_Tank");
+            Assert.AreEqual(ZombieAI.MoveSpeed(ZombieType.Tank), a.zombieWalkSpeeds[t], 0.16f, "remade Tank plays at rate ~1");
             Assert.AreEqual(1.35f, a.soldierWalkSpeed, 0.15f, "soldier walk");
         }
 

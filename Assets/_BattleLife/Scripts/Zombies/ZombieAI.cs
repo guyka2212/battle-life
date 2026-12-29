@@ -19,6 +19,11 @@ namespace BattleLife.Zombies
         /// Seconds from the start of the swing to the claw landing (md's attack clip hit_second); 0 = at once (types
         /// without an attack clip). Same damage and interval: only when it lands moves.
         public float hitDelay;
+        /// How far past the attack range a target can step during the wind-up and still be hit (per type).
+        public float swingReachGrace = SwingReachGrace;
+        /// A full-body strike (the Tank): the agent stands still this long from the start of the swing.
+        public float holdDuringSwing;
+        float _holdUntil;
         Swing _swing;
         Transform _swingTarget;
 
@@ -86,12 +91,16 @@ namespace BattleLife.Zombies
             var z = root.AddComponent<ZombieAI>();
             z.type = type;
             z.hitDelay = root.TryGetComponent<CharacterAnimator>(out var ca) ? ca.AttackHitSeconds : 0f;
+            if (ca && ca.FullBodyAttack) z.holdDuringSwing = ca.AttackLength;
             agent.speed = MoveSpeed(type);
             switch (type)
             {
                 case ZombieType.Walker: z.moneyReward = 60; break;
                 case ZombieType.Runner: z.moneyReward = 90; z.attackDamage = 9; break;
-                case ZombieType.Tank:   z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f; break;
+                case ZombieType.Tank:
+                    z.moneyReward = 250; z.attackDamage = 30; z.attackRange = 2.2f;
+                    z.attackInterval = TankAttackInterval; z.swingReachGrace = TankSwingReachGrace;   // md's heavy 1.8 s strike
+                    break;
             }
             agent.stoppingDistance = StopDistance(z.attackRange, agent.radius);   // qa #4: stop short, swing from there
             return z;
@@ -131,12 +140,17 @@ namespace BattleLife.Zombies
                 if (_target && _agent.isOnNavMesh) _agent.SetDestination(_target.position);
             }
             if (!_target) return;
+            // a full-body strike plants the feet: no walking until the swing is over
+            bool holding = Time.time < _holdUntil;
+            if (_agent.isOnNavMesh && _agent.isStopped != holding) { _agent.isStopped = holding; if (holding) _agent.velocity = Vector3.zero; }
+            if (holding) { Face(_target.position); return; }
             KeepOffPlayers();
 
             float dist = AttackDistance(transform.position, _target.position);
             if (dist <= attackRange && Time.time >= _nextAttack && ClearLine(transform.position, _target.position, transform, _target))
             {
                 _nextAttack = Time.time + attackInterval;
+                if (holdDuringSwing > 0f) _holdUntil = Time.time + holdDuringSwing;
                 Attacked?.Invoke(this);
                 CharacterAnimator.PlayZombieAttack(gameObject);
                 // The target picked at the start of the swing takes it when the claw lands (a zombie killed during the
@@ -190,17 +204,22 @@ namespace BattleLife.Zombies
 
         /// A player who gets this far out of reach (or behind cover) during the wind-up dodges the claw.
         public const float SwingReachGrace = 0.6f;
+        /// md's remade Tank: one strike every 1.9 s (clip 1.8 s, hit at 0.75 s), and a tighter dodge window (0.3 m).
+        public const float TankAttackInterval = 1.9f, TankSwingReachGrace = 0.3f;
+
+        /// Damage per second of steady swings.
+        public static float DamagePerSecond(float damage, float interval) => interval > 0f ? damage / interval : 0f;
 
         void Land(Transform target)
         {
-            if (!LandsOn(target, transform.position, attackRange)) return;
+            if (!LandsOn(target, transform.position, attackRange, swingReachGrace)) return;
             if (!ClearLine(transform.position, target.position, transform, target)) return;
             target.GetComponent<IDamageable>()?.TakeDamage(attackDamage, gameObject);
         }
 
         /// The claw still reaches: target alive and within the attack range plus SwingReachGrace.
-        public static bool LandsOn(Transform target, Vector3 self, float range) =>
-            target && !DeadCheck.IsDead(target.gameObject) && AttackDistance(self, target.position) <= range + SwingReachGrace;
+        public static bool LandsOn(Transform target, Vector3 self, float range, float grace = SwingReachGrace) =>
+            target && !DeadCheck.IsDead(target.gameObject) && AttackDistance(self, target.position) <= range + grace;
 
         /// One swing in the air: starts now, lands `delay` later, once.
         public struct Swing
@@ -267,6 +286,13 @@ namespace BattleLife.Zombies
                 if (d < bestD) { bestD = d; best = p.transform; }
             }
             return best;
+        }
+
+        void Face(Vector3 at)
+        {
+            var d = at - transform.position; d.y = 0f;
+            if (d.sqrMagnitude < 1e-4f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 60f * Time.deltaTime);
         }
 
         void OnDied(GameObject killer)

@@ -119,20 +119,28 @@ namespace BattleLife.Tests
             Assert.AreEqual(1f, ZombieAI.MoveSpeed(ZombieType.Walker) / CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Walker), 1e-4f);
         }
 
-        [Test] public void Walker_HasOwnIdleAttackHit_RunnerAndTankBorrowNothing()
+        [Test] public void WalkerAndTank_HaveOwnIdleAttackHit_RunnerBorrowsNothing()
         {
             var a = LobbyAssets.Load();
             int w = System.Array.FindIndex(a.zombies, z => z && z.name == "SK_Zombie_Walker");
-            Assert.GreaterOrEqual(w, 0);
-            Assert.AreEqual("A_Zombie_Idle", a.ZombieIdle(w).name);
-            Assert.AreEqual("A_Zombie_Attack", a.ZombieAttack(w).name);
-            Assert.AreEqual("A_Zombie_Hit", a.ZombieHit(w).name);
+            int t = System.Array.FindIndex(a.zombies, z => z && z.name == "SK_Zombie_Tank");
+            Assert.GreaterOrEqual(w, 0); Assert.GreaterOrEqual(t, 0);
+            foreach (int k in new[] { w, t })
+            {
+                Assert.AreEqual("A_Zombie_Idle", a.ZombieIdle(k).name);
+                Assert.AreEqual("A_Zombie_Attack", a.ZombieAttack(k).name);
+                Assert.AreEqual("A_Zombie_Hit", a.ZombieHit(k).name);
+                Assert.IsFalse(a.ZombieAttack(k).isLooping); Assert.IsFalse(a.ZombieHit(k).isLooping); Assert.IsTrue(a.ZombieIdle(k).isLooping);
+            }
             Assert.AreEqual(0.35f, a.ZombieAttackHit(w), 1e-4f, "md's hit_second");
             Assert.AreEqual(1.6f, a.ZombieDeath(w).length, 0.02f);
-            Assert.IsFalse(a.ZombieAttack(w).isLooping); Assert.IsFalse(a.ZombieHit(w).isLooping); Assert.IsTrue(a.ZombieIdle(w).isLooping);
+            Assert.AreEqual(0.75f, a.ZombieAttackHit(t), 1e-4f, "Tank: md's hit_second");
+            Assert.AreEqual(1.8f, a.ZombieAttack(t).length, 0.02f);
+            Assert.AreEqual(2.2f, a.ZombieDeath(t).length, 0.02f);
+            Assert.AreNotSame(a.ZombieAttack(w), a.ZombieAttack(t), "each its own swing");
             for (int i = 0; i < a.zombies.Length; i++)
             {
-                if (i == w) continue;
+                if (i == w || i == t) continue;
                 Assert.IsNull(a.ZombieIdle(i), a.zombies[i].name); Assert.IsNull(a.ZombieAttack(i), a.zombies[i].name); Assert.IsNull(a.ZombieHit(i), a.zombies[i].name);
                 Assert.AreEqual(0f, a.ZombieAttackHit(i));
                 Assert.AreNotSame(a.ZombieWalk(w), a.ZombieWalk(i), a.zombies[i].name + " keeps its own walk");
@@ -150,15 +158,16 @@ namespace BattleLife.Tests
                     var ca = CharacterAnimator.AttachZombie(go, t, 0);
                     Assert.IsNotNull(ca, t.ToString());
                     var lods = ca.Model.GetComponent<LODGroup>().GetLODs();
-                    bool walker = t == ZombieType.Walker;
+                    bool walker = t == ZombieType.Walker || t == ZombieType.Tank;   // md's remade ones
                     if (walker)
                     {
                         Assert.AreEqual(3, lods.Length);
                         for (int i = 0; i < 3; i++)
                             Assert.IsTrue(lods[i].renderers.Length > 0 && lods[i].renderers.All(r => CharacterRig.LodLevel(r.name) == i), "LOD" + i + " by name");
-                        Assert.AreEqual(0.35f, ca.AttackHitSeconds, 1e-4f);
-                        var fit = LobbyAssets.Load().ZombieHead(System.Array.FindIndex(LobbyAssets.Load().zombies, m => m.name == "SK_Zombie_Walker"));
-                        Assert.Greater(fit.w, 0f, "Walker skull measured");
+                        Assert.AreEqual(t == ZombieType.Tank ? 0.75f : 0.35f, ca.AttackHitSeconds, 1e-4f);
+                        Assert.AreEqual(t == ZombieType.Tank, ca.FullBodyAttack, "the Tank strikes with the whole body");
+                        var fit = LobbyAssets.Load().ZombieHead(System.Array.FindIndex(LobbyAssets.Load().zombies, m => m.name == "SK_Zombie_" + t));
+                        Assert.Greater(fit.w, 0f, t + " skull measured");
                         Assert.AreEqual(((Vector3)fit).ToString("F3"), ca.HeadHitbox.transform.localPosition.ToString("F3"), "sphere on the skull");
                         float r = ca.HeadHitbox.radius * ca.HeadHitbox.transform.lossyScale.x;
                         Assert.That(r, Is.InRange(0.09f, 0.2f), "world radius of a head");
@@ -207,7 +216,7 @@ namespace BattleLife.Tests
             Assert.AreEqual(0.5f, r, 1e-4f);
             Assert.AreEqual(LobbyDiorama.DioramaWalkerSpeed, 2.0f * r, 1e-4f, "ground speed = natural speed x rate");
             Assert.AreEqual(1f, LobbyDiorama.DioramaWalkRate(1, 2.4f), "Runner unchanged");
-            Assert.AreEqual(1f, LobbyDiorama.DioramaWalkRate(2, 0.7f), "Tank unchanged");
+            Assert.AreEqual(1f, LobbyDiorama.DioramaWalkRate(2, 1.6f), "Tank at its own pace");
             Assert.AreEqual(1f, LobbyDiorama.DioramaWalkRate(0, 0.85f), "never sped up");
         }
 
@@ -225,7 +234,50 @@ namespace BattleLife.Tests
         {
             Assert.AreEqual(4f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Walker"));
             Assert.AreEqual(8f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Runner"));
-            Assert.AreEqual(8f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Tank"));
+            Assert.AreEqual(4f, BattleLife.EditorTools.ArtIntegrationBuilder.ZombieEmission("Tank"), "remade Tank glows at 4 too");
+        }
+
+        // ---------------------------------------------------------------- remade Tank
+
+        [Test] public void Tank_WalksAtRateOne_StrikesEvery19s_DamageNumberKept()
+        {
+            Assert.AreEqual(1f, ZombieAI.MoveSpeed(ZombieType.Tank) / CharacterAnimMath.ZombieNaturalSpeed((int)ZombieType.Tank), 1e-4f);
+            var go = new GameObject("tank");
+            try
+            {
+                var z = ZombieAI.Build(go, ZombieType.Tank, 1f, withBrain: true, variant: 0);
+                Assert.AreEqual(30f, z.attackDamage, "damage number unchanged");
+                Assert.AreEqual(1.9f, z.attackInterval, 1e-4f);
+                Assert.AreEqual(0.75f, z.hitDelay, 1e-4f);
+                Assert.AreEqual(0.3f, z.swingReachGrace, 1e-4f);
+                Assert.AreEqual(1.8f, z.holdDuringSwing, 0.02f, "stands still for the whole strike");
+                Assert.AreEqual(30f / 1.9f, ZombieAI.DamagePerSecond(z.attackDamage, z.attackInterval), 1e-3f);
+                Assert.Less(z.hitDelay, z.attackInterval);
+                go.GetComponent<CharacterAnimator>().ReleaseGraph();
+            }
+            finally { Object.DestroyImmediate(go); }
+            var w = new GameObject("walker");
+            try
+            {
+                var z = ZombieAI.Build(w, ZombieType.Walker, 1f, withBrain: true, variant: 0);
+                Assert.AreEqual(1.1f, z.attackInterval, 1e-4f, "Walker as before");
+                Assert.AreEqual(ZombieAI.SwingReachGrace, z.swingReachGrace);
+                Assert.AreEqual(0f, z.holdDuringSwing, "the Walker claws on the move");
+                w.GetComponent<CharacterAnimator>().ReleaseGraph();
+            }
+            finally { Object.DestroyImmediate(w); }
+        }
+
+        [Test] public void Tank_DodgeWindow_IsTighter()
+        {
+            var p = new GameObject("player").transform;
+            try
+            {
+                p.position = new Vector3(0, 0, 2.2f + 0.45f);
+                Assert.IsTrue(ZombieAI.LandsOn(p, Vector3.zero, 2.2f), "a Walker's 0.6 m grace would still hit");
+                Assert.IsFalse(ZombieAI.LandsOn(p, Vector3.zero, 2.2f, ZombieAI.TankSwingReachGrace), "the Tank's 0.3 m does not");
+            }
+            finally { Object.DestroyImmediate(p.gameObject); }
         }
     }
 }

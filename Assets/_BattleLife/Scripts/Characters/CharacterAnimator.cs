@@ -126,6 +126,10 @@ namespace BattleLife.Characters
         AnimationMixerPlayable _actMix;
         AnimationClipPlayable _attack, _hit;
         float _attackT = 99f, _hitT = 99f, _attackHit;
+        bool _fullBodyAttack;
+        /// Length of md's attack clip (0 without one): the AI holds still this long on a full-body strike.
+        public float AttackLength => _attack.IsValid() ? _attack.GetAnimationClip().length : 0f;
+        public bool FullBodyAttack => _fullBodyAttack;
         Health _hurtFrom;
         /// md's attack / hit clips are on this zombie.
         public bool HasAttackClip => _attack.IsValid();
@@ -193,12 +197,12 @@ namespace BattleLife.Characters
             if (mat)
                 foreach (var r in ca.Renderers) r.sharedMaterial = mat;
             ca.AddHitboxes(type == ZombieType.Tank ? 0.5f : 0.32f, type == ZombieType.Tank ? 0.24f : 0.17f,
-                type == ZombieType.Walker ? a.ZombieHead(i) : Vector4.zero);   // md's remade Walker: the sphere on its skull
+                CharacterAnimMath.RemadeZombie((int)type) ? a.ZombieHead(i) : Vector4.zero);   // md's remade Walker / Tank: the sphere on the skull
             ca.AddLods();
             ca._anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             // md's idle (only types that have one; the others keep the slow walk sway), attack swing and hit flinch
             ca.BuildGraph(a.ZombieWalk(i), a.ZombieIdle(i), null, a.ZombieDeath(i));
-            ca.AddZombieActions(a.ZombieAttack(i), a.ZombieHit(i), a.ZombieAttackHit(i));
+            ca.AddZombieActions(a.ZombieAttack(i), a.ZombieHit(i), a.ZombieAttackHit(i), CharacterAnimMath.FullBodyAttack((int)type));
             return ca;
         }
 
@@ -566,7 +570,7 @@ namespace BattleLife.Characters
         void OnHurt(float amount) => PlayHit();
 
         /// md's attack swing and hit flinch on the upper body, over the walk / idle.
-        void AddZombieActions(AnimationClip attack, AnimationClip hit, float hitSecond)
+        void AddZombieActions(AnimationClip attack, AnimationClip hit, float hitSecond, bool fullBodyAttack = false)
         {
             if (!_graph.IsValid() || (!attack && !hit)) return;
             _actMix = AnimationMixerPlayable.Create(_graph, 2);
@@ -574,7 +578,15 @@ namespace BattleLife.Characters
             {
                 _attack = AnimationClipPlayable.Create(_graph, attack);
                 _attack.SetSpeed(0);   // time set by hand
-                _graph.Connect(_attack, 0, _actMix, 0);
+                if (fullBodyAttack)
+                {
+                    // the Tank: the strike owns the legs too, on its own layer over everything but the death
+                    _fullBodyAttack = true;
+                    _layers.SetInputCount(4);
+                    _graph.Connect(_attack, 0, _layers, 3);
+                    _layers.SetInputWeight(3, 0f);
+                }
+                else _graph.Connect(_attack, 0, _actMix, 0);
                 _attackHit = Mathf.Clamp(hitSecond, 0f, attack.length);
             }
             if (hit)
@@ -603,7 +615,7 @@ namespace BattleLife.Characters
         void TickActions(float dt)
         {
             if (!_actMix.IsValid()) return;
-            if (_dead) { _layers.SetInputWeight(1, 0f); return; }
+            if (_dead) { _layers.SetInputWeight(1, 0f); if (_fullBodyAttack) _layers.SetInputWeight(3, 0f); return; }
             _attackT += dt; _hitT += dt;
             float aLen = _attack.IsValid() ? _attack.GetAnimationClip().length : 0f;
             float hLen = _hit.IsValid() ? _hit.GetAnimationClip().length : 0f;
@@ -611,6 +623,14 @@ namespace BattleLife.Characters
             HitWeight = CharacterAnimMath.ActionWeight(_hitT, hLen);
             if (_attack.IsValid()) _attack.SetTime(Mathf.Min(_attackT, aLen));
             if (_hit.IsValid()) _hit.SetTime(Mathf.Min(_hitT, hLen));
+            if (_fullBodyAttack)
+            {
+                _actMix.SetInputWeight(0, 0f);
+                _actMix.SetInputWeight(1, 1f);
+                _layers.SetInputWeight(1, HitWeight * (1f - AttackWeight));   // no flinch over the strike
+                _layers.SetInputWeight(3, AttackWeight);
+                return;
+            }
             float sum = AttackWeight + HitWeight;
             float hitShare = sum > 0f ? HitWeight / sum : 0f;
             _actMix.SetInputWeight(0, 1f - hitShare);

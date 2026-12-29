@@ -77,23 +77,23 @@ MonoBehaviour:
   zombieIdles:
   - {fileID: 3151714668807605349, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 3151714668807605349, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}
   zombieAttacks:
   - {fileID: -4063628192851686059, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: -4063628192851686059, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}
   zombieHits:
   - {fileID: -4687743577077623774, guid: 4b5c58fee3fecd3429fda9cc70021acf, type: 3}
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: -4687743577077623774, guid: 36f6b0c7b6f142d4eac2a2358b93aed7, type: 3}
   zombieAttackHits:
   - 0.35
   - 0
-  - 0
+  - 0.75
   zombieHeads:
   - {x: -0.0054656416, y: 0.03741151, z: -0.0076434016, w: 0.16120832}
   - {x: -0.008720905, y: 0.061961584, z: -0.03600567, w: 0.11467097}
-  - {x: 0.0019193739, y: 0.036273204, z: 0.0047588423, w: 0.13401714}
+  - {x: 0.009503365, y: 0.08457849, z: 0.0077008903, w: 0.18160981}
   soldierSets:
   - set: Rifle
     idle: {fileID: -1945146162664842672, guid: 98134b2d6d0b63749bf67ce04377c64f, type: 3}
@@ -158,4 +158,4 @@ MonoBehaviour:
   zombieWalkSpeeds:
   - 1.9787288
   - 2.359533
-  - 0.69135916
+  - 1.5684714
