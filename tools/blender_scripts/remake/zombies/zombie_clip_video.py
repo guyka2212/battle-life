@@ -22,7 +22,7 @@ for e in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
 sc.eevee.taa_render_samples = 8; sc.render.resolution_x, sc.render.resolution_y = 960, 540; sc.view_settings.view_transform = 'AgX'; dist = 8.6 * H / 2.2
 # (clip, seconds, yaw, rate, look-at y, text)
 at = J["Attack"]["seconds"]; de = J["Death"]["seconds"]
-SEC = [("Idle", 4, -28, 1, 0, "IDLE"), ("Walk", 2.2, 40, 1, 0, "WALK at %.1f m/s" % V), ("Attack", at + .4, -62, 1, -.7, "ATTACK, lands at %.2f s, post at %.1f m" % (HIT, REACH)), ("Attack", at + .3, 14, 1, -.4, "ATTACK from the front"), ("Attack", at, 90, .5, -.8, "ATTACK, half speed"), ("Hit", .9, -35, 1, 0, "HIT"), ("Hit", .9, 80, 1, 0, "HIT"), ("Death", de + .4, -50, 1, -.6, "DEATH"), ("Death", de, 90, .6, -.7, "DEATH, slower")]
+SEC = [("Idle", 4, -28, 1, 0, "IDLE"), ("Walk", 2.2, 40, 1, 0, ("RUN" if WHO == "Runner" else "WALK") + " at %.1f m/s" % V), ("Attack", at + .4, -62, 1, -.7, "ATTACK, lands at %.2f s, post at %.1f m" % (HIT, REACH)), ("Attack", at + .3, 14, 1, -.4, "ATTACK from the front"), ("Attack", at, 90, .5, -.8, "ATTACK, half speed"), ("Hit", .9, -35, 1, 0, "HIT"), ("Hit", .9, 80, 1, 0, "HIT"), ("Death", de + .4, -50, 1, -.6, "DEATH"), ("Death", de, 90, .6, -.7, "DEATH, slower")]
 T = [(s, i / 30) for s in SEC for i in range(round(s[1] / s[3] * 30))]; result["frames at 30"] = len(T)
 for f in range(F0, min(F1, len(T))):
     (cl, dur, yaw, rate, ly, tx), t = T[f]; fn = OUT + "/f_%04d.png" % f
