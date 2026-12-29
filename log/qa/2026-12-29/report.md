@@ -7,7 +7,7 @@ Tested on the version built at 07:50 (main at 07:54). The host ran in the editor
 
 | # | Severity | Who | Problem |
 |---|---|---|---|
-| 1 | Blocker | gp | Host a match alone (LAN): no HUD, and Esc, G and STOP do nothing |
+| 1 | Blocker | gp | Host a match alone (LAN, both modes): no HUD, and Esc, G and STOP do nothing |
 | 2 | Major | gp | A client crash closes the host: nobody can join it again (seen on LAN) |
 | 3 | Major | gp | A client's roll does not dodge the giant's shockwave; the host's does |
 | 4 | Major | gp | One Walker can shove a player around the map |
@@ -25,7 +25,7 @@ Tested on the version built at 07:50 (main at 07:54). The host ran in the editor
 - Saw: no health, ammo, map, crosshair or giant bar. Esc and G open nothing, so you cannot pause, buy, cash out or leave. Moving works.
 - Expected: the same HUD as PLAY SOLO.
 - Cause (from the code): with no other client, `NetSpawner.WhenSceneLoaded` spawns the player at once. The `GameHud` object is made a few lines later in `GrayboxArena`, so `NetPlayer.OnNetworkSpawn` finds no HUD to bind.
-- Sure: yes, every time, once through the real menu. HOST PARTY and Battle for Life use the same spawn helper, but I did not test them.
+- Sure: yes, every time; through the real menu once in Zombies and once in Battle for Life. HOST PARTY uses the same code, but I did not test it.
 - Picture: `img/host_alone_no_hud.jpg`
 
 ### 2. After a client crash nobody can join the host (major)
@@ -93,8 +93,8 @@ A bot with imperfect aim fought him with full normal damage. It kept 9 m away an
 ### 9. Battle for Life end screen misses the last kill (medium)
 - Steps: win a solo match by killing the last enemy.
 - Saw: KILLS 14 on the end screen, but the player had 15 kills (15 enemies).
-- Cause: the match ends inside `TakeDamage`, before `DamageRouter.ApplyLocal` adds the kill. If the reward uses the same number, the winner also loses XP for it. Preview gives no reward, so I could not see that.
-- Seen once; the code order explains it. Picture: `img/bfl_end.jpg`
+- Cause: the match ends inside `TakeDamage`, before `DamageRouter.ApplyLocal` adds the kill. `ShowBattleSummary` sends the same short number to `EndBattleMatch`, so the reward is counted with one kill too few. Preview gives no reward, so I did not see the amount.
+- Sure: yes. Seen in both matches I won (14 instead of 15, 8 instead of 9). Picture: `img/bfl_end.jpg`
 
 ### 10. Old pictures in Shop and Locker (minor)
 - The Vanguard AR is still the old plain grey rifle. The four soldiers are still the old model with the old rifle. The other guns are new.
@@ -109,24 +109,29 @@ A bot with imperfect aim fought him with full normal damage. It kept 9 m away an
 - Debug start at wave 10 gives $3200 only to the host; a client has $500. Someone who joins mid-fight also gets $500 and a pistol, and dies quickly.
 - A match started with one player keeps 11,000 health for the giant when a second joins.
 - At 960x540 the text BATTLE FOR LIFE is cut off in the menu.
-- A client that is still connecting shows CONNECTED at the bottom.
+- LAN lobby on the client: after it has joined, it still says "connecting to 127.0.0.1..." and shows only P1, not itself. While it is really still connecting, the bottom line already says CONNECTED. The host's lobby is right. Picture: `img/lobby_host_client.jpg`
 - "NetPlayer_Host ... already been spawned" errors appear in the console when a host starts a match alone.
 
 ## What works
 - **Giant online:** the client shows every clip 35 to 96 ms after the host (usually under 160 ms for a late joiner). All five attacks do their damage at the right moment: Hand_Slam 40, Worm_Strike 25, Sweep 30, Body_Drop 35, Reach_In 30 + 30. Roar at half health, Stagger, Hit and Death play on both. Bar maximum is 11,000 for one player and 18,700 for two. Both players got $1500. Damage numbers show on the client. Picture: `img/client_roar_stagger_death.jpg`
 - **Joining in the middle of the fight:** right health, pose, wave and zombies.
 - **Wave 11:** starts after 7 s, 39 zombies, no giant. **Wave 20:** giant has 17,600 health and pays $3000. **F3 + B** works; it jumps to the next wave that ends in 0 (11 became 20).
-- **Seven guns:** sights are clear and the dot is centred. Reload times: pistol 1.2 s, SMG 1.8, AR 2.1, Arc 2.4, shotgun 2.6, sniper 3.0, LMG 4.2. All gun skins except one (Riftline, not viewed) look right. Pictures: `img/sights.jpg`, `img/guns_skins_thirdperson.jpg`
+- **Seven guns:** sights are clear and the dot is centred. Reload times: pistol 1.2 s, SMG 1.8, AR 2.1, Arc 2.4, shotgun 2.6, sniper 3.0, LMG 4.2. All gun skins look right. Pictures: `img/sights.jpg`, `img/guns_skins_thirdperson.jpg`
 - **Shop and Locker (Preview):** bought the AR, money went from 4000 to 1500, the Locker picked it, and Zombies started with it.
 - **Walker:** walk, attack, hit and death look right on host and client. Picture: `img/walker_client.jpg`
 - **Movement:** walk 4.9 m/s, sprint 8.4, sneak 2.3, slide 7.0 m in 1 s, roll 5.9 m, jump 1.34 m, blink 10.0 m with its cooldown. 25 random blinks, none into walls.
 - **Zombies:** waves 1 to 4, G, Tab, M, Esc (game pauses), STOP and the result screen.
-- **Battle for Life solo:** crate, points, G, victory screen.
+- **Battle for Life solo:** crate, points, G, victory screen, #16 of 16 after dying at once, PLAY AGAIN. Two full matches. Outside the zone I lost 11 health in 3.2 s. A bot at close range does about 110 damage in 12 s to a player who stands still.
 - **EditMode tests:** 333 passed, 0 failed.
 
 ## Not tested
 - Relay parties and two real PCs. Three players: memory fell to 1.1 GB with two clients, so I stopped.
 - Real play from wave 1 to 10; I used the debug start and gave the bot its guns.
-- Battle for Life by fair play: my player could not die and jumped from enemy to enemy, so zone damage and placement below first were not checked.
+- Battle for Life with a client, and the late zones: both matches ended before phase 2.
 - Walker foot sliding: my measurement was not reliable.
 - Rewards on the live backend, on purpose.
+
+## State I left
+- Play Mode off, client closed, ForcePreview off, debug start cleared, scene clean, `Assets/Resources` restored, player settings as before.
+- `Builds/QA` takes 1009 MB (598 MB before). It has a local test server inside, so never share it.
+- `ProjectSettings/EditorSettings.asset` has an uncommitted change (`m_AsyncShaderCompilation` 1 to 0). It was there before I started, so I left it.
