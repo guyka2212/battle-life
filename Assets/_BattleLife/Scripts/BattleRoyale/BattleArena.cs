@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Collections.Generic;
 using BattleLife.Core;
 using BattleLife.Network;
 using Unity.Netcode;
@@ -22,6 +24,52 @@ namespace BattleLife.BattleRoyale
             "Viper", "Nova", "Rook", "Echo", "Ghost", "Blaze", "Talon", "Frost", "Onyx", "Raven", "Bolt", "Sable",
             "Drift", "Hex", "Jinx", "Kilo", "Lynx", "Mako", "Nyx", "Orca", "Pike", "Quill", "Rift", "Shade",
         };
+
+        /// A free, flat spot on each upper floor of a building (storeys of EnvironmentDresser.Storey; the roof is not a
+        /// floor). None when the building has no stair (a sloped collider inside it): its upper floors can't be reached.
+        public static List<Vector3> UpperFloorSpots(Bounds b, System.Random rng)
+        {
+            var spots = new List<Vector3>();
+            int storeys = EnvironmentDresser.Storeys(b.size.y);
+            if (storeys < 2 || !HasStair(b)) return spots;
+            for (int s = 1; s < storeys; s++)
+            {
+                float floorY = b.min.y + s * EnvironmentDresser.Storey;
+                for (int tries = 0; tries < 24; tries++)
+                {
+                    var p = new Vector3(b.center.x + ((float)rng.NextDouble() - 0.5f) * (b.size.x - 2.4f), floorY + 2f,
+                                        b.center.z + ((float)rng.NextDouble() - 0.5f) * (b.size.z - 2.4f));
+                    if (FlatFloor(p, floorY, out var hit)) { spots.Add(hit); break; }
+                }
+            }
+            return spots;
+        }
+
+        const int SolidMask = ~(1 << 2);
+
+        /// Floor within 0.5 m of floorY under p and under four points 0.6 m round it (not a stair or its well),
+        /// and room for a crate above it.
+        static bool FlatFloor(Vector3 p, float floorY, out Vector3 at)
+        {
+            at = default;
+            if (!Physics.Raycast(p, Vector3.down, out var h, 3f, SolidMask, QueryTriggerInteraction.Ignore)) return false;
+            if (h.normal.y < 0.98f || Mathf.Abs(h.point.y - floorY) > 0.5f) return false;
+            foreach (var o in new[] { new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 0, 0), new Vector3(0, 0, 0.6f), new Vector3(0, 0, -0.6f) })
+                if (!Physics.Raycast(p + o, Vector3.down, out var h2, 3f, SolidMask, QueryTriggerInteraction.Ignore) || Mathf.Abs(h2.point.y - h.point.y) > 0.05f) return false;
+            if (Physics.CheckBox(h.point + Vector3.up * 0.65f, new Vector3(0.5f, 0.55f, 0.5f), Quaternion.identity, SolidMask, QueryTriggerInteraction.Ignore)) return false;
+            at = h.point;
+            return true;
+        }
+
+        /// A stair box (sloped 20-50 degrees, wider than a rail) inside the building.
+        static bool HasStair(Bounds b)
+        {
+            foreach (var c in Physics.OverlapBox(b.center, b.extents * 0.98f, Quaternion.identity, SolidMask, QueryTriggerInteraction.Ignore))
+            {
+                if (c is BoxCollider box && StairLinks.IsStairBox(box) && b.Contains(c.bounds.center)) return true;
+            }
+            return false;
+        }
 
         void Awake()
         {
@@ -68,6 +116,12 @@ namespace BattleLife.BattleRoyale
             }
             var deckRng = new System.Random(seed + 101);
             foreach (var deck in EnvironmentDresser.TowerDecks(level)) LootCrate.Create(loot, deck, deckRng);
+            // md's kit buildings have upper floors: one crate on each floor a stair reaches. Own rng, after every
+            // other draw, so nothing else on the map moves.
+            var upRng = new System.Random(seed + 202);
+            Physics.SyncTransforms();
+            foreach (var b in GrayboxBuilder.Buildings.ToArray())
+                foreach (var spot in UpperFloorSpots(b, upRng)) LootCrate.Create(loot, spot, upRng);
             EnvironmentDresser.DressBattle(level, size, towns, seed);
             EnvironmentLighting.Apply(level, bigMap: true);
 
@@ -75,6 +129,7 @@ namespace BattleLife.BattleRoyale
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             surface.BuildNavMesh();
+            StairLinks.Add(level, GrayboxBuilder.Buildings, surface.agentTypeID);   // stair feet the bake cut off
 
             BlinkTeleport.MapBounds = new Bounds(new Vector3(0, 25, 0), new Vector3(size - 2, 54, size - 2));
 
