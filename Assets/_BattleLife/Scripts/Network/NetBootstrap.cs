@@ -49,6 +49,7 @@ namespace BattleLife.Network
             nm.OnClientStopped += OnClientStopped;
             nm.OnClientStarted += () => nm.CustomMessagingManager.RegisterNamedMessageHandler(MatchMessage, OnMatchMessage);
             nm.OnClientConnectedCallback += OnClientConnected;
+            nm.OnClientDisconnectCallback += OnClientDisconnected;
             foreach (var prefab in Resources.LoadAll<GameObject>("Net"))
                 nm.AddNetworkPrefab(prefab);
             return nm;
@@ -137,6 +138,7 @@ namespace BattleLife.Network
             nm.GetComponent<UnityTransport>().SetConnectionData(ip, port);
             _expectStop = false;
             Status = "connecting to " + ip + "...";
+            _joinIp = ip;
             return nm.StartClient();
         }
 
@@ -167,11 +169,35 @@ namespace BattleLife.Network
             nm.CustomMessagingManager.SendNamedMessage(MatchMessage, clientId, w, NetworkDelivery.ReliableSequenced);
         }
 
+        static string _joinIp;
+
+        /// Host: everyone hears the new party size (the lobby shows every player on each client, qa #12).
+        /// Client: its own connection is up, so the lobby stops saying "connecting".
         static void OnClientConnected(ulong id)
         {
             var nm = NetworkManager.Singleton;
-            if (nm && nm.IsServer && id != nm.LocalClientId) SendMatch(id);
+            if (!nm) return;
+            if (nm.IsServer) { foreach (var c in nm.ConnectedClientsIds) if (c != nm.LocalClientId) SendMatch(c); }
+            else if (id == nm.LocalClientId && Session == null) Status = JoinedStatus(_joinIp);
         }
+
+        static void OnClientDisconnected(ulong id)
+        {
+            var nm = NetworkManager.Singleton;
+            if (!nm || !nm.IsServer || !nm.IsListening) return;
+            foreach (var c in nm.ConnectedClientsIds) if (c != nm.LocalClientId && c != id) SendMatch(c);
+        }
+
+        public static string JoinedStatus(string ip) => "in LAN party at " + (string.IsNullOrEmpty(ip) ? "the host" : ip) + " - waiting for the host";
+
+        /// The menu footer: CONNECTED only once the connection is really up.
+        public static string FooterState(bool listening, bool server, bool connectedClient) =>
+            !listening ? "READY" : server ? "HOSTING" : connectedClient ? "CONNECTED" : "CONNECTING...";
+
+        /// Players in the party as this peer knows it: the host counts, a Relay client asks the session, a LAN
+        /// client uses what the host last sent (at least itself and the host).
+        public static int PartyCountFor(bool server, int serverCount, int? sessionCount, bool connectedClient, int hostReported) =>
+            server ? serverCount : sessionCount ?? (connectedClient ? Math.Max(2, hostReported) : 1);
 
         static void OnMatchMessage(ulong sender, FastBufferReader r)
         {
@@ -181,6 +207,7 @@ namespace BattleLife.Network
             MatchConfig.Seed = seed;
             MatchConfig.Mode = (GameMode)mode;
             PartyHumans = humans;
+            if (Session == null && nm.IsConnectedClient && (Status ?? "").StartsWith("connecting")) Status = JoinedStatus(_joinIp);
         }
 
         /// Humans in the party, as the host last reported (clients).
@@ -274,8 +301,15 @@ namespace BattleLife.Network
             return list;
         }
 
-        public static int PartyCount => NetworkManager.Singleton && NetworkManager.Singleton.IsServer
-            ? NetworkManager.Singleton.ConnectedClientsIds.Count
-            : Session?.PlayerCount ?? 1;
+        public static int PartyCount
+        {
+            get
+            {
+                var nm = NetworkManager.Singleton;
+                bool server = nm && nm.IsServer;
+                return PartyCountFor(server, server ? nm.ConnectedClientsIds.Count : 0, Session?.PlayerCount,
+                                     nm && nm.IsListening && nm.IsConnectedClient, PartyHumans);
+            }
+        }
     }
 }

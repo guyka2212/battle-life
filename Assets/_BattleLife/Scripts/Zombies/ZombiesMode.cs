@@ -91,6 +91,7 @@ namespace BattleLife.Zombies
             if (NetworkManager.Singleton.IsServer)
             {
                 if (!_state) return;
+                if (DebugBonus > 0 && Time.frameCount % 60 == 0) GrantDebugBonus();   // players who join later
                 _state.Stage.Value = Stage;
                 _state.ZombiesLeft.Value = ZombieAI.Alive + BossAI.Alive + RemainingToSpawn;
                 if (Mathf.Abs(_state.NextStageIn.Value - NextStageIn) > 0.2f || NextStageIn == 0) _state.NextStageIn.Value = NextStageIn;
@@ -159,19 +160,38 @@ namespace BattleLife.Zombies
         public void OnBossKilled(BossAI boss, GameObject killer)
         {
             int money = BossRules.Reward(boss.Stage);
-            if (!Networked) { AddLocalReward(money); return; }
+            if (!Networked) { AddLocalReward(money, boss.Body.Profile.displayName); return; }
             foreach (var np in FindObjectsByType<NetPlayer>())
             {
-                if (np.IsOwner) AddLocalReward(money);
-                else np.ZombieRewardRpc(money);
+                if (np.IsOwner) AddLocalReward(money, boss.Body.Profile.displayName);
+                else np.BossRewardRpc(money, boss.Body.Profile.displayName);
             }
         }
 
-        public void AddLocalReward(int money)
+        public void AddLocalReward(int money, string what = null)
         {
             Kills++;
             Money += money;
+            LastKill = string.IsNullOrEmpty(what) ? "ZOMBIE" : what;
         }
+
+        /// What the last kill was ("ZOMBIE", or a boss's name): the kill feed shows "<name> DOWN".
+        public string LastKill { get; private set; } = "ZOMBIE";
+        public static string FeedTitle(string what) => (string.IsNullOrEmpty(what) ? "ZOMBIE" : what.ToUpperInvariant()) + " DOWN";
+
+        /// Debug start: money every player gets on top of the $500 (host and clients, joiners included).
+        public int DebugBonus { get; private set; }
+        readonly HashSet<ulong> _bonusGiven = new();
+
+        /// Host: hands the debug start money to every client player that has not had it yet.
+        void GrantDebugBonus()
+        {
+            if (!Networked || DebugBonus <= 0) return;
+            foreach (var np in FindObjectsByType<NetPlayer>())
+                if (!np.IsOwner && np.IsSpawned && _bonusGiven.Add(np.OwnerClientId)) np.GrantMoneyRpc(DebugBonus);
+        }
+
+        public void AddMoney(int amount) { if (amount > 0) Money += amount; }
 
         void ReviveDownedPlayers()
         {
@@ -193,7 +213,7 @@ namespace BattleLife.Zombies
 #if UNITY_EDITOR
             if (start <= 0) start = UnityEditor.EditorPrefs.GetInt(DebugStartPref, 0);
 #endif
-            if (start > 1) { Stage = start - 1; Money += 300 * Stage; Debug.Log($"[Zombies] debug start at stage {start}"); }
+            if (start > 1) { Stage = start - 1; DebugBonus = 300 * Stage; Money += DebugBonus; GrantDebugBonus(); Debug.Log($"[Zombies] debug start at stage {start}"); }
 #endif
             while (!RunOver)
             {

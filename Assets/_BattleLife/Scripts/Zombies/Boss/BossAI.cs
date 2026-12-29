@@ -70,8 +70,20 @@ namespace BattleLife.Zombies
             var hp = body.Health;
             hp.ResetHealth(BossRules.Health(p.baseHealth, stage, players));
             var ai = root.AddComponent<BossAI>();
+            ai._players = Mathf.Max(1, players);
             ai.Begin(stage, entry);
             return ai;
+        }
+
+        /// qa #12: a player who joins mid-fight raises his health for the bigger team, as a share of what is left.
+        void CountPlayers()
+        {
+            int n = 0;
+            foreach (var p in GameObject.FindGameObjectsWithTag("Player")) n++;
+            int more = BossRules.PlayersForHealth(_players, n);
+            if (more == _players || !P) return;
+            _players = more;
+            _hp.RescaleMax(BossRules.Health(P.baseHealth, Stage, _players));
         }
 
         void Begin(int stage, Entry e)
@@ -105,9 +117,13 @@ namespace BattleLife.Zombies
 
         // ------------------------------------------------------------------ update
 
+        int _players = 1;
+        float _nextCount;
+
         void Update()
         {
             if (Now == State.Dead) return;
+            if (Time.time >= _nextCount) { _nextCount = Time.time + 1f; CountPlayers(); }
             if (Time.time >= _retarget || !TargetAlive()) { _target = ClosestPlayer(transform.position); _retarget = Time.time + 0.5f; }
             _body.AimAt = _target && Now != State.Entrance ? _target.position + Vector3.up * 1.2f : null;
             switch (Now)

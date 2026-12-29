@@ -44,6 +44,17 @@ namespace BattleLife.Core
 
         void Awake() => Current = max;
 
+        /// A new maximum that keeps the share left: 40 % left stays 40 % left (never a surprise heal).
+        public void RescaleMax(float newMax)
+        {
+            if (newMax <= 0f || IsDead) return;
+            Current = KeepShare(Current, max, newMax);
+            max = newMax;
+        }
+
+        public static float KeepShare(float current, float oldMax, float newMax) =>
+            oldMax > 0f ? Mathf.Clamp(current / oldMax, 0f, 1f) * newMax : newMax;
+
         public void ResetHealth(float newMax)
         {
             max = newMax; Current = newMax; IsDead = false;

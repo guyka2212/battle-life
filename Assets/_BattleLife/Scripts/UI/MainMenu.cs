@@ -184,7 +184,7 @@ namespace BattleLife.UI
             UiStyle.Fill(new Rect(0, h - 34, w, 1), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.3f));
             bool online = NetBootstrap.IsRunning;
             UiStyle.Fill(new Rect(lx, h - 21, 8, 8), online ? UiStyle.Good : new Color(1, 1, 1, 0.25f + 0.25f * UiStyle.Pulse(4)));
-            GUI.Label(new Rect(lx + 16, h - 30, 400, 26), online ? (NetBootstrap.IsServer ? "HOSTING" : "CONNECTED") : "READY", UiStyle.Tiny);
+            GUI.Label(new Rect(lx + 16, h - 30, 400, 26), NetBootstrap.FooterState(online, NetBootstrap.IsServer, online && Unity.Netcode.NetworkManager.Singleton.IsConnectedClient), UiStyle.Tiny);
             GUI.Label(new Rect(w - 300 - lx, h - 30, 300, 26), BuildLabel ??= "BUILD v" + Application.version, HudStyles.Derive(UiStyle.Tiny, TextAnchor.MiddleRight));
             UiStyle.Brackets(new Rect(14, 14, w - 28, h - 28), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.25f), 30, 2, 0);
         }

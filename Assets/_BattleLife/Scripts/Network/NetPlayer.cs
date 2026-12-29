@@ -183,6 +183,14 @@ namespace BattleLife.Network
         [Rpc(SendTo.Owner)]
         public void ZombieRewardRpc(int money) => ZombiesMode.Instance?.AddLocalReward(money);
 
+        /// Host -> owner: the boss reward (every player), with his name for the kill feed.
+        [Rpc(SendTo.Owner)]
+        public void BossRewardRpc(int money, Unity.Collections.FixedString64Bytes name) => ZombiesMode.Instance?.AddLocalReward(money, name.ToString());
+
+        /// Host -> owner: money with no kill (the debug start money).
+        [Rpc(SendTo.Owner)]
+        public void GrantMoneyRpc(int money) => ZombiesMode.Instance?.AddMoney(money);
+
         /// Host -> owner: teleport (respawn at the start of a stage).
         [Rpc(SendTo.Owner)]
         public void RespawnRpc(Vector3 at)

@@ -83,7 +83,7 @@ namespace BattleLife.UI
             if (zm)
             {
                 if (_lastKills >= 0 && zm.Kills > _lastKills)
-                    AddFeed("ZOMBIE DOWN", zm.Money - _lastMoney > 0 ? $"+${zm.Money - _lastMoney}" : "");
+                    AddFeed(ZombiesMode.FeedTitle(zm.LastKill), zm.Money - _lastMoney > 0 ? $"+${zm.Money - _lastMoney}" : "");
                 _lastKills = zm.Kills; _lastMoney = zm.Money;
             }
             for (int i = _feedItems.Count - 1; i >= 0; i--)

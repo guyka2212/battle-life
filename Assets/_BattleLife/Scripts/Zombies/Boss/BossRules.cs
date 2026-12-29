@@ -98,6 +98,9 @@ namespace BattleLife.Zombies
         public const float GiveUpAfter = 6f;
         public static bool GiveUpSpot(float secondsWithoutAttack) => secondsWithoutAttack > GiveUpAfter;
 
+        /// The player count his health is set for: only goes up (a leaver does not make him weaker mid-fight).
+        public static int PlayersForHealth(int current, int nowInGame) => Mathf.Max(current, Mathf.Max(1, nowInGame));
+
         /// Entrance spot score: seen by the players first (in view counts most), then 15-30 m away, a little
         /// further in is nicer; never landing on anyone.
         public static float EntryScore(float nearestPlayer, float extra, int playersWhoSee, int playersLooking, float landRadius)
