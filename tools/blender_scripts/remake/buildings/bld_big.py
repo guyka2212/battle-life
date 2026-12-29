@@ -63,7 +63,7 @@ def railing(k, p0, p1, z, plate=True, dz=0.):
     for x in (xs if k.lod < 2 else (xs[0], xs[-1])): k.rect(x - .024, -.024, x + .024, .024, -.01, 1.03 + dz, MET, "up", b=.006 if k.lod < 1 else 0)
     k.pipe([(-.03, 0, 1.05 + dz), (L + .03, 0, 1.05 + dz)], .032, ACC, 8)
     if plate:
-        for a, b in (zip(xs, xs[1:]) if k.lod < 2 else ((xs[0], xs[-1]),)): k.prism(octo(a + .045, .12, b - .045, .84, .07) if not k.lod else [(a + .02, .12), (b - .02, .12), (b - .02, .84), (a + .02, .84)], -.02, .02, ARM, "out", b=.007, bb=.007); [k.rect(q - .035 * (s > 0) - .012 * (s < 0), z_, q + .012 * (s > 0) + .035 * (s < 0), z_ + .05, -.028, .028, MET, "out", b=0) for q, s in ((a + .06, 1), (b - .06, -1)) for z_ in (.25, .65) if not k.lod]
+        for a, b in (zip(xs, xs[1:]) if k.lod < 2 else ((xs[0], xs[-1]),)): k.prism(octo(a + .045, .12, b - .045, .84, .07) if not k.lod else [(a + .02, .12), (b - .02, .12), (b - .02, .84), (a + .02, .84)], *((-.02, .02) if not k.lod else (-.013, .013)), ARM, "out", b=.007, bb=.007); [k.rect(q - .035 * (s > 0) - .012 * (s < 0), z_, q + .012 * (s > 0) + .035 * (s < 0), z_ + .05, -.028, .028, MET, "out", b=0) for q, s in ((a + .06, 1), (b - .06, -1)) for z_ in (.25, .65) if not k.lod]
     else: k.pipe([(.07, 0, .55 + dz), (L - .07, 0, .55 + dz)], .014, MET, 6)
     k.move(i, Matrix.Translation(p0) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, "Z"))
 def flight(k, M, rails):
@@ -111,7 +111,7 @@ def tower(k):
     fx, sw, ly, fy = -4.1, 1.2, 2.4, 3.0; flight(k, T_((fx, -2.1, 0)) @ Rz(90), (1,)); flight(k, T_((fx + sw / 2, fy, 3.0)), (1,))      # first flight up +y, second along +x
     k.rect(fx - .6, ly, fx + .6, ly + sw, 2.80, 3.0, FLR, "up", b=.012, side=ARM, back=LIN); k.rect(1.0, 2.256, P + .05, fy + .6, 5.78, Z, FLR, "up", b=.012, side=ARM, back=LIN)
     for x, y, z in ((fx - .52, ly + sw - .08, 2.81), (fx + .52, ly + sw - .08, 2.81), (fx + .52, ly + .08, 2.81), (fx - .52, ly + .08, 2.81), (P - .08, fy + .52, 5.79), (1.08, fy + .52, 5.79)): k.rect(x - .065, y - .065, x + .065, y + .065, .10 if k.lod < 2 else 0, z, MET, "up", b=0); k.lod < 2 and k.rect(x - .16, y - .16, x + .16, y + .16, -.05, .12, CON, "up", b=.02)
-    railing(k, (fx - .57, ly), (fx - .57, ly + sw - .03), 3.0, False); railing(k, (fx - .57, ly + sw - .03), (fx + .6, ly + sw - .03), 3.0, False, .005); railing(k, (P + .02, P + .14), (P + .02, fy + .57), Z, False, .005); railing(k, (P + .02, fy + .57), (1.0, fy + .57), Z, False)
+    railing(k, (fx - .57, ly), (fx - .57, ly + sw - .03), 3.0, False); railing(k, (fx - .57, ly + sw - .03), (fx + .57, ly + sw - .03), 3.0, False, .005); railing(k, (P + .02, P + .14), (P + .02, fy + .57), Z, False, .005); railing(k, (P + .02, fy + .57), (1.0, fy + .57), Z, False)
 def platform(k):
     """10 x 8 m platform, top 4.3 m, two pylons, ramp towards Blender +y (Unity -Z). Pivot: middle of the platform on the ground. No lip anywhere on the walking surface"""
     T, R_ = 4.3, 9.28; d0 = k.lod < 1; o = [(-5, -4), (5, -4), (5, 4), (-5, 4)]; n = [(-4.905, -3.905), (4.905, -3.905), (4.905, 3.905), (-4.905, 3.905)]; k.ring(o, n, 3.72, T - .004, ARM, "up", b=.02)
@@ -137,22 +137,32 @@ def platform(k):
         for j in range(N):                                                                       # tread plates
             a, b = y0 + (y1 - .12 - y0) * j / N, y0 + (y1 - .12 - y0) * (j + 1) / N - .012; k.prism([(a, z(a)), (b, z(b)), (b, z(b, .05)), (a, z(a, .05))], -1.865, 1.865, FLR, "along", b=0)
     else: slab(-1.87, 1.87, 0, .30, FLR)
-    for s in (-1, 1): a, b = sorted((s * 1.875, s * 2.0)); slab(a, b, 0, .42, ACC if k.lod < 2 else ARM)
+    for s in (-1, 1): a, b = sorted((s * 1.875, s * 2.0)); slab(a, b, 0, .42, ACC)
     if k.lod < 2:
         for s in (-1, 1): a, b = sorted((s * 1.99, s * 2.014)); e = lambda y: z(y, .24); k.prism([(5.2, e(5.2)), (11.2, e(11.2)), (11.2, e(11.2) + .07), (5.2, e(5.2) + .07)], a, b, LGT, "along", b=0)
     for s in (-1, 1): k.rect(s * 1.85 - .09, 8.31, s * 1.85 + .09, 8.49, .05, z(8.5, .35), MET, "up", b=0); k.rect(s * 1.85 - .2, 8.2, s * 1.85 + .2, 8.6, -.05, .10, CON, "up", b=.02)
 # ---- ready-made buildings
 def unity(pos, yaw):                                                                             # Unity place -> Blender matrix
     a = math.radians(yaw); S = Matrix(((-1, 0, 0), (0, 0, -1), (0, 1, 0))); Y = Matrix(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a)))); return Matrix.Translation((-pos[0], -pos[2], pos[1])) @ (S @ Y @ S.transposed()).to_4x4()
-def one(name, lod, seed=0):
+LITE = {"Stair_3m5", "Room_Shelf", "Rubble_2m", "Roof_Corner", "Roof_Antenna", "Roof_Deck_4x4", "Roof_Deck_2x2", "Floor_Slab_2x2", "Floor_Slab_4x4"}      # ready-made buildings, LOD1: these pieces already use their far model
+def lite(k, name):
+    """walls of a ready-made building at LOD1: small fittings go, the inside becomes one plain strip profile"""
+    if name == "Wall_CornerPillar": q = [i for i, p in enumerate(k.P) if p["tag"] == "q"]; gone = {i for j, i in enumerate(q) if j % 9 in (3, 4, 5, 6)}; k.P = [p for i, p in enumerate(k.P) if i not in gone]; return
+    L = int(name.split("_")[1][0]); w = name.startswith("WallWindow"); d = name.startswith("WallDoor"); far = {"vent0", "box", "tray", "pipe"} | ({"liner", "kick", "ibeam"} if not d else set()); k.P = [p for p in k.P if p["tag"] not in far]
+    if d: return
+    k.P = [p for p in k.P if not (p["tag"] == "light" and min(v.y for v in p["v"]) > 0)]; card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True)
+    a, z1 = (.8, 2.2) if L == 4 else (.5, 2.0); strips(k, L, INN, True, (a + .15, .85, z1 + .15) if w else None)
+def one(name, lod, seed=0, thin=False):
     """one kit piece at one detail level, faces nobody sees already dropped in the far ones"""
-    k = Kit(lod, (zlib.crc32(name.encode()) & 0xffff) + seed); k.fit = lod == 2; sub, fn = PIECES[name]; far = lod == 2 and name in FAR; (FAR[name] if far else fn)(k); wl = name.startswith("Wall") and not name.endswith("Pillar")
+    if thin and name in LITE: lod = 2
+    k = Kit(lod, (zlib.crc32(name.encode()) & 0xffff) + seed); k.fit = lod == 2 or thin; k.lite = int(thin); sub, fn = PIECES[name]; far = lod == 2 and name in FAR; (FAR[name] if far else fn)(k); wl = name.startswith("Wall") and not name.endswith("Pillar")
+    if thin and (name[:6] in ("Wall_2", "Wall_4", "Wall_C") or name.startswith(("WallWindow", "WallDoor"))): lite(k, name)
     if lod and not far: trim(k, float(name.split("_")[1][0]) if wl and "OpenBay" not in name else 4. if "OpenBay" in name else None)
     return k
 def assemble(items, lod):
-    K = Kit(lod, 7); K.fit = lod == 2; n = 0
+    K = Kit(lod, 7); K.fit = lod > 0; n = 0
     for name, pos, yaw in items:
-        k = one(name, lod, 0); wl = name.startswith("Wall") and "Pillar" not in name
+        k = one(name, lod, 0, lod == 1); wl = name.startswith("Wall") and "Pillar" not in name
         if wl and lod == 0: trim(k, 4. if "4m" in name else 2.)
         k.move(0, unity(pos, yaw)); K.P += k.P
         for p in k.P:

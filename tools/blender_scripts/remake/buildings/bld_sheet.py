@@ -1,10 +1,10 @@
-# md remake buildings: review pictures of the sample building, read from the exported FBX. args: <kit folder> <texture folder> <out folder> <shot,shot,...> [height 620] [samples 32]
+# md remake buildings: review pictures of the sample building, read from the exported FBX. args: <kit folder> <texture folder> <out folder> <shot,shot,...> [height 620] [samples 32] [lod 0]
 D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_scripts/"; PR = r"C:/Users/User/Documents/battle life/battle lifebattle life/"
 import os, bpy, math, colorsys, numpy as np
 from mathutils import Vector, Matrix
 for f in ("_bl_tex.py", "remake/buildings/bld_parts.py", "remake/buildings/bld_layout.py"): exec(compile(open(D + f, encoding="utf-8").read(), f, "exec"))
 KIT, TEX, OUT = SCRIPT_ARGS[:3]; SH = SCRIPT_ARGS[3].split(","); TH = int(SCRIPT_ARGS[4]) if len(SCRIPT_ARGS) > 4 else 620; SMP = int(SCRIPT_ARGS[5]) if len(SCRIPT_ARGS) > 5 else 32; os.makedirs(OUT, exist_ok=True); result = {}
-OLD = PR + "Assets/_BattleLife/Art/Models/Environment/"; sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.use_persistent_data = True; sc.render.threads_mode = "FIXED"; sc.render.threads = 8; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
+LODN = int(SCRIPT_ARGS[6]) if len(SCRIPT_ARGS) > 6 else 0; OLD = PR + "Assets/_BattleLife/Art/Models/Environment/"; sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SMP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.use_persistent_data = True; sc.render.threads_mode = "FIXED"; sc.render.threads = 8; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 NEW = [kitmats(TEX, k)[0] for k in ("", "B", "C", "D")]; CACHE = {}
 def oldmat(n):
     m = bpy.data.materials.get("OLD_" + n)
@@ -18,7 +18,7 @@ def oldmat(n):
     return m
 def mesh(n, new):
     if (n, new) in CACHE: return CACHE[n, new]
-    base = KIT + "/" if new else OLD; p = next(q for q in (base + s + "/SM_Env_" + n + ".fbx" for s in ("Walls", "Buildings", "Ground")) if os.path.exists(q)); b = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); ob = [o for o in bpy.data.objects if o not in b]; o = next((q for q in ob if q.type == "MESH" and q.name.split(".")[0].endswith("LOD0")), next(q for q in ob if q.type == "MESH")); me = o.data; me.transform(o.matrix_world)
+    base = KIT + "/" if new else OLD; p = next(q for q in (base + s + "/SM_Env_" + n + ".fbx" for s in ("Walls", "Buildings", "Ground")) if os.path.exists(q)); b = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p); ob = [o for o in bpy.data.objects if o not in b]; o = next((q for q in ob if q.type == "MESH" and q.name.split(".")[0].endswith("LOD%d" % (LODN if new else 0))), next(q for q in ob if q.type == "MESH")); me = o.data; me.transform(o.matrix_world)
     for i, m in enumerate(me.materials): q = m.name.split(".")[0]; me.materials[i] = NEW[0] if q.startswith("M_Bld") else oldmat(q)
     for q in ob: bpy.data.objects.remove(q)
     CACHE[n, new] = me; return me
@@ -72,11 +72,11 @@ S_ = dict(outside=((16, -23.5, 9.5), (0, 0, 4.9), 40, 0, (3.4, -9.5, 20)), eye=(
 def find(k, storey=0, side=None): return [(-p[0], -p[2], p[1], y) for n, p, y in items if n.startswith(k) and round(p[1] / 3.5) == storey and (side is None or y == side)]
 def front(p, d, up, dx=0): a = -math.radians(p[3]); n = Vector((math.sin(a), -math.cos(a), 0)); t = Vector((math.cos(a), math.sin(a), 0)); return Vector((p[0], p[1], 0)) + n * d + t * dx + Vector((0, 0, up))
 wn = (find("WallWindow_4m", 0) + find("WallWindow_4m", 1) + find("WallWindow", 0))[0]; S_["window"] = (tuple(front(wn, 3.4, wn[2] + 1.7, 1.1)), tuple(front(wn, 0, wn[2] + 1.72)), 46, 0, None); S_["window_in"] = (tuple(front(wn, -3.0, wn[2] + 1.65, .9)), tuple(front(wn, 0, wn[2] + 1.7)), 50, 0, None)
-S_.update(v_row=((-2, -34, 13), (8, 2, 3.6), 44, 0, (0, -9, 20)), v_eye=((9, -19, 1.7), (17, 0, 4.2), 62, 0, (12.5, -12, 20)), v_two=((25, -36, 5), (38, -23, 3.4), 42, 0, (34, -30.5, 10)), v_wide=((8, -39, 5), (19, -24, 1.6), 42, 0, (17, -31, 0)), v_tower=((-11, -37, 4.5), (1.2, -26, 4.6), 52, 0, (3.4, -31, 10)), v_stage=((-9, -41, 6.5), (-24, -26, 2.2), 48, 0, (-17, -37, 20)), v_all=((-14, -58, 24), (4, -12, 2), 52, 0, (0, -34, 0)))
+S_.update(v_row=((10.5, -23, 11.5), (-11, 2, 3.2), 58, 0, (-8, -9, 20)), v_eye=((9, -19, 1.7), (17, 0, 4.2), 62, 0, (12.5, -12, 20)), v_two=((25, -36, 5), (38, -23, 3.4), 42, 0, (34, -30.5, 10)), v_wide=((8, -39, 5), (19, -24, 1.6), 42, 0, (17, -31, 0)), v_tower=((-11, -37, 4.5), (1.2, -26, 4.6), 52, 0, (3.4, -31, 10)), v_stage=((-9, -41, 6.5), (-24, -26, 2.2), 48, 0, (-17, -37, 20)), v_all=((-6, -66, 27), (3, -10, 1), 56, 0, (0, -34, 0)))
 for f in range(3): S_["room%d" % f] = ((sx0 + 4.4, 5.0, 1.75 + 3.5 * f), (-3.4, 1.2, 1.1 + 3.5 * f), 70, 0, None); S_["roomb%d" % f] = ((-6.0, 5.0, 1.75 + 3.5 * f), (3.4, 1.2, 1.1 + 3.5 * f), 70, 0, None)
 br = find("WallDamaged", round(h / 3.5) - 1)
 if br: b = br[0]; S_["broken"] = (tuple(front(b, 5.4, b[2] + 1.9, 1.8)), tuple(front(b, 0, b[2] + 1.7)), 42, 0, None)
 result["windows"] = [tuple(round(float(v), 1) for v in q) for q in find("WallWindow", 0)]; result["broken"] = [tuple(round(float(v), 1) for v in q) for q in br]
 for s in SH:
     if s == "none": continue
-    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.9 if s.endswith("_night") else 2.7) if k.startswith(("floor", "room", "stairs", "window_in")) else 0)
+    k = s.replace("_night", ""); e, t, fv, _, so = S_[k]; shot(s, e, t, fv, s.endswith("_night"), so, 2.3 if k == "vs" else 1.6, (.9 if s.endswith("_night") else 3.1) if k.startswith(("floor", "room", "stairs", "window_in")) else 0)

@@ -4,9 +4,9 @@ D = r"C:/Users/User/Documents/battle life/battle lifebattle life/tools/blender_s
 import os, zlib, json
 for f in ("_bl_tex.py", "remake/buildings/bld_parts.py", "remake/buildings/bld_pieces.py", "remake/buildings/bld_far.py", "remake/buildings/bld_big.py", "remake/buildings/bld_colliders.py"): exec(compile(open(D + f, encoding="utf-8").read(), f, "exec"))
 _L = {"__name__": "lay"}; exec(compile(open(D + "remake/buildings/bld_layout.py", encoding="utf-8").read(), "lay", "exec"), _L)
-OUT, TEX = SCRIPT_ARGS[:2]; assert "Assets" not in OUT; W = SCRIPT_ARGS[2] if len(SCRIPT_ARGS) > 2 else "all"; result = {}; mats = kitmats(TEX); over = []; BLD = OUT + "/BldColliders.json"
+ODIR, TEX = SCRIPT_ARGS[:2]; assert "Assets" not in ODIR; W = SCRIPT_ARGS[2] if len(SCRIPT_ARGS) > 2 else "all"; result = {}; mats = kitmats(TEX); over = []; BLD = ODIR + "/BldColliders.json"
 def export(n, sub, make):
-    os_ = [finish(make(l), "SM_Env_%s_LOD%d" % (n, l), mats) for l in (0, 1, 2)]; bpy.context.view_layer.update(); export_static(os_, "%s/%s/SM_Env_%s.fbx" % (OUT, sub, n)); r = []
+    os_ = [finish(make(l), "SM_Env_%s_LOD%d" % (n, l), mats) for l in (0, 1, 2)]; bpy.context.view_layer.update(); export_static(os_, "%s/%s/SM_Env_%s.fbx" % (ODIR, sub, n)); r = []
     for o in os_: v = np.array([q.co[:] for q in o.data.vertices]); r.append(len(o.data.polygons)); lo, hi = v.min(0), v.max(0); r += [np.round(lo, 2).tolist() + np.round(hi, 2).tolist()] if o is os_[0] else []; bpy.data.objects.remove(o)
     result[n] = str(r); t = [r[0], r[2], r[3]]
     if n in LIMIT and (t[1] > LIMIT[n][0] or t[2] > LIMIT[n][1]): over.append((n, t[1:], LIMIT[n]))

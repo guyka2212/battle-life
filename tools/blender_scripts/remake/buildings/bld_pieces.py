@@ -81,7 +81,7 @@ def pillar1(k):
 def damaged(k, L):
     """a wall with a breach blown through it; the top beam stays, so the roof is carried"""
     r = k.rnd
-    if k.lod < 2: wall(k, L); k.P = [p for p in k.P if p["tag"] not in ("vent", "vent0", "accent", "sign", "box")]
+    if k.lod < 2: wall(k, L); k.P = [p for p in k.P if p["tag"] not in ("vent", "vent0", "accent", "sign", "box") + (("tray", "pipe") if getattr(k, "lite", 0) else ())]
     if k.lod < 2: k.P[0]["m"] = [CON] * len(k.P[0]["m"])
     cx, cz, rx, rz = (.05, 1.78, 1.28, .98) if L == 4 else (.02, 1.78, .66, .92)
     base = [r.uniform(.84, 1.08) for _ in range(22)]
@@ -101,7 +101,7 @@ def deck(k, a=1):
     k.rect(-a, -a, a, a, .02, .30, ROF, "up", b=.012, back=LIN, side=WNS); k.rect(-a, -.09, a, .09, -.17, .04, MET, "up", b=0, bb=.02, tag="rib")
     if a == 2: k.rect(-.09, -a, .09, a, -.16, .04, MET, "up", b=0, bb=.02, tag="rib"); [k.rect(s * 1. - .45, -.05, s * 1. + .45, .05, -.19, -.15, WRM, "up", b=0) for s in (-1, 1)]
 def edge(k, L):
-    if k.lod: edge2(k, L); k.prof([(-.155, .54), (.335, .54), (.335, .602), (-.155, .602)], -L / 2, L / 2, MET); [card(k, x - .7, .03, x + .7, .24, .462, ARD) or card(k, x - .58, .10, x + .58, .16, .478, ACC) for x in ((-1, 1) if L == 4 else (0,))]; return
+    if k.lod: edge2(k, L); k.prof([(-.168, .53), (.347, .53), (.347, .612), (-.168, .612)], -L / 2, L / 2, MET); [card(k, x - .7, .03, x + .7, .24, .462, ARD) or card(k, x - .58, .10, x + .58, .16, .478, ACC) for x in ((-1, 1) if L == 4 else (0,))]; return
     span(k, -L / 2, L / 2, lambda x0, x1: (k.prof([(-.13, .10), (.355, .10), (.355, -.10), (.385, -.14), (.44, -.08), (.44, .36), (.33, .47), (.30, .555), (-.07, .555), (-.13, .50)], x0, x1, ARM, b=.016), k.prof([(-.155, .54), (.31, .54), (.335, .565), (.335, .588), (.32, .60), (-.14, .60), (-.155, .585)], x0, x1, MET, b=.008)))
     span(k, -L / 2, L / 2, lambda x0, x1: (k.rect(x0 + .30, .03, x1 - .30, .24, .43, .468, ARD, c=.05, b=.014), k.rect(x0 + .42, .10, x1 - .42, .16, .45, .480, LGT if 0 else ACC, b=.006)))
 def corner(k):                                                                                   # outer corner at -x, -y
@@ -110,13 +110,14 @@ def corner(k):                                                                  
         i = len(k.P); k.rect(-.33, .06, .03, .40, .49, .525, ACC, c=.05, b=.012); k.rect(-.19, .13, -.11, .33, .51, .537, LGT, b=0)
         if a: k.move(i, Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Scale(-1, 4, (1, 0, 0))); [p.update(f=[q[::-1] for q in p["f"]]) for p in k.P[i:]]
 def hvac(k):                                                                                     # pivot on the deck
-    N_ = 16 if not k.lod else 8
+    N_ = 16 if not k.lod else 8; i0 = len(k.P)
     for x in (-.55, .55): k.rect(x - .06, -.42, x + .06, .42, -.02, .12, MET, "up", b=.01)
     k.rect(-.80, -.45, .80, .45, .10, .82, ARM, "up", c=.09, b=.04, bb=.02); k.rect(-.62, .22, .10, .70, .42, .468, VNT, b=0); k.ring(octo(-.68, .16, .16, .76, .05), octo(-.61, .23, .09, .69, .03), .43, .49, MET, b=.012); k.rect(.28, .24, .68, .68, .43, .475, ARD, c=.05, b=.012); k.rect(.36, .52, .60, .58, .46, .487, ACC, b=.005)
     for x in (-.38, .38):
         cc = lambda r, n=N_: [(x + r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]; k.ring(cc(.33), cc(.27), .80, .90, MET, "up", b=.012); k.prism(cc(.285), .79, .835, REC, "up", b=0); k.prism(cc(.07, 8), .83, .885, MET, "up", b=.01)
         for a in range(6 if not k.lod else 0): t = a * math.pi / 3; d = Vector((math.cos(t), math.sin(t), 0)); e = Vector((-d.y, d.x, 0)); k.raw([Vector((x, 0, .855)) + d * u + e * v + Vector((0, 0, h)) for h in (-.006, .006) for u, v in ((.05, -.02), (.26, -.05), (.26, .05), (.05, .02))], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], [MET] * 6)
-    k.pipe([(.78, .15, .45), (1.02, .15, .45), (1.08, .15, .39), (1.08, .15, -.05)], .05, MET, 8); k.pipe([(.78, -.05, .35), (.96, -.05, .35), (1.0, -.05, .31), (1.0, -.05, -.05)], .035, RST, 8)
+    k.pipe([(.78, .15, .45), (1.02, .15, .45), (1.08, .15, .39), (1.08, .15, -.05)], .05, MET, 8 - 3 * getattr(k, "lite", 0)); k.pipe([(.78, -.05, .35), (.96, -.05, .35), (1.0, -.05, .31), (1.0, -.05, -.05)], .035, RST, 8) if not getattr(k, "lite", 0) else 0
+    if getattr(k, "lite", 0): k.P = [p for p in k.P[i0:] if len(p["v"]) and max(v.z for v in p["v"]) - min(v.z for v in p["v"]) > .03 and not (max(v.z for v in p["v"]) < .13 or min(v.z for v in p["v"]) > .82)]
 def hatch(k):
     k.rect(-.55, -.55, .55, .55, -.02, .20, CON, "up", b=.03); k.rect(-.47, -.47, .47, .47, .18, .27, ARD, "up", c=.10, b=.025); k.rect(-.30, -.30, .30, .30, .26, .285, FLR, "up", c=.06, b=.008); k.pipe([(-.12, -.40, .26), (-.12, -.40, .33), (.12, -.40, .33), (.12, -.40, .26)], .014, ACC, 6)
     for x in (-.28, .28): k.rect(x - .07, .40, x + .07, .54, .19, .30, MET, "up", b=.012)

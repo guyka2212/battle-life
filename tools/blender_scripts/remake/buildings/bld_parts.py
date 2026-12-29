@@ -104,7 +104,7 @@ def finish(kit, name, mats, uvs=True):
             G.setdefault(k, [a, up, []])[2].append(f); W[f] = k
         for j, (k, (a, up, fs)) in enumerate(G.items()):
             us = [v.co.dot(a) for f in fs for v in f.verts]; ws = [v.co.dot(up) for f in fs for v in f.verts]; du, dw = max(us) - min(us), max(ws) - min(ws)
-            su = 2 / du if du > 2.001 and (kit.fit or kit.lod == 1 and k[1] not in (ARM, ARD)) and du < 4.6 else 1.; H = V1 - V0; sw = H / dw if kit.lod and k[0] == "f" and H < dw <= 2.2 * H else 1.; du *= su      # far detail levels may stretch the texture a little instead of cutting the face
+            su = 2 / du if du > 2.001 and (kit.fit or kit.lod == 1 and k[1] not in (ARM, ARD)) and du < (4.6, 4.6, 6.6)[kit.lod] else 1.; H = V1 - V0; sw = H / dw if kit.lod and k[0] == "f" and H < dw <= (0, 2.2, 4.4)[kit.lod] * H else 1.; du *= su      # far detail levels may stretch the texture a little instead of cutting the face
             ou = R.uniform(0, max(0, 2 - du)) - min(us) * su if du <= 2.001 else half - min(us)
             if k[0] == "e": ow = None
             else:

@@ -30,7 +30,7 @@ def wall2(k, L):
     big = L == 4; strips(k, L, OUT, split={2: (.54, ARM, ARD), 4: (-.58, ARD, ARM)} if big else None); strips(k, L, INN, True); card(k, *((-1.55, 1.475, -.15, 1.545) if big else (-.70, 1.475, .10, 1.545)), .206, LGT); card(k, *((.25, 1.455, 1.55, 1.565) if big else (.35, 1.455, .75, 1.565)), .206, ACC); card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True)
     if big: card(k, .38, 1.98, 1.42, 2.78, .206, VNT); card(k, -1.62, 2.30, -1.12, 2.65, .206, DEC, r=(.02, .96, .78, 1.48))
 def window2(k, L):
-    w, z1 = (.8, 2.2) if L == 4 else (.5, 2.0); z0 = 1.; e = w + .17; t = z1 + .17; h = (e - .02, z0 - .15, t - .02); strips(k, L, OUT, hole=h); strips(k, L, INN, True, h); R = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]; k.ring(R(-e, z0 - .17, e, t), R(-w, z0, w, z1), -.205, .235, MET, tag="frame")
+    w, z1 = (.8, 2.2) if L == 4 else (.5, 2.0); z0 = 1.; e = w + .17; t = z1 + .17; h = (e - .02, z0 - .15, t - .02); strips(k, L, [(a, b, ARD if L == 4 and i == 2 else c) for i, (a, b, c) in enumerate(OUT)], hole=h); strips(k, L, INN, True, h); R = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]; k.ring(R(-e, z0 - .17, e, t), R(-w, z0, w, z1), -.205, .235, MET, tag="frame")
     hood2(k, w + .02, t + .09, .36, .21); card(k, -L * .22, 3.035, L * .22, 3.105, .170, WRM, True); card(k, -w * .8, t + .062, w * .8, t + .088, .26, LGT)
     if L == 4: [card(k, min(s * 1.42, s * 1.58), 1.10, max(s * 1.42, s * 1.58), 1.95, .206, ACC) for s in (-1, 1)]
 def door2(k, L):
