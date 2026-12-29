@@ -62,8 +62,9 @@ namespace BattleLife.Network
                 _holder = GetComponent<WeaponHolder>();
                 WeaponFire.Shot += OnLocalShot;
                 if (TryGetComponent<BattleLife.Player.BlinkTeleport>(out var blink)) blink.Teleported += OnLocalTeleport;
-                foreach (var hud in FindObjectsByType<GameHud>()) hud.Bind(gameObject);
+                // The HUD and the mode may be made before or after this spawn: they bind through the slot.
                 ZombiesMode.Instance?.BindLocalPlayer(gameObject);
+                LocalPlayerSlot.Set(gameObject);
             }
             else
             {
@@ -134,7 +135,7 @@ namespace BattleLife.Network
                 WeaponFire.Shot -= OnLocalShot;
                 if (TryGetComponent<BattleLife.Player.BlinkTeleport>(out var blink)) blink.Teleported -= OnLocalTeleport;
             }
-            if (Local == this) Local = null;
+            if (Local == this) { Local = null; LocalPlayerSlot.Clear(gameObject); }
         }
 
         void OnLocalShot(GameObject shooter, Vector3 a, Vector3 b)

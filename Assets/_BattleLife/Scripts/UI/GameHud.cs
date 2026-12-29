@@ -37,7 +37,11 @@ namespace BattleLife.UI
             useGUILayout = false;              // no GUILayout here: skip IMGUI's Layout pass (half the OnGUI calls)
             _ = Fx.HurtOverlay.Texture;        // build the hurt edge now, not on the first hit
             if (player) Bind(player);
+            else _waitPlayer = LocalPlayerSlot.WhenReady(p => { if (this) Bind(p); });   // network match: whenever it spawns
         }
+
+        System.Action<GameObject> _waitPlayer;
+        void OnDestroy() => LocalPlayerSlot.Cancel(_waitPlayer);
 
         // Per-frame HUD text, re-made only when its value changes (no garbage on a quiet frame).
         readonly TextCache _tHp = new(), _tHpMax = new(), _tBlink = new(), _tWpnName = new(), _tTier = new(),

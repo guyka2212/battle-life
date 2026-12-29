@@ -1,4 +1,5 @@
 using System;
+using BattleLife.Core;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -7,11 +8,18 @@ namespace BattleLife.Network
     /// <summary>Host-side helpers for putting players into a networked match.</summary>
     public static class NetSpawner
     {
-        /// Runs `then` once every connected client has finished loading `sceneName` (immediately when hosting alone).
+        /// Runs `then` once every connected client has finished loading `sceneName`, also when hosting alone.
+        /// Never spawn while the scene is still loading: when the load ends, NGO spawns every NetworkObject it finds
+        /// in the new scene as in-scene placed, so objects spawned during Awake would be spawned twice
+        /// ("... has already been spawned"), and a player spawned that early comes before the HUD exists.
         public static void WhenSceneLoaded(string sceneName, Action then)
         {
             var nm = NetworkManager.Singleton;
-            if (nm.ConnectedClientsIds.Count <= 1 && nm.IsHost) { then(); return; }
+            if (nm.SceneManager == null || !nm.NetworkConfig.EnableSceneManagement)
+            {
+                NextFrame.Run(then);   // scene not loaded through NGO: just wait until it is set up
+                return;
+            }
             void Handler(string scene, UnityEngine.SceneManagement.LoadSceneMode mode,
                 System.Collections.Generic.List<ulong> done, System.Collections.Generic.List<ulong> timedOut)
             {
