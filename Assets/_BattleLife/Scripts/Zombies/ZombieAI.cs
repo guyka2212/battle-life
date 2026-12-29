@@ -126,8 +126,8 @@ namespace BattleLife.Zombies
             _health.Died += OnDied;
         }
 
-        void OnEnable() => Alive++;
-        void OnDisable() => Alive--;
+        void OnEnable() { Alive++; s_All.Add(this); }
+        void OnDisable() { Alive--; s_All.Remove(this); }
 
         void Update()
         {
@@ -144,6 +144,7 @@ namespace BattleLife.Zombies
             bool holding = Time.time < _holdUntil;
             if (_agent.isOnNavMesh && _agent.isStopped != holding) { _agent.isStopped = holding; if (holding) _agent.velocity = Vector3.zero; }
             if (holding) { Face(_target.position); return; }
+            KeepApart();
             KeepOffPlayers();
 
             float dist = AttackDistance(transform.position, _target.position);
@@ -182,6 +183,52 @@ namespace BattleLife.Zombies
             // already overlapping: step back out a little instead of standing in the player
             velocity -= dir * Mathf.Clamp01((minGap - d) / minGap) * 1.5f;
             return velocity;
+        }
+
+        // ------------------------------------------------------------------ room between zombies at the player
+        static readonly List<ZombieAI> s_All = new();
+        static readonly List<(Vector3 pos, float radius)> s_Near = new();
+        /// Only the crowd round a player is sorted out (further out the agents' own avoidance is enough).
+        public const float ApartRange = 6f, ApartRate = 6f;
+
+        /// How far to step so this zombie no longer stands inside others (flat, by agent radius), without any part of
+        /// the step going towards the player: a crowd spreads round him and never shoves him. A zombie that plants
+        /// its feet for a strike does not move, so the walking one gives way.
+        public static Vector3 Apart(Vector3 self, float radius, IReadOnlyList<(Vector3 pos, float radius)> others, Vector3 player)
+        {
+            var step = Vector3.zero;
+            foreach (var (pos, r) in others)
+            {
+                var d = self - pos; d.y = 0f;
+                float dist = d.magnitude, min = radius + r;
+                if (dist >= min) continue;
+                // exactly on top of each other: split sideways to the player
+                var dir = dist > 1e-4f ? d / dist : Vector3.Cross(Vector3.up, (player - self).normalized);
+                step += dir * (min - dist);
+            }
+            var to = player - self; to.y = 0f;
+            if (to.sqrMagnitude > 1e-6f)
+            {
+                to.Normalize();
+                float inward = Vector3.Dot(step, to);
+                if (inward > 0f) step -= to * inward;
+            }
+            return step;
+        }
+
+        void KeepApart()
+        {
+            if (!_agent.isOnNavMesh || (transform.position - _target.position).sqrMagnitude > ApartRange * ApartRange) return;
+            s_Near.Clear();
+            foreach (var z in s_All)
+            {
+                if (z == this || !z || z._health.IsDead || !z._agent) continue;
+                if ((z.transform.position - transform.position).sqrMagnitude > 4f) continue;
+                s_Near.Add((z.transform.position, z._agent.radius));   // one planted for a strike stays put: the other steps out
+            }
+            if (s_Near.Count == 0) return;
+            var step = Apart(transform.position, _agent.radius, s_Near, _target.position);
+            if (step.sqrMagnitude > 1e-6f) _agent.Move(step * Mathf.Clamp01(Time.deltaTime * ApartRate));
         }
 
         static readonly List<Transform> s_Players = new();
